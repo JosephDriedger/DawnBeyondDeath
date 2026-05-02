@@ -1,0 +1,8 @@
+{
+	"SourceFiles": [
+		"D:\\DawnBeyondDeath\\Dawn_Beyond_Death\\Source\\DawnBeyondDeath\\DawnBeyondDeath.Build.cs",
+		"D:\\DawnBeyondDeath\\Dawn_Beyond_Death\\Source\\DawnBeyondDeath.Target.cs",
+		"D:\\DawnBeyondDeath\\Dawn_Beyond_Death\\Source\\DawnBeyondDeathEditor.Target.cs"
+	],
+	"EngineVersion": "5.7.4"
+}

@@ -1,0 +1,88 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "DawnLightComponent.generated.h"
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnLightLevelChanged, float, NewLevel);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnLightDepleted);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnLightRestored);
+
+/**
+ * UDawnLightComponent
+ * Auren carries divine light that repels corruption and illuminates the world.
+ * Light depletes over time in dark regions and is restored at shrines or sacred objects.
+ */
+UCLASS(ClassGroup=(DawnBeyondDeath), meta=(BlueprintSpawnableComponent))
+class DAWNBEYONDDEATH_API UDawnLightComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UDawnLightComponent();
+
+	// ── Events ────────────────────────────────────────────────────────────────
+	UPROPERTY(BlueprintAssignable, Category="Dawn|Light")
+	FOnLightLevelChanged OnLightLevelChanged;
+
+	UPROPERTY(BlueprintAssignable, Category="Dawn|Light")
+	FOnLightDepleted OnLightDepleted;
+
+	UPROPERTY(BlueprintAssignable, Category="Dawn|Light")
+	FOnLightRestored OnLightRestored;
+
+	// ── Config ────────────────────────────────────────────────────────────────
+	/** Maximum light the character can carry */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Light", meta=(ClampMin=0, ClampMax=1))
+	float MaxLight = 1.0f;
+
+	/** How fast light drains per second in a dark/corrupt region */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Light")
+	float DrainRateInDarkness = 0.05f;
+
+	/** How fast light recharges per second at a shrine */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Light")
+	float RechargeRate = 0.2f;
+
+	/** Radius enemies are pushed back when light is full */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Light")
+	float RepelRadius = 500.0f;
+
+	// ── State ─────────────────────────────────────────────────────────────────
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Light")
+	float CurrentLight = 1.0f;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Light")
+	bool bIsInDarkRegion = false;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Light")
+	bool bIsAtShrine = false;
+
+	// ── API ───────────────────────────────────────────────────────────────────
+	/** Returns light level normalized 0-1 */
+	UFUNCTION(BlueprintPure, Category="Dawn|Light")
+	float GetLightNormalized() const { return CurrentLight / MaxLight; }
+
+	/** Consume light (e.g. use a divine ability). Returns false if insufficient. */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Light")
+	bool ConsumeLight(float Amount);
+
+	/** Restore light (shrine, pickup, Grace event) */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Light")
+	void RestoreLight(float Amount);
+
+	/** Call when entering/leaving a dark or corrupt region */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Light")
+	void SetInDarkRegion(bool bDark);
+
+	/** Call when in range of a shrine */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Light")
+	void SetAtShrine(bool bAtShrine);
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+private:
+	bool bWasDepleted = false;
+};

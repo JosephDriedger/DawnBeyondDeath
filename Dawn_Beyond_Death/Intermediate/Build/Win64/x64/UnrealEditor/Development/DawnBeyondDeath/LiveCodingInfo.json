@@ -1,0 +1,22 @@
+{
+	"RemapUnityFiles": 
+	{
+		"Module.DawnBeyondDeath.gen.cpp.obj": [
+			"AurenCharacter.gen.cpp.obj",
+			"BeamAbility.gen.cpp.obj",
+			"CorruptCharacter.gen.cpp.obj",
+			"DawnBeyondDeath.init.gen.cpp.obj",
+			"DawnLightComponent.gen.cpp.obj",
+			"DBDCharacterBase.gen.cpp.obj",
+			"DBDGameMode.gen.cpp.obj",
+			"DeathSystemComponent.gen.cpp.obj",
+			"EchoComponent.gen.cpp.obj",
+			"EnemyCharacterBase.gen.cpp.obj",
+			"GraceComponent.gen.cpp.obj",
+			"LurkerCharacter.gen.cpp.obj",
+			"PulseAbility.gen.cpp.obj",
+			"RepentanceComponent.gen.cpp.obj",
+			"SorenCharacter.gen.cpp.obj"
+		]
+	}
+}

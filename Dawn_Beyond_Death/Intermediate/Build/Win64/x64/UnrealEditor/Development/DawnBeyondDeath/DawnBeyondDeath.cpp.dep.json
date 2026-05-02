@@ -1,0 +1,14 @@
+{
+    "Version": "1.2",
+    "Data": {
+        "Source": "d:\\dawnbeyonddeath\\dawn_beyond_death\\source\\dawnbeyonddeath\\dawnbeyonddeath.cpp",
+        "ProvidedModule": "",
+        "PCH": "d:\\dawnbeyonddeath\\dawn_beyond_death\\intermediate\\build\\win64\\x64\\dawnbeyonddeatheditor\\development\\unrealed\\sharedpch.unrealed.project.valapi.valexpapi.cpp20.h.pch",
+        "Includes": [
+            "d:\\dawnbeyonddeath\\dawn_beyond_death\\intermediate\\build\\win64\\x64\\unrealeditor\\development\\dawnbeyonddeath\\definitions.dawnbeyonddeath.h",
+            "d:\\dawnbeyonddeath\\dawn_beyond_death\\source\\dawnbeyonddeath\\dawnbeyonddeath.h"
+        ],
+        "ImportedModules": [],
+        "ImportedHeaderUnits": []
+    }
+}

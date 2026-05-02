@@ -1,0 +1,13 @@
+/NOLOGO
+/errorReport:prompt
+/MACHINE:x64
+/SUBSYSTEM:WINDOWS
+/DEF
+/NAME:"UnrealEditor-Dawn_Beyond_Death.dll"
+/IGNORE:4221
+/NODEFAULTLIB
+"D:/DawnBeyondDeath/Dawn_Beyond_Death/Intermediate/Build/Win64/x64/Dawn_Beyond_DeathEditor/Development/Core/SharedPCH.Core.Project.ValApi.ValExpApi.Cpp20.h.obj"
+"D:/DawnBeyondDeath/Dawn_Beyond_Death/Intermediate/Build/Win64/x64/UnrealEditor/Development/Dawn_Beyond_Death/Module.Dawn_Beyond_Death.cpp.obj"
+"D:/DawnBeyondDeath/Dawn_Beyond_Death/Intermediate/Build/Win64/x64/UnrealEditor/Development/Dawn_Beyond_Death/Dawn_Beyond_Death.cpp.obj"
+"D:/DawnBeyondDeath/Dawn_Beyond_Death/Intermediate/Build/Win64/x64/UnrealEditor/Development/Dawn_Beyond_Death/Default.rc2.res"
+/OUT:"D:/DawnBeyondDeath/Dawn_Beyond_Death/Intermediate/Build/Win64/x64/UnrealEditor/Development/Dawn_Beyond_Death/UnrealEditor-Dawn_Beyond_Death.lib"

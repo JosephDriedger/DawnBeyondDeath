@@ -1,0 +1,10 @@
+[11036:22824:0430/224227.435:WARNING:chrome_main_delegate.cc(745)] This is Chrome version 128.0.6613.138 (not a warning)
+[11036:31796:0430/224227.479:ERROR:google_update_settings.cc(265)] Failed opening key Software\Chromium to set usagestats; result: 5
+[11036:22824:0430/224227.508:WARNING:account_consistency_mode_manager.cc(77)] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[27740:11056:0430/224231.831:WARNING:frame_impl.cc(430)] virtual CefFrameImpl::SendProcessMessage sent to detached frame 5-A855D2DEC1FF28E9951E3261E1385F69 will be ignored
+[23880:5100:0430/224311.924:ERROR:frame_impl.cc(537)] frame 6-02E26397377DBD9711A209E6E57BC771 connection timeout
+[23880:5100:0430/224322.950:ERROR:frame_impl.cc(537)] frame 6-02E26397377DBD9711A209E6E57BC771 connection timeout
+[23880:5100:0430/224333.969:ERROR:frame_impl.cc(537)] frame 6-02E26397377DBD9711A209E6E57BC771 connection timeout
+[23880:5100:0430/224344.998:ERROR:frame_impl.cc(537)] frame 6-02E26397377DBD9711A209E6E57BC771 connection timeout
+[23880:5100:0430/224344.998:FATAL:frame_impl.cc(648)] frame 6-02E26397377DBD9711A209E6E57BC771 connection retry failed (reason=CONNECT_TIMEOUT, current_state=CONNECTION_PENDING)
+[11036:22824:0430/224437.895:WARNING:pref_notifier_impl.cc(41)] Pref observer for media_router.cast_allow_all_ips found at shutdown.

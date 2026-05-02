@@ -1,0 +1,54 @@
+#include "Components/RepentanceComponent.h"
+
+URepentanceComponent::URepentanceComponent()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+}
+
+void URepentanceComponent::BeginPlay()
+{
+	Super::BeginPlay();
+}
+
+void URepentanceComponent::AddRepentance(float Amount)
+{
+	CurrentRepentance = FMath::Min(MaxRepentance, CurrentRepentance + Amount);
+	RecalculateLevel();
+}
+
+void URepentanceComponent::ResolveRepentance(float Amount)
+{
+	float Previous = CurrentRepentance;
+	CurrentRepentance = FMath::Max(0.0f, CurrentRepentance - Amount);
+	RecalculateLevel();
+
+	if (FMath::IsNearlyZero(CurrentRepentance) && !FMath::IsNearlyZero(Previous))
+	{
+		OnRepentanceResolved.Broadcast();
+	}
+}
+
+void URepentanceComponent::FullResolution()
+{
+	CurrentRepentance = 0.0f;
+	RecalculateLevel();
+	OnRepentanceResolved.Broadcast();
+}
+
+void URepentanceComponent::RecalculateLevel()
+{
+	float N = GetRepentanceNormalized();
+	ERepentanceLevel NewLevel;
+
+	if      (N <= 0.0f)  NewLevel = ERepentanceLevel::None;
+	else if (N < 0.25f)  NewLevel = ERepentanceLevel::Light;
+	else if (N < 0.55f)  NewLevel = ERepentanceLevel::Moderate;
+	else if (N < 0.80f)  NewLevel = ERepentanceLevel::Heavy;
+	else                 NewLevel = ERepentanceLevel::Breaking;
+
+	if (NewLevel != RepentanceLevel)
+	{
+		RepentanceLevel = NewLevel;
+		OnRepentanceLevelChanged.Broadcast(NewLevel);
+	}
+}

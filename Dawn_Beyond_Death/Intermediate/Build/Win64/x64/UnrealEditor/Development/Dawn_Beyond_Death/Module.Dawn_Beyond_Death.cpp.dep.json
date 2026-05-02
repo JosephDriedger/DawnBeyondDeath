@@ -1,0 +1,15 @@
+{
+    "Version": "1.2",
+    "Data": {
+        "Source": "d:\\dawnbeyonddeath\\dawn_beyond_death\\intermediate\\build\\win64\\x64\\unrealeditor\\development\\dawn_beyond_death\\module.dawn_beyond_death.cpp",
+        "ProvidedModule": "",
+        "PCH": "d:\\dawnbeyonddeath\\dawn_beyond_death\\intermediate\\build\\win64\\x64\\dawn_beyond_deatheditor\\development\\core\\sharedpch.core.project.valapi.valexpapi.cpp20.h.pch",
+        "Includes": [
+            "d:\\dawnbeyonddeath\\dawn_beyond_death\\intermediate\\build\\win64\\x64\\unrealeditor\\development\\dawn_beyond_death\\definitions.dawn_beyond_death.h",
+            "d:\\dawnbeyonddeath\\dawn_beyond_death\\intermediate\\build\\win64\\x64\\unrealeditor\\development\\dawn_beyond_death\\permoduleinline.gen.cpp",
+            "c:\\program files\\epic games\\ue_5.7\\engine\\source\\runtime\\core\\public\\hal\\permoduleinline.inl"
+        ],
+        "ImportedModules": [],
+        "ImportedHeaderUnits": []
+    }
+}
