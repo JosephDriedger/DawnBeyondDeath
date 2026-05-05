@@ -1,0 +1,6 @@
+[4052:26660:0504/112305.084:WARNING:chrome_main_delegate.cc(745)] This is Chrome version 128.0.6613.138 (not a warning)
+[4052:29112:0504/112305.125:ERROR:google_update_settings.cc(265)] Failed opening key Software\Chromium to set usagestats; result: 5
+[4052:26660:0504/112305.130:WARNING:account_consistency_mode_manager.cc(77)] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[24260:13204:0504/112307.740:WARNING:frame_impl.cc(430)] virtual CefFrameImpl::SendProcessMessage sent to detached frame 5-A3D4504835BFCA33A3DC3AA36F559B45 will be ignored
+[4052:27896:0504/112308.848:ERROR:cast_crl.cc(443)] CRL - Verification failed.
+[4052:26660:0504/113012.933:WARNING:pref_notifier_impl.cc(41)] Pref observer for media_router.cast_allow_all_ips found at shutdown.

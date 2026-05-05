@@ -112,6 +112,16 @@ struct Z_Construct_UClass_ALurkerCharacter_Statics
 		{ "ToolTip", "How far the Lurker wanders while patrolling" },
 #endif
 	};
+	static constexpr UECodeGen_Private::FMetaDataPairParam NewProp_bIsLunging_MetaData[] = {
+		{ "Category", "Dawn|Lurker" },
+#if !UE_BUILD_SHIPPING
+		{ "Comment", "/** True during an active lunge \xe2\x80\x94 read by ABP_Lurker to trigger attack animation */" },
+#endif
+		{ "ModuleRelativePath", "Characters/LurkerCharacter.h" },
+#if !UE_BUILD_SHIPPING
+		{ "ToolTip", "True during an active lunge \xe2\x80\x94 read by ABP_Lurker to trigger attack animation" },
+#endif
+	};
 #endif // WITH_METADATA
 
 // ********** Begin Class ALurkerCharacter constinit property declarations *************************
@@ -120,6 +130,8 @@ struct Z_Construct_UClass_ALurkerCharacter_Statics
 	static const UECodeGen_Private::FFloatPropertyParams NewProp_LungeImpulse;
 	static const UECodeGen_Private::FFloatPropertyParams NewProp_LungeCooldown;
 	static const UECodeGen_Private::FFloatPropertyParams NewProp_PatrolRadius;
+	static void NewProp_bIsLunging_SetBit(void* Obj);
+	static const UECodeGen_Private::FBoolPropertyParams NewProp_bIsLunging;
 	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
 // ********** End Class ALurkerCharacter constinit property declarations ***************************
 	static UObject* (*const DependentSingletons[])();
@@ -135,12 +147,18 @@ const UECodeGen_Private::FFloatPropertyParams Z_Construct_UClass_ALurkerCharacte
 const UECodeGen_Private::FFloatPropertyParams Z_Construct_UClass_ALurkerCharacter_Statics::NewProp_LungeImpulse = { "LungeImpulse", nullptr, (EPropertyFlags)0x0010000000000015, UECodeGen_Private::EPropertyGenFlags::Float, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(ALurkerCharacter, LungeImpulse), METADATA_PARAMS(UE_ARRAY_COUNT(NewProp_LungeImpulse_MetaData), NewProp_LungeImpulse_MetaData) };
 const UECodeGen_Private::FFloatPropertyParams Z_Construct_UClass_ALurkerCharacter_Statics::NewProp_LungeCooldown = { "LungeCooldown", nullptr, (EPropertyFlags)0x0010000000000015, UECodeGen_Private::EPropertyGenFlags::Float, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(ALurkerCharacter, LungeCooldown), METADATA_PARAMS(UE_ARRAY_COUNT(NewProp_LungeCooldown_MetaData), NewProp_LungeCooldown_MetaData) };
 const UECodeGen_Private::FFloatPropertyParams Z_Construct_UClass_ALurkerCharacter_Statics::NewProp_PatrolRadius = { "PatrolRadius", nullptr, (EPropertyFlags)0x0010000000000015, UECodeGen_Private::EPropertyGenFlags::Float, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(ALurkerCharacter, PatrolRadius), METADATA_PARAMS(UE_ARRAY_COUNT(NewProp_PatrolRadius_MetaData), NewProp_PatrolRadius_MetaData) };
+void Z_Construct_UClass_ALurkerCharacter_Statics::NewProp_bIsLunging_SetBit(void* Obj)
+{
+	((ALurkerCharacter*)Obj)->bIsLunging = 1;
+}
+const UECodeGen_Private::FBoolPropertyParams Z_Construct_UClass_ALurkerCharacter_Statics::NewProp_bIsLunging = { "bIsLunging", nullptr, (EPropertyFlags)0x0010000000020015, UECodeGen_Private::EPropertyGenFlags::Bool | UECodeGen_Private::EPropertyGenFlags::NativeBool, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, sizeof(bool), sizeof(ALurkerCharacter), &Z_Construct_UClass_ALurkerCharacter_Statics::NewProp_bIsLunging_SetBit, METADATA_PARAMS(UE_ARRAY_COUNT(NewProp_bIsLunging_MetaData), NewProp_bIsLunging_MetaData) };
 const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UClass_ALurkerCharacter_Statics::PropPointers[] = {
 	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UClass_ALurkerCharacter_Statics::NewProp_StandoffDistance,
 	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UClass_ALurkerCharacter_Statics::NewProp_LungeDistance,
 	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UClass_ALurkerCharacter_Statics::NewProp_LungeImpulse,
 	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UClass_ALurkerCharacter_Statics::NewProp_LungeCooldown,
 	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UClass_ALurkerCharacter_Statics::NewProp_PatrolRadius,
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UClass_ALurkerCharacter_Statics::NewProp_bIsLunging,
 };
 static_assert(UE_ARRAY_COUNT(Z_Construct_UClass_ALurkerCharacter_Statics::PropPointers) < 2048);
 // ********** End Class ALurkerCharacter Property Definitions **************************************
@@ -183,10 +201,10 @@ ALurkerCharacter::~ALurkerCharacter() {}
 struct Z_CompiledInDeferFile_FID_Dawn_Beyond_Death_Source_DawnBeyondDeath_Characters_LurkerCharacter_h__Script_DawnBeyondDeath_Statics
 {
 	static constexpr FClassRegisterCompiledInInfo ClassInfo[] = {
-		{ Z_Construct_UClass_ALurkerCharacter, ALurkerCharacter::StaticClass, TEXT("ALurkerCharacter"), &Z_Registration_Info_UClass_ALurkerCharacter, CONSTRUCT_RELOAD_VERSION_INFO(FClassReloadVersionInfo, sizeof(ALurkerCharacter), 3873928065U) },
+		{ Z_Construct_UClass_ALurkerCharacter, ALurkerCharacter::StaticClass, TEXT("ALurkerCharacter"), &Z_Registration_Info_UClass_ALurkerCharacter, CONSTRUCT_RELOAD_VERSION_INFO(FClassReloadVersionInfo, sizeof(ALurkerCharacter), 2821203443U) },
 	};
 }; // Z_CompiledInDeferFile_FID_Dawn_Beyond_Death_Source_DawnBeyondDeath_Characters_LurkerCharacter_h__Script_DawnBeyondDeath_Statics 
-static FRegisterCompiledInInfo Z_CompiledInDeferFile_FID_Dawn_Beyond_Death_Source_DawnBeyondDeath_Characters_LurkerCharacter_h__Script_DawnBeyondDeath_2464678486{
+static FRegisterCompiledInInfo Z_CompiledInDeferFile_FID_Dawn_Beyond_Death_Source_DawnBeyondDeath_Characters_LurkerCharacter_h__Script_DawnBeyondDeath_2357536887{
 	TEXT("/Script/DawnBeyondDeath"),
 	Z_CompiledInDeferFile_FID_Dawn_Beyond_Death_Source_DawnBeyondDeath_Characters_LurkerCharacter_h__Script_DawnBeyondDeath_Statics::ClassInfo, UE_ARRAY_COUNT(Z_CompiledInDeferFile_FID_Dawn_Beyond_Death_Source_DawnBeyondDeath_Characters_LurkerCharacter_h__Script_DawnBeyondDeath_Statics::ClassInfo),
 	nullptr, 0,
