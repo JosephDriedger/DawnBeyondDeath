@@ -1,9 +1,0 @@
-{
-	"RemapUnityFiles": 
-	{
-		"Module.Dawn_Beyond_Death.cpp.obj": [
-			"PerModuleInline.gen.cpp.obj",
-			"Dawn_Beyond_Death.cpp.obj"
-		]
-	}
-}
