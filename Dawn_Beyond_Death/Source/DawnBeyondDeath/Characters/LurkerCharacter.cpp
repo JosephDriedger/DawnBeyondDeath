@@ -94,20 +94,34 @@ void ALurkerCharacter::DoLunge(AActor* Player)
 	if (bLungeOnCooldown) return;
 
 	State = ELurkerState::Lunge;
+	LungeTarget = Player;
 
 	FVector LungeDir = (Player->GetActorLocation() - GetActorLocation()).GetSafeNormal();
 	LaunchCharacter(LungeDir * LungeImpulse, true, true);
 
-	// Apply damage to player on contact — simplified; in production use overlap event
-	if (ADBDCharacterBase* PlayerChar = Cast<ADBDCharacterBase>(Player))
-	{
-		PlayerChar->ApplyDamage(AttackDamage, this, TEXT("LurkerLunge"));
-	}
-
 	bIsLunging = true;
 	bLungeOnCooldown = true;
+
+	// Check for contact after brief travel time
+	GetWorld()->GetTimerManager().SetTimer(
+		LungeHitTimer, this, &ALurkerCharacter::CheckLungeHit, 0.25f, false);
 	GetWorld()->GetTimerManager().SetTimer(
 		LungeCooldownTimer, this, &ALurkerCharacter::ResetLungeCooldown, LungeCooldown, false);
+}
+
+void ALurkerCharacter::CheckLungeHit()
+{
+	if (!LungeTarget.IsValid()) return;
+
+	AActor* Player = LungeTarget.Get();
+	if (FVector::Dist(GetActorLocation(), Player->GetActorLocation()) < LungeDistance)
+	{
+		if (ADBDCharacterBase* PlayerChar = Cast<ADBDCharacterBase>(Player))
+		{
+			PlayerChar->ApplyDamage(AttackDamage, this, TEXT("LurkerLunge"));
+		}
+	}
+	LungeTarget.Reset();
 }
 
 void ALurkerCharacter::ResetLungeCooldown()

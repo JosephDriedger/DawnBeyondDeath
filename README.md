@@ -13,7 +13,7 @@ A third-person narrative action game built in Unreal Engine 5. You play as Auren
 | **Engine** | Unreal Engine 5.7 |
 | **Platform** | Windows (primary) |
 | **Architecture** | C++ core systems · Blueprint for content (levels, VFX, UI, animations) |
-| **Status** | In development |
+| **Status** | In development — Ashen Rise greybox, core systems wired |
 
 ---
 
@@ -57,6 +57,8 @@ Auren's defining mechanic. Light drains passively and from enemy proximity. Dete
 - **Above 60%** — enemies repelled, full speed, Beam available
 - **Below 25%** — enemies attracted, movement slowed, Beam locked
 
+Visualised as a screen-edge vignette (post-process material driven by `MPC_WorldState`). Auren also emits world light via Lumen — the world literally darkens as his Light drops.
+
 ### Abilities
 | Input | Ability | Description |
 |---|---|---|
@@ -95,14 +97,16 @@ A behaviour float tracking how Auren has played — destroy vs. purify, reckless
 DawnBeyondDeath/
 ├── Dawn_Beyond_Death/
 │   ├── Content/
-│   │   ├── Characters/       # Auren, Soren, Corrupt, Lurker — meshes, BPs, animations
+│   │   ├── Characters/       # Auren, Soren, Corrupt, Lurker — meshes, BPs, animations, materials
 │   │   ├── Input/            # Enhanced Input actions and mapping contexts
 │   │   ├── Maps/             # One level per region + MainMenu + Persistent
-│   │   └── World/            # Material Parameter Collections, shared world assets
+│   │   ├── Materials/        # MPC_WorldState (global Light/Repentance broadcast)
+│   │   └── UI/PostProcess/   # M_LightVignette (screen-edge vignette driven by MPC)
 │   └── Source/DawnBeyondDeath/
 │       ├── Abilities/        # PulseAbility, BeamAbility
-│       ├── Characters/       # AurenCharacter, SorenCharacter, LurkerCharacter, CorruptCharacter
-│       └── Components/       # DeathSystemComponent, GraceComponent, EchoComponent, RepentanceComponent
+│       ├── Characters/       # AurenCharacter, EnemyCharacterBase, LurkerCharacter, CorruptCharacter
+│       ├── Components/       # DeathSystemComponent, GraceComponent, EchoComponent, RepentanceComponent, DawnLightComponent
+│       └── Interfaces/       # IInteractable (shrines, grace points, echoes)
 ├── GDD.md                    # Full Game Design Document
 ├── STORY.md                  # Narrative document
 ├── .gitattributes            # Git LFS configuration for binary assets

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "DawnLightComponent.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnLightLevelChanged, float, NewLevel);
@@ -36,7 +37,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Light", meta=(ClampMin=0, ClampMax=1))
 	float MaxLight = 1.0f;
 
-	/** How fast light drains per second in a dark/corrupt region */
+	/** Slow always-on drain — world is fallen, light costs something everywhere */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Light")
+	float AmbientDrainRate = 0.008f;
+
+	/** Additional drain per second in a dark/corrupt region */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Light")
 	float DrainRateInDarkness = 0.05f;
 
@@ -47,6 +52,13 @@ public:
 	/** Radius enemies are pushed back when light is full */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Light")
 	float RepelRadius = 500.0f;
+
+	/**
+	 * Assign MPC_WorldState here (in BP_Auren defaults or Details panel).
+	 * The component will write AurenLightLevel (0-1) to it whenever Light changes.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Light")
+	TObjectPtr<UMaterialParameterCollection> WorldStateMPC;
 
 	// ── State ─────────────────────────────────────────────────────────────────
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Light")
@@ -85,4 +97,6 @@ protected:
 
 private:
 	bool bWasDepleted = false;
+
+	void BroadcastToMPC();
 };

@@ -38,12 +38,21 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Enemy")
 	bool bIsFleeing = false;
 
+	/** Distance within which this enemy continuously drains Auren's Light */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Enemy")
+	float ProximityDrainRadius = 300.0f;
+
+	/** Light drained per second when Auren is within ProximityDrainRadius */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Enemy")
+	float ProximityLightDrainRate = 0.02f;
+
 	/** Called by DawnLightComponent when light enters/leaves this enemy's range */
 	UFUNCTION(BlueprintCallable, Category="Dawn|Enemy")
 	void ReactToLight(float LightLevel);
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaTime) override;
 	virtual void OnDeath_Implementation(AActor* DamageCauser, const FString& Cause) override;
 
 	UFUNCTION(BlueprintNativeEvent, Category="Dawn|Enemy")

@@ -1,8 +1,16 @@
 #include "Components/EchoComponent.h"
+#include "Characters/EchoActor.h"
+#include "UObject/ConstructorHelpers.h"
 
 UEchoComponent::UEchoComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
+
+	static ConstructorHelpers::FClassFinder<AActor> EchoActorBP(TEXT("/Game/Characters/Echo/BP_EchoActor"));
+	if (EchoActorBP.Succeeded())
+	{
+		EchoActorClass = EchoActorBP.Class;
+	}
 }
 
 void UEchoComponent::BeginPlay()
@@ -21,12 +29,12 @@ void UEchoComponent::RecordDeathEcho(FVector Location, FRotator Rotation, int32 
 
 	Echoes.Add(Record);
 
-	// Drop oldest if over limit
 	while (Echoes.Num() > MaxEchoes)
 	{
 		Echoes.RemoveAt(0);
 	}
 
+	SpawnEchoForRecord(Record);
 	OnEchoRecorded.Broadcast(Record);
 }
 
@@ -39,5 +47,33 @@ bool UEchoComponent::GetLatestEcho(FEchoRecord& OutEcho) const
 
 void UEchoComponent::ClearEchoes()
 {
+	for (AEchoActor* Echo : SpawnedEchoes)
+	{
+		if (IsValid(Echo))
+		{
+			Echo->Destroy();
+		}
+	}
+	SpawnedEchoes.Empty();
 	Echoes.Empty();
+}
+
+AEchoActor* UEchoComponent::SpawnEchoForRecord(const FEchoRecord& Record)
+{
+	if (!EchoActorClass || !GetWorld()) return nullptr;
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+	AActor* SpawnedActor = GetWorld()->SpawnActor<AActor>(
+		EchoActorClass, Record.WorldLocation, Record.WorldRotation, Params);
+	AEchoActor* Echo = Cast<AEchoActor>(SpawnedActor);
+
+	if (IsValid(Echo))
+	{
+		Echo->Initialize(Record);
+		SpawnedEchoes.Add(Echo);
+	}
+
+	return Echo;
 }

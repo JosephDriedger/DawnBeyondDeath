@@ -13,6 +13,7 @@ class UInputMappingContext;
 class UInputAction;
 struct FInputActionValue;
 
+
 /**
  * AAurenCharacter
  * The player character. An Angel of Light waking up in a dying world.
@@ -85,6 +86,10 @@ public:
 	/** Light threshold (normalised) above which sprinting is allowed (GDD: 0.60) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Movement")
 	float SprintLightThreshold = 0.60f;
+
+	/** How far in front of Auren the interact trace reaches (cm) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Interact")
+	float InteractReach = 250.0f;
 
 protected:
 	virtual void BeginPlay() override;

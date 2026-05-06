@@ -5,6 +5,7 @@
 #include "Components/DeathSystemComponent.h"
 #include "Components/GraceComponent.h"
 #include "Components/RepentanceComponent.h"
+#include "Interfaces/Interactable.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -176,8 +177,24 @@ void AAurenCharacter::BeamStop()
 
 void AAurenCharacter::Interact()
 {
-	// TODO: trace forward for interactable actors (shrines, Echo ghosts, grace points)
-	UE_LOG(LogTemp, Log, TEXT("AAurenCharacter: Interact pressed."));
+	if (!GetWorld()) return;
+
+	FVector Start = GetActorLocation();
+	FVector End   = Start + GetActorForwardVector() * InteractReach;
+
+	FHitResult Hit;
+	FCollisionQueryParams Params;
+	Params.AddIgnoredActor(this);
+
+	bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
+	if (!bHit || !Hit.GetActor()) return;
+
+	AActor* Target = Hit.GetActor();
+	if (!Target->Implements<UInteractable>()) return;
+
+	if (!IInteractable::Execute_CanInteract(Target, this)) return;
+
+	IInteractable::Execute_OnInteract(Target, this);
 }
 
 // ── Death ─────────────────────────────────────────────────────────────────────

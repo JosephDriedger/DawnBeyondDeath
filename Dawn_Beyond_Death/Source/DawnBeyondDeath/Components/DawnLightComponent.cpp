@@ -1,4 +1,5 @@
 #include "Components/DawnLightComponent.h"
+#include "Kismet/KismetMaterialLibrary.h"
 
 UDawnLightComponent::UDawnLightComponent()
 {
@@ -26,9 +27,13 @@ void UDawnLightComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 			OnLightRestored.Broadcast();
 		}
 	}
-	else if (bIsInDarkRegion && CurrentLight > 0.0f)
+	else if (CurrentLight > 0.0f)
 	{
-		CurrentLight = FMath::Max(0.0f, CurrentLight - DrainRateInDarkness * DeltaTime);
+		// Ambient drain — world is fallen, light costs something everywhere
+		float Drain = AmbientDrainRate;
+		if (bIsInDarkRegion) Drain += DrainRateInDarkness;
+		CurrentLight = FMath::Max(0.0f, CurrentLight - Drain * DeltaTime);
+
 		if (CurrentLight <= 0.0f && !bWasDepleted)
 		{
 			bWasDepleted = true;
@@ -39,6 +44,7 @@ void UDawnLightComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	if (!FMath::IsNearlyEqual(PreviousLight, CurrentLight, 0.001f))
 	{
 		OnLightLevelChanged.Broadcast(CurrentLight);
+		BroadcastToMPC();
 	}
 }
 
@@ -47,6 +53,7 @@ bool UDawnLightComponent::ConsumeLight(float Amount)
 	if (CurrentLight < Amount) return false;
 	CurrentLight = FMath::Max(0.0f, CurrentLight - Amount);
 	OnLightLevelChanged.Broadcast(CurrentLight);
+	BroadcastToMPC();
 	return true;
 }
 
@@ -62,7 +69,15 @@ void UDawnLightComponent::RestoreLight(float Amount)
 	if (!FMath::IsNearlyEqual(Previous, CurrentLight, 0.001f))
 	{
 		OnLightLevelChanged.Broadcast(CurrentLight);
+		BroadcastToMPC();
 	}
+}
+
+void UDawnLightComponent::BroadcastToMPC()
+{
+	if (!WorldStateMPC || !GetWorld()) return;
+	UKismetMaterialLibrary::SetScalarParameterValue(
+		GetWorld(), WorldStateMPC, FName("AurenLightLevel"), GetLightNormalized());
 }
 
 void UDawnLightComponent::SetInDarkRegion(bool bDark)

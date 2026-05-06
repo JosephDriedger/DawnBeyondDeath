@@ -65,10 +65,14 @@ private:
 	FTimerHandle LungeCooldownTimer;
 	FVector PatrolTarget = FVector::ZeroVector;
 
+	TWeakObjectPtr<AActor> LungeTarget;
+	FTimerHandle LungeHitTimer;
+
 	AActor* FindPlayer() const;
 	void TickPatrol(float DeltaTime);
 	void TickStandoff(float DeltaTime, AActor* Player);
 	void DoLunge(AActor* Player);
+	void CheckLungeHit();
 	void ResetLungeCooldown();
 	void PickNewPatrolTarget();
 };

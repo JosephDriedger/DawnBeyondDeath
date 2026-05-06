@@ -11,7 +11,8 @@ ACorruptCharacter::ACorruptCharacter()
 	// Corrupts are slower and heavier than Lurkers
 	MaxHealth = 100.0f;
 	AttackDamage = 12.0f;
-	LightFleeThreshold = 2.0f;   // > 1 = never flees; Corrupts engage regardless of Light level
+	LightFleeThreshold = 2.0f;          // > 1 = never flees; Corrupts engage regardless of Light level
+	ProximityLightDrainRate = 0.01f;    // Half the Lurker rate (GDD §9.3)
 
 	GetCharacterMovement()->MaxWalkSpeed = 300.0f;
 }
