@@ -1,4 +1,0 @@
-[31732:35656:0504/125400.420:WARNING:chrome_main_delegate.cc(745)] This is Chrome version 128.0.6613.138 (not a warning)
-[31732:27628:0504/125400.484:ERROR:google_update_settings.cc(265)] Failed opening key Software\Chromium to set usagestats; result: 5
-[31732:35656:0504/125400.484:WARNING:account_consistency_mode_manager.cc(77)] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
-[6252:15444:0504/125403.395:WARNING:frame_impl.cc(430)] virtual CefFrameImpl::SendProcessMessage sent to detached frame 5-C0D21F7A7886B9C481FE37584CEBBF5A will be ignored
