@@ -6,6 +6,17 @@
 
 class AEchoActor;
 
+/** A single recorded movement frame in the ring buffer (position + rotation at a timestamp) */
+USTRUCT(BlueprintType)
+struct FEchoFrame
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly) FVector  Location  = FVector::ZeroVector;
+	UPROPERTY(BlueprintReadOnly) FRotator Rotation  = FRotator::ZeroRotator;
+	UPROPERTY(BlueprintReadOnly) float    Timestamp = 0.0f;
+};
+
 /** A record of a single death or significant moment */
 USTRUCT(BlueprintType)
 struct FEchoRecord
@@ -47,6 +58,19 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Echo")
 	TSubclassOf<AActor> EchoActorClass;
 
+	// ── Ring-buffer movement recording ────────────────────────────────────────
+	/** Seconds between recorded movement frames (~10 fps default) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Echo")
+	float RecordInterval = 0.1f;
+
+	/** How many seconds of movement to retain in the ring buffer */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Echo")
+	float PlaybackDuration = 30.0f;
+
+	/** Current ring buffer — movement frames recorded since last clear */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Echo")
+	TArray<FEchoFrame> MovementBuffer;
+
 	UFUNCTION(BlueprintCallable, Category="Dawn|Echo")
 	void RecordDeathEcho(FVector Location, FRotator Rotation, int32 DeathIndex, const FString& Cause);
 
@@ -57,10 +81,15 @@ public:
 	void ClearEchoes();
 
 	UFUNCTION(BlueprintCallable, Category="Dawn|Echo")
-	AEchoActor* SpawnEchoForRecord(const FEchoRecord& Record);
+	AEchoActor* SpawnEchoForRecord(const FEchoRecord& Record, const TArray<FEchoFrame>& Frames);
 
 	TArray<AEchoActor*> SpawnedEchoes;
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType,
+	                           FActorComponentTickFunction* ThisTickFunction) override;
+
+private:
+	float TimeSinceLastRecord = 0.0f;
 };

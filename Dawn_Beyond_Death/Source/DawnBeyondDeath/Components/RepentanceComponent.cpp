@@ -1,13 +1,23 @@
 #include "Components/RepentanceComponent.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "UObject/ConstructorHelpers.h"
 
 URepentanceComponent::URepentanceComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
+
+	static ConstructorHelpers::FObjectFinder<UMaterialParameterCollection>
+		MPCFinder(TEXT("/Game/Materials/MPC_WorldState"));
+	if (MPCFinder.Succeeded())
+	{
+		WorldStateMPC = MPCFinder.Object;
+	}
 }
 
 void URepentanceComponent::BeginPlay()
 {
 	Super::BeginPlay();
+	BroadcastToMPC();
 }
 
 void URepentanceComponent::AddRepentance(float Amount)
@@ -51,4 +61,13 @@ void URepentanceComponent::RecalculateLevel()
 		RepentanceLevel = NewLevel;
 		OnRepentanceLevelChanged.Broadcast(NewLevel);
 	}
+
+	BroadcastToMPC();
+}
+
+void URepentanceComponent::BroadcastToMPC()
+{
+	if (!WorldStateMPC || !GetWorld()) return;
+	UKismetMaterialLibrary::SetScalarParameterValue(
+		GetWorld(), WorldStateMPC, RepentanceMPCParam, GetRepentanceNormalized());
 }

@@ -52,10 +52,23 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Echo")
 	TObjectPtr<USkeletalMeshComponent> GhostMesh;
 
+	// ── Playback ──────────────────────────────────────────────────────────────
+	/** Movement frames from the ring buffer, normalized to start at t=0. Loops on playback. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Echo")
+	TArray<FEchoFrame> PlaybackFrames;
+
+	/** Playback speed multiplier. 1.0 = real time. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Echo")
+	float PlaybackSpeed = 1.0f;
+
 	// ── API ───────────────────────────────────────────────────────────────────
-	/** Called by EchoComponent immediately after spawn. Positions the actor and stores the record. */
+	/**
+	 * Called by EchoComponent immediately after spawn.
+	 * Positions the actor, stores the record, and loads movement frames.
+	 * Frames are normalized to start at t=0 and will loop on playback.
+	 */
 	UFUNCTION(BlueprintCallable, Category="Dawn|Echo")
-	void Initialize(const FEchoRecord& Record);
+	void Initialize(const FEchoRecord& Record, const TArray<FEchoFrame>& Frames);
 
 	/** Echoes absorb all damage — they are memory, not matter. */
 	virtual float TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent,

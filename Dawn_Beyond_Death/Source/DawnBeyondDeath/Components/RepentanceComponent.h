@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "RepentanceComponent.generated.h"
 
 UENUM(BlueprintType)
@@ -41,6 +42,17 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Repentance")
 	float MaxRepentance = 100.0f;
 
+	/**
+	 * Assign MPC_WorldState here (or leave as auto-loaded).
+	 * The component writes AurenRepentanceLevel (0–1) each time the value changes.
+	 * Add a scalar parameter "AurenRepentanceLevel" to MPC_WorldState to activate.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Repentance")
+	TObjectPtr<UMaterialParameterCollection> WorldStateMPC;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Repentance")
+	FName RepentanceMPCParam = TEXT("AurenRepentanceLevel");
+
 	/** Repentance added per death */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Repentance")
 	float RepentancePerDeath = 15.0f;
@@ -73,4 +85,5 @@ protected:
 
 private:
 	void RecalculateLevel();
+	void BroadcastToMPC();
 };
