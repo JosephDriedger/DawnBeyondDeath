@@ -31,14 +31,15 @@ void AEnemyCharacterBase::Tick(float DeltaTime)
 	UDawnLightComponent* Light = Pawn->FindComponentByClass<UDawnLightComponent>();
 	if (!Light) return;
 
-	CachedPlayerLightNormalized = Light->GetLightNormalized();
+	// Sanctuary and shrines are absolute — darkness cannot enter where grace is present
+	const bool bAurenInSanctuary = Light->bIsAtShrine;
+	CachedPlayerLightNormalized = bAurenInSanctuary ? 1.0f : Light->GetLightNormalized();
 
-	// Keep flee state in sync with Auren's current light
-	ReactToLight(Light->CurrentLight);
+	ReactToLight(bAurenInSanctuary ? Light->MaxLight : Light->CurrentLight);
 
-	// Drain Auren's light when close enough
+	// No proximity drain inside a sanctuary
 	float Dist = FVector::Dist(GetActorLocation(), Pawn->GetActorLocation());
-	if (Dist <= ProximityDrainRadius)
+	if (!bAurenInSanctuary && Dist <= ProximityDrainRadius)
 	{
 		Light->ConsumeLight(ProximityLightDrainRate * DeltaTime);
 	}
