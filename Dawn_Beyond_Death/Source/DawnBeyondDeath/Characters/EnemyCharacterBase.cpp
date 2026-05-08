@@ -3,6 +3,7 @@
 #include "Components/GraceComponent.h"
 #include "Components/DeathSystemComponent.h"
 #include "Components/DawnLightComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 AEnemyCharacterBase::AEnemyCharacterBase()
 {
@@ -13,6 +14,7 @@ AEnemyCharacterBase::AEnemyCharacterBase()
 void AEnemyCharacterBase::BeginPlay()
 {
 	Super::BeginPlay();
+	OnDamageReceived.AddDynamic(this, &AEnemyCharacterBase::OnHit);
 }
 
 void AEnemyCharacterBase::Tick(float DeltaTime)
@@ -29,6 +31,8 @@ void AEnemyCharacterBase::Tick(float DeltaTime)
 	UDawnLightComponent* Light = Pawn->FindComponentByClass<UDawnLightComponent>();
 	if (!Light) return;
 
+	CachedPlayerLightNormalized = Light->GetLightNormalized();
+
 	// Keep flee state in sync with Auren's current light
 	ReactToLight(Light->CurrentLight);
 
@@ -38,6 +42,44 @@ void AEnemyCharacterBase::Tick(float DeltaTime)
 	{
 		Light->ConsumeLight(ProximityLightDrainRate * DeltaTime);
 	}
+}
+
+void AEnemyCharacterBase::OnHit(float Amount, AActor* DamageCauser)
+{
+	if (!DamageCauser) return;
+
+	// Stagger toward the hit source so the player can see damage land
+	FVector KnockDir = (GetActorLocation() - DamageCauser->GetActorLocation()).GetSafeNormal();
+	KnockDir.Z = 0.2f; // slight upward component
+	GetCharacterMovement()->AddImpulse(KnockDir * 400.f, /*bVelocityChange=*/true);
+}
+
+AActor* AEnemyCharacterBase::UpdatePlayerDetection()
+{
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!PC) { bPlayerDetected = false; return nullptr; }
+	APawn* Pawn = PC->GetPawn();
+	if (!Pawn) { bPlayerDetected = false; return nullptr; }
+
+	float Dist = FVector::Dist(GetActorLocation(), Pawn->GetActorLocation());
+
+	// Acquire range scales with Auren's light: bright = visible farther, dim = only sensed up close
+	float AcquireRange = FMath::Lerp(MinDetectionRange, DetectionRadius, CachedPlayerLightNormalized);
+	// Lose range is fixed so detected targets aren't instantly forgotten when they step just past the threshold
+	float LoseRange = DetectionRadius * 1.5f;
+
+	if (!bPlayerDetected)
+	{
+		if (Dist <= AcquireRange)
+			bPlayerDetected = true;
+	}
+	else
+	{
+		if (Dist > LoseRange)
+			bPlayerDetected = false;
+	}
+
+	return bPlayerDetected ? Pawn : nullptr;
 }
 
 void AEnemyCharacterBase::ReactToLight(float LightLevel)

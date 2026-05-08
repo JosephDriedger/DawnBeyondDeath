@@ -12,11 +12,11 @@ ALurkerCharacter::ALurkerCharacter()
 
 	// Fast, fragile
 	MaxHealth           = 30.0f;
-	AttackDamage        = 10.0f;
-	LightFleeThreshold  = 0.70f; // Flees when Auren's light > 70%
+	AttackDamage        = 5.0f;
+	LightFleeThreshold  = 0.60f; // GDD §8.2: repelled when Light > 60%
 	GraceOnDefeat       = 5.0f;
 
-	GetCharacterMovement()->MaxWalkSpeed = 450.0f;
+	GetCharacterMovement()->MaxWalkSpeed = 400.0f;
 }
 
 void ALurkerCharacter::BeginPlay()
@@ -31,11 +31,11 @@ void ALurkerCharacter::Tick(float DeltaTime)
 
 	if (!IsAlive()) return;
 
-	AActor* Player = FindPlayer();
+	AActor* Player = UpdatePlayerDetection();
 
 	if (!Player)
 	{
-		State = ELurkerState::Patrol;
+		LurkerState = ELurkerState::Patrol;
 		TickPatrol(DeltaTime);
 		return;
 	}
@@ -44,29 +44,35 @@ void ALurkerCharacter::Tick(float DeltaTime)
 
 	if (bIsFleeing)
 	{
-		// Flee — move away from player
-		FVector AwayDir = (GetActorLocation() - Player->GetActorLocation()).GetSafeNormal();
-		AddMovementInput(AwayDir);
-		State = ELurkerState::Patrol;
+		// Repelled by light — back off to StandoffDistance
+		LurkerState = ELurkerState::Patrol;
+		if (DistToPlayer < StandoffDistance)
+		{
+			FVector AwayDir = (GetActorLocation() - Player->GetActorLocation()).GetSafeNormal();
+			AddMovementInput(AwayDir);
+		}
 		return;
 	}
 
-	// Not fleeing — either standoff or lunge
-	if (DistToPlayer < LungeDistance && !bLungeOnCooldown)
+	// Not fleeing — hunt and lunge
+	if (DistToPlayer < LungeDistance)
 	{
-		DoLunge(Player);
-	}
-	else if (DistToPlayer > StandoffDistance)
-	{
-		// Move toward player until at standoff distance
-		State = ELurkerState::Standoff;
-		TickStandoff(DeltaTime, Player);
+		if (!bLungeOnCooldown)
+		{
+			DoLunge(Player);
+		}
+		else
+		{
+			// On cooldown — hold close, face player
+			FVector ToPlayer = (Player->GetActorLocation() - GetActorLocation()).GetSafeNormal();
+			SetActorRotation(ToPlayer.Rotation());
+		}
 	}
 	else
 	{
-		// Within standoff zone — hold position, face player
-		FVector ToPlayer = (Player->GetActorLocation() - GetActorLocation()).GetSafeNormal();
-		SetActorRotation(ToPlayer.Rotation());
+		// Close the gap to lunge range
+		LurkerState = ELurkerState::Standoff;
+		TickStandoff(DeltaTime, Player);
 	}
 }
 
@@ -84,16 +90,28 @@ void ALurkerCharacter::TickPatrol(float DeltaTime)
 
 void ALurkerCharacter::TickStandoff(float DeltaTime, AActor* Player)
 {
+	float Dist = FVector::Dist(GetActorLocation(), Player->GetActorLocation());
 	FVector ToPlayer = (Player->GetActorLocation() - GetActorLocation()).GetSafeNormal();
-	AddMovementInput(ToPlayer);
 	SetActorRotation(ToPlayer.Rotation());
+
+	// Creep inward from standoff ring toward lunge range — don't sprint straight in
+	float CloseThreshold = LungeDistance + 120.0f; // start slowing near lunge range
+	if (Dist > CloseThreshold)
+	{
+		AddMovementInput(ToPlayer * 0.65f);
+	}
+	else
+	{
+		// Slow stalk inside the close zone
+		AddMovementInput(ToPlayer * 0.3f);
+	}
 }
 
 void ALurkerCharacter::DoLunge(AActor* Player)
 {
 	if (bLungeOnCooldown) return;
 
-	State = ELurkerState::Lunge;
+	LurkerState = ELurkerState::Lunge;
 	LungeTarget = Player;
 
 	FVector LungeDir = (Player->GetActorLocation() - GetActorLocation()).GetSafeNormal();
@@ -102,9 +120,18 @@ void ALurkerCharacter::DoLunge(AActor* Player)
 	bIsLunging = true;
 	bLungeOnCooldown = true;
 
-	// Check for contact after brief travel time
+	// Play attack montage directly — don't rely on ABP polling bIsLunging
+	float AnimDuration = 0.55f;
+	if (AttackMontage)
+	{
+		float Played = PlayAnimMontage(AttackMontage);
+		if (Played > 0.0f) AnimDuration = Played;
+	}
+
 	GetWorld()->GetTimerManager().SetTimer(
 		LungeHitTimer, this, &ALurkerCharacter::CheckLungeHit, 0.25f, false);
+	GetWorld()->GetTimerManager().SetTimer(
+		LungeAnimTimer, this, &ALurkerCharacter::ClearLungeAnim, AnimDuration, false);
 	GetWorld()->GetTimerManager().SetTimer(
 		LungeCooldownTimer, this, &ALurkerCharacter::ResetLungeCooldown, LungeCooldown, false);
 }
@@ -124,9 +151,13 @@ void ALurkerCharacter::CheckLungeHit()
 	LungeTarget.Reset();
 }
 
-void ALurkerCharacter::ResetLungeCooldown()
+void ALurkerCharacter::ClearLungeAnim()
 {
 	bIsLunging = false;
+}
+
+void ALurkerCharacter::ResetLungeCooldown()
+{
 	bLungeOnCooldown = false;
 }
 
@@ -143,7 +174,7 @@ void ALurkerCharacter::PickNewPatrolTarget()
 
 void ALurkerCharacter::OnStartFleeing_Implementation()
 {
-	State = ELurkerState::Patrol;
+	LurkerState = ELurkerState::Patrol;
 	GetCharacterMovement()->MaxWalkSpeed = 600.0f; // Sprint away
 }
 
@@ -172,17 +203,3 @@ void ALurkerCharacter::OnDeath_Implementation(AActor* DamageCauser, const FStrin
 	SetLifeSpan(2.0f);
 }
 
-AActor* ALurkerCharacter::FindPlayer() const
-{
-	APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	if (!PC) return nullptr;
-
-	APawn* Pawn = PC->GetPawn();
-	if (!Pawn) return nullptr;
-
-	// Only detect within detection radius
-	if (FVector::Dist(GetActorLocation(), Pawn->GetActorLocation()) > DetectionRadius)
-		return nullptr;
-
-	return Pawn;
-}

@@ -22,13 +22,27 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Enemy")
 	float AttackDamage = 15.0f;
 
-	/** Radius at which this enemy detects the player */
+	/**
+	 * Max detection range — reached when Auren's Light is at full.
+	 * Brighter Auren = detectable from farther away (GDD §9.1).
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Enemy")
 	float DetectionRadius = 800.0f;
+
+	/**
+	 * Detection range floor when Auren's Light is at 0.
+	 * Ensures enemies still sense Auren when he's right on top of them in the dark.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Enemy")
+	float MinDetectionRange = 200.0f;
 
 	/** Light level at which this enemy flees instead of attacks */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Enemy")
 	float LightFleeThreshold = 0.75f;
+
+	/** True once the player has been detected; cleared only when Auren moves past the lose range */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Enemy")
+	bool bPlayerDetected = false;
 
 	/** How much Grace the player gains for defeating this enemy */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Enemy")
@@ -40,11 +54,11 @@ public:
 
 	/** Distance within which this enemy continuously drains Auren's Light */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Enemy")
-	float ProximityDrainRadius = 300.0f;
+	float ProximityDrainRadius = 200.0f;
 
 	/** Light drained per second when Auren is within ProximityDrainRadius */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Enemy")
-	float ProximityLightDrainRate = 0.02f;
+	float ProximityLightDrainRate = 0.005f;
 
 	/** Called by DawnLightComponent when light enters/leaves this enemy's range */
 	UFUNCTION(BlueprintCallable, Category="Dawn|Enemy")
@@ -55,6 +69,20 @@ protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void OnDeath_Implementation(AActor* DamageCauser, const FString& Cause) override;
 
+	/**
+	 * Light-scaled detection check. Call once per subclass Tick instead of
+	 * rolling a local FindPlayer. Returns the player pawn when detected, nullptr when not.
+	 *
+	 * Acquire range = Lerp(MinDetectionRange, DetectionRadius, AurenLightNormalized)
+	 * Lose range    = DetectionRadius * 1.5  (fixed — so detection doesn't flicker)
+	 *
+	 * bPlayerDetected persists between frames; call this every Tick to keep it current.
+	 */
+	AActor* UpdatePlayerDetection();
+
+	/** Auren's normalised Light level, cached by the base Tick each frame */
+	float CachedPlayerLightNormalized = 0.0f;
+
 	UFUNCTION(BlueprintNativeEvent, Category="Dawn|Enemy")
 	void OnStartFleeing();
 	virtual void OnStartFleeing_Implementation() {}
@@ -62,4 +90,8 @@ protected:
 	UFUNCTION(BlueprintNativeEvent, Category="Dawn|Enemy")
 	void OnStopFleeing();
 	virtual void OnStopFleeing_Implementation() {}
+
+private:
+	UFUNCTION()
+	void OnHit(float Amount, AActor* DamageCauser);
 };

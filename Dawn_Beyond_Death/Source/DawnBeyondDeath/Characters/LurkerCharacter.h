@@ -2,10 +2,16 @@
 
 #include "CoreMinimal.h"
 #include "Characters/EnemyCharacterBase.h"
+#include "Animation/AnimMontage.h"
 #include "LurkerCharacter.generated.h"
 
-/** Internal AI state for the Lurker — not exposed to Blueprint (private impl). */
-enum class ELurkerState : uint8 { Patrol, Standoff, Lunge };
+UENUM(BlueprintType)
+enum class ELurkerState : uint8
+{
+	Patrol   UMETA(DisplayName = "Patrol"),
+	Standoff UMETA(DisplayName = "Standoff"),
+	Lunge    UMETA(DisplayName = "Lunge"),
+};
 
 /**
  * ALurkerCharacter
@@ -40,11 +46,19 @@ public:
 
 	/** How long before another lunge can occur */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Lurker")
-	float LungeCooldown = 2.5f;
+	float LungeCooldown = 4.5f;
 
 	/** How far the Lurker wanders while patrolling */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Lurker")
 	float PatrolRadius = 800.0f;
+
+	/** Assign AM_Lurker_Attack in BP_Lurker — played directly on lunge */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Lurker")
+	TObjectPtr<UAnimMontage> AttackMontage;
+
+	/** Current AI state — read by ABP_Lurker to drive animation */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Lurker")
+	ELurkerState LurkerState = ELurkerState::Patrol;
 
 	/** True during an active lunge — read by ABP_Lurker to trigger attack animation */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Lurker")
@@ -59,16 +73,15 @@ protected:
 	virtual void OnDeath_Implementation(AActor* DamageCauser, const FString& Cause) override;
 
 private:
-	ELurkerState State = ELurkerState::Patrol;
-
 	bool bLungeOnCooldown = false;
 	FTimerHandle LungeCooldownTimer;
 	FVector PatrolTarget = FVector::ZeroVector;
 
 	TWeakObjectPtr<AActor> LungeTarget;
 	FTimerHandle LungeHitTimer;
+	FTimerHandle LungeAnimTimer;
 
-	AActor* FindPlayer() const;
+	void ClearLungeAnim();
 	void TickPatrol(float DeltaTime);
 	void TickStandoff(float DeltaTime, AActor* Player);
 	void DoLunge(AActor* Player);
