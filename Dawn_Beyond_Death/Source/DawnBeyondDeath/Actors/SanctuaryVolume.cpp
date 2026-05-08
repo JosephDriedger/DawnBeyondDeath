@@ -21,6 +21,21 @@ void ASanctuaryVolume::BeginPlay()
 	Super::BeginPlay();
 	SanctuaryBox->OnComponentBeginOverlap.AddDynamic(this, &ASanctuaryVolume::OnOverlapBegin);
 	SanctuaryBox->OnComponentEndOverlap.AddDynamic(this, &ASanctuaryVolume::OnOverlapEnd);
+
+	// OnComponentBeginOverlap never fires for actors that spawn inside the volume.
+	// Check immediately so Auren is protected if his Player Start is inside the box.
+	TArray<AActor*> AlreadyInside;
+	SanctuaryBox->GetOverlappingActors(AlreadyInside);
+	for (AActor* Actor : AlreadyInside)
+	{
+		if (UDawnLightComponent* Light = GetAurenLight(Actor))
+		{
+			bAurenInside = true;
+			Light->SetAtShrine(true);
+			OnSanctuaryEntered.Broadcast();
+			break;
+		}
+	}
 }
 
 void ASanctuaryVolume::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
