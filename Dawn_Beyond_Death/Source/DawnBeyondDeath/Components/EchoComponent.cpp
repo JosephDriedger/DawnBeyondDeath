@@ -54,7 +54,7 @@ void UEchoComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 	float Cutoff = Now - PlaybackDuration;
 	while (MovementBuffer.Num() > 1 && MovementBuffer[0].Timestamp < Cutoff)
 	{
-		MovementBuffer.RemoveAt(0, 1, false);
+		MovementBuffer.RemoveAt(0, 1, EAllowShrinking::No);
 	}
 }
 
