@@ -4,6 +4,8 @@
 #include "GameFramework/Character.h"
 #include "DBDCharacterBase.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnDamageReceived, float, Amount, AActor*, DamageCauser);
+
 class UDeathSystemComponent;
 class UGraceComponent;
 class UEchoComponent;
@@ -21,6 +23,11 @@ class DAWNBEYONDDEATH_API ADBDCharacterBase : public ACharacter
 
 public:
 	ADBDCharacterBase();
+
+	// ── Events ───────────────────────────────────────────────────────────────
+	/** Fires on any damage that doesn't kill — use in ABP to trigger hit reactions */
+	UPROPERTY(BlueprintAssignable, Category="Dawn|Health")
+	FOnDamageReceived OnDamageReceived;
 
 	// ── Health ────────────────────────────────────────────────────────────────
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Health")

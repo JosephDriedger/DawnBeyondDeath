@@ -42,9 +42,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Death")
 	float LiminalWindowSeconds = 8.0f;
 
-	/** Location to return to on resurrection */
+	/** Location to return to on resurrection. Defaults to spawn location set on BeginPlay. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Death")
 	FVector LastShrineLocation = FVector::ZeroVector;
+
+	/** Captured at BeginPlay — fallback if no shrine has been touched */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Death")
+	FVector SpawnLocation = FVector::ZeroVector;
 
 	// ── State ─────────────────────────────────────────────────────────────────
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Death")

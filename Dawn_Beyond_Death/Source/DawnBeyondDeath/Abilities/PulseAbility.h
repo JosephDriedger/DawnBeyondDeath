@@ -6,6 +6,7 @@
 
 class AEnemyCharacterBase;
 class UDawnLightComponent;
+class UNiagaraSystem;
 
 /**
  * UPulseAbility
@@ -37,6 +38,10 @@ public:
 	/** Seconds between pulses */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Pulse")
 	float CooldownSeconds = 1.5f;
+
+	/** Assign NS_PulseBurst in BP_Auren — radial burst played when the pulse fires */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Pulse|VFX")
+	TObjectPtr<UNiagaraSystem> PulseEffect;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Pulse")
 	bool bOnCooldown = false;

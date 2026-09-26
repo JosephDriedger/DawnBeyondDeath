@@ -7,6 +7,8 @@
 class AEnemyCharacterBase;
 class UDawnLightComponent;
 class UCameraComponent;
+class UNiagaraSystem;
+class UNiagaraComponent;
 
 /**
  * UBeamAbility
@@ -44,6 +46,22 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Beam")
 	bool bBeamActive = false;
 
+	/** Assign NS_Beam in BP_Auren — persistent ribbon from Auren to target.
+	 *  The system must expose a User.BeamEnd vec3 parameter for the endpoint. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Beam|VFX")
+	TObjectPtr<UNiagaraSystem> BeamEffect;
+
+	/** Assign NS_BeamImpact in BP_Auren — looping sparks at the hit point */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Beam|VFX")
+	TObjectPtr<UNiagaraSystem> BeamImpactEffect;
+
+	/** Must match the User parameter names in NS_Beam (world-space positions) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Beam|VFX")
+	FName BeamStartParam = TEXT("User.BeamStart");
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Beam|VFX")
+	FName BeamEndParam = TEXT("User.BeamEnd");
+
 	/** Begin firing the beam (call on input Started) */
 	UFUNCTION(BlueprintCallable, Category="Dawn|Beam")
 	void StartBeam();
@@ -66,4 +84,11 @@ protected:
 private:
 	TWeakObjectPtr<AEnemyCharacterBase> CurrentTarget;
 	AEnemyCharacterBase* TraceForEnemy() const;
+
+	TObjectPtr<UNiagaraComponent> ActiveBeamFX;
+	TObjectPtr<UNiagaraComponent> ActiveImpactFX;
+
+	void SpawnBeamVFX();
+	void StopBeamVFX();
+	void UpdateBeamVFX(const FVector& BeamEnd, bool bHasTarget);
 };

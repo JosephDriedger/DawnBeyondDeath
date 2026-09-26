@@ -1,15 +1,24 @@
 #include "Components/DawnLightComponent.h"
 #include "Kismet/KismetMaterialLibrary.h"
+#include "UObject/ConstructorHelpers.h"
 
 UDawnLightComponent::UDawnLightComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
+
+	static ConstructorHelpers::FObjectFinder<UMaterialParameterCollection>
+		MPCFinder(TEXT("/Game/Materials/MPC_WorldState"));
+	if (MPCFinder.Succeeded())
+	{
+		WorldStateMPC = MPCFinder.Object;
+	}
 }
 
 void UDawnLightComponent::BeginPlay()
 {
 	Super::BeginPlay();
-	CurrentLight = MaxLight;
+	CurrentLight = MaxLight * 0.40f;
+	BroadcastToMPC();
 }
 
 void UDawnLightComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -50,10 +59,15 @@ void UDawnLightComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 
 bool UDawnLightComponent::ConsumeLight(float Amount)
 {
-	if (CurrentLight < Amount) return false;
+	if (CurrentLight <= 0.0f) return false;
 	CurrentLight = FMath::Max(0.0f, CurrentLight - Amount);
 	OnLightLevelChanged.Broadcast(CurrentLight);
 	BroadcastToMPC();
+	if (CurrentLight <= 0.0f && !bWasDepleted)
+	{
+		bWasDepleted = true;
+		OnLightDepleted.Broadcast();
+	}
 	return true;
 }
 
@@ -82,7 +96,8 @@ void UDawnLightComponent::BroadcastToMPC()
 
 void UDawnLightComponent::SetInDarkRegion(bool bDark)
 {
-	bIsInDarkRegion = bDark;
+	DarkRegionCount = FMath::Max(0, DarkRegionCount + (bDark ? 1 : -1));
+	bIsInDarkRegion = DarkRegionCount > 0;
 }
 
 void UDawnLightComponent::SetAtShrine(bool bAtShrine)

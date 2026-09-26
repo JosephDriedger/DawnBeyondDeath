@@ -3,10 +3,14 @@
 #include "Abilities/BeamAbility.h"
 #include "Components/DawnLightComponent.h"
 #include "Components/DeathSystemComponent.h"
+#include "Animation/AnimMontage.h"
+#include "Anim/DBDAnimInstance.h"
+#include "Anim/DBDAnimLibrary.h"
 #include "Components/GraceComponent.h"
 #include "Components/RepentanceComponent.h"
 #include "Interfaces/Interactable.h"
 #include "Camera/CameraComponent.h"
+#include "Components/PointLightComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "EnhancedInputComponent.h"
@@ -34,6 +38,13 @@ AAurenCharacter::AAurenCharacter()
 	// ── Divine Light ──────────────────────────────────────────────────────────
 	DawnLight = CreateDefaultSubobject<UDawnLightComponent>(TEXT("DawnLight"));
 
+	AurenPointLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("AurenPointLight"));
+	AurenPointLight->SetupAttachment(RootComponent);
+	AurenPointLight->SetIntensity(8000.0f);
+	AurenPointLight->SetLightColor(FLinearColor(1.0f, 0.95f, 0.8f));
+	AurenPointLight->SetAttenuationRadius(1200.0f);
+	AurenPointLight->SetCastShadows(false);
+
 	// ── Movement ──────────────────────────────────────────────────────────────
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->RotationRate = FRotator(0.0f, 500.0f, 0.0f);
@@ -42,9 +53,74 @@ AAurenCharacter::AAurenCharacter()
 	bUseControllerRotationYaw = false;
 }
 
+void AAurenCharacter::ApplyDamage(float Amount, AActor* DamageCauser, const FString& DamageCause)
+{
+	if (!DeathSystem || !DeathSystem->IsAlive()) return;
+	if (!DawnLight) return;
+
+	PendingDeathCauser = DamageCauser;
+	PendingDeathCause  = DamageCause;
+
+	int32 DeathsBefore = DeathSystem->DeathCount;
+	DawnLight->ConsumeLight(Amount / 100.0f);
+	bool bDied = DeathSystem->DeathCount > DeathsBefore;
+
+	PendingDeathCauser.Reset();
+	PendingDeathCause.Reset();
+
+	if (!bDied)
+	{
+		OnDamageReceived.Broadcast(Amount, DamageCauser);
+	}
+}
+
+void AAurenCharacter::HandleLightDepleted()
+{
+	if (!DeathSystem || !DeathSystem->IsAlive()) return;
+	AActor* Causer = PendingDeathCauser.Get();
+	FString Cause  = PendingDeathCause.IsEmpty() ? TEXT("LightDepleted") : PendingDeathCause;
+	OnDeath(Causer, Cause);
+}
+
+void AAurenCharacter::OnHit(float Amount, AActor* DamageCauser)
+{
+	if (NativeAnim)
+	{
+		// Hit from in front plays the light flinch, from behind the heavier stumble
+		bool bFront = true;
+		if (DamageCauser)
+		{
+			const FVector ToCauser = (DamageCauser->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
+			bFront = FVector::DotProduct(GetActorForwardVector(), ToCauser) >= 0.0f;
+		}
+		NativeAnim->PlayClip(bFront ? TEXT("HitFront") : TEXT("HitBack"));
+		return;
+	}
+	if (HitReactMontage)
+	{
+		PlayAnimMontage(HitReactMontage);
+	}
+}
+
 void AAurenCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	OnDamageReceived.AddDynamic(this, &AAurenCharacter::OnHit);
+
+	if (bUseNativeAnimation)
+	{
+		NativeAnim = UDBDAnimLibrary::InstallNativeAnimation(this, EDBDAnimCharacter::Auren);
+		if (NativeAnim)
+		{
+			NativeAnim->OnClipFinished.AddDynamic(this, &AAurenCharacter::HandleClipFinished);
+		}
+	}
+
+	if (DawnLight)
+	{
+		DawnLight->OnLightDepleted.AddDynamic(this, &AAurenCharacter::HandleLightDepleted);
+	}
 
 	if (APlayerController* PC = Cast<APlayerController>(Controller))
 	{
@@ -57,12 +133,30 @@ void AAurenCharacter::BeginPlay()
 			}
 		}
 	}
+
+	// The opening of the game: Auren wakes on his back in the crater
+	static bool bHasWokenThisSession = false;
+	if (NativeAnim && (bWakeOnStart || (!bHasWokenThisSession && GetWorld() && GetWorld()->GetMapName().Contains(TEXT("AshenRise")))))
+	{
+		bHasWokenThisSession = true;
+		const float Length = NativeAnim->PlayClip(TEXT("Resurrect"), 1.0f);
+		if (Length > 0.0f)
+		{
+			DisableInput(Cast<APlayerController>(Controller));
+			GetWorldTimerManager().SetTimer(InputRestoreTimer, this, &AAurenCharacter::RestoreInputAfterWake, Length * 0.86f, false);
+		}
+	}
 }
 
 void AAurenCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	UpdateMovementSpeed();
+
+	if (DawnLight && AurenPointLight)
+	{
+		AurenPointLight->SetIntensity(DawnLight->CurrentLight * MaxLightIntensity);
+	}
 }
 
 void AAurenCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -101,6 +195,10 @@ void AAurenCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 void AAurenCharacter::Move(const FInputActionValue& Value)
 {
 	FVector2D MovementVector = Value.Get<FVector2D>();
+	if (bKneeling && MovementVector.SizeSquared() > 0.01f)
+	{
+		EndKneel();    // walking away from a prayer stands him up
+	}
 	if (Controller)
 	{
 		const FRotator Rotation = Controller->GetControlRotation();
@@ -153,17 +251,23 @@ void AAurenCharacter::UpdateMovementSpeed()
 
 void AAurenCharacter::ActivatePulse()
 {
-	if (Pulse)
+	if (bKneeling || !DeathSystem || !DeathSystem->IsAlive()) return;
+	if (Pulse && Pulse->ActivatePulse() && NativeAnim)
 	{
-		Pulse->ActivatePulse();
+		NativeAnim->PlayClip(TEXT("Pulse"));
 	}
 }
 
 void AAurenCharacter::BeamStart()
 {
+	if (bKneeling) return;
 	if (Beam)
 	{
 		Beam->StartBeam();
+		if (NativeAnim && Beam->bBeamActive)
+		{
+			NativeAnim->PlayClip(TEXT("Beam"));
+		}
 	}
 }
 
@@ -173,6 +277,55 @@ void AAurenCharacter::BeamStop()
 	{
 		Beam->StopBeam();
 	}
+	if (NativeAnim)
+	{
+		NativeAnim->StopClip(TEXT("Beam"));
+	}
+}
+
+void AAurenCharacter::BeginKneel()
+{
+	if (bKneeling || !NativeAnim) return;
+	bKneeling = true;
+	if (Beam && Beam->bBeamActive) Beam->StopBeam();
+	GetCharacterMovement()->StopMovementImmediately();
+	NativeAnim->PlayClip(TEXT("KneelStart"));
+}
+
+void AAurenCharacter::EndKneel()
+{
+	if (!bKneeling) return;
+	bKneeling = false;
+	if (NativeAnim)
+	{
+		NativeAnim->PlayClip(TEXT("KneelEnd"));
+	}
+}
+
+void AAurenCharacter::HandleClipFinished(FName ClipName)
+{
+	// KneelStart holds its last frame; hand over to the breathing loop
+	if (ClipName == TEXT("KneelStart") && bKneeling && NativeAnim)
+	{
+		NativeAnim->PlayClip(TEXT("KneelLoop"));
+	}
+}
+
+void AAurenCharacter::RestoreInputAfterWake()
+{
+	if (NativeAnim)
+	{
+		// He wakes where he fell: the Resurrect clip at speed, input returns as he gets to his feet
+		NativeAnim->ClearLatch();
+		const float Length = NativeAnim->PlayClip(TEXT("Resurrect"), 2.4f);
+		if (Length > 0.0f)
+		{
+			GetWorldTimerManager().SetTimer(InputRestoreTimer, this, &AAurenCharacter::RestoreInputAfterWake, Length * 0.86f, false);
+			return;
+		}
+	}
+
+	EnableInput(Cast<APlayerController>(Controller));
 }
 
 void AAurenCharacter::Interact()
@@ -203,28 +356,61 @@ void AAurenCharacter::OnDeath_Implementation(AActor* DamageCauser, const FString
 {
 	Super::OnDeath_Implementation(DamageCauser, Cause);
 
-	// Stop beam if firing when death occurs
 	if (Beam && Beam->bBeamActive)
 	{
 		Beam->StopBeam();
 	}
 
-	// Try resurrection via Grace (GDD: Auren always respawns — no game over)
 	UGraceComponent* Grace = GetGraceSystem();
-	UDeathSystemComponent* Death = GetDeathSystem();
-
+	PendingLightRestore = (Grace && Grace->CanResurrect()) ? 0.30f : 0.20f;
 	if (Grace && Grace->CanResurrect())
 	{
-		if (Grace->AttemptResurrection() && Death)
-		{
-			Death->AcceptGrace();
-			CurrentHealth = MaxHealth * 0.3f;
+		Grace->AttemptResurrection();
+	}
 
-			// Restore partial light — never full (GDD: restore is unearned, partial)
-			if (DawnLight)
-			{
-				DawnLight->RestoreLight(0.30f);
-			}
+	GetCharacterMovement()->StopMovementImmediately();
+	DisableInput(Cast<APlayerController>(Controller));
+
+	float MontageDuration = 2.0f;
+	if (NativeAnim)
+	{
+		bKneeling = false;
+		const float Length = NativeAnim->PlayClip(TEXT("Death"));
+		if (Length > 0.0f)
+		{
+			MontageDuration = Length + 0.9f;   // let the body settle before the world takes him back
 		}
 	}
+	else if (DeathMontage)
+	{
+		float PlayedDuration = PlayAnimMontage(DeathMontage);
+		if (PlayedDuration > 0.0f)
+		{
+			MontageDuration = PlayedDuration;
+		}
+	}
+
+	GetWorldTimerManager().SetTimer(
+		RespawnTimer,
+		this,
+		&AAurenCharacter::ExecuteRespawn,
+		MontageDuration,
+		false);
+}
+
+void AAurenCharacter::ExecuteRespawn()
+{
+	UDeathSystemComponent* Death = GetDeathSystem();
+	if (Death)
+	{
+		Death->AcceptGrace();
+	}
+
+	CurrentHealth = MaxHealth * 0.3f;
+	if (DawnLight)
+	{
+		DawnLight->RestoreLight(PendingLightRestore);
+	}
+
+	EnableInput(Cast<APlayerController>(Controller));
 }

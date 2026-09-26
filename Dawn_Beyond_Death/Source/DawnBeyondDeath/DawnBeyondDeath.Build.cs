@@ -12,6 +12,7 @@ public class DawnBeyondDeath : ModuleRules
 		{
 			ModuleDirectory,
 			Path.Combine(ModuleDirectory, "Abilities"),
+			Path.Combine(ModuleDirectory, "Anim"),
 			Path.Combine(ModuleDirectory, "Actors"),
 			Path.Combine(ModuleDirectory, "Components"),
 			Path.Combine(ModuleDirectory, "Characters"),

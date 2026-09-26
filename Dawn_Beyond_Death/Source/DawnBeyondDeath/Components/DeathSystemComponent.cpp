@@ -8,6 +8,10 @@ UDeathSystemComponent::UDeathSystemComponent()
 void UDeathSystemComponent::BeginPlay()
 {
 	Super::BeginPlay();
+	if (AActor* Owner = GetOwner())
+	{
+		SpawnLocation = Owner->GetActorLocation();
+	}
 }
 
 void UDeathSystemComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -41,10 +45,15 @@ bool UDeathSystemComponent::AcceptGrace()
 
 	SetDeathState(EDeathState::Returning);
 
-	// Teleport to last shrine
+	// Teleport to last shrine, or back to spawn if no shrine touched yet
+	FVector ReturnLocation = LastShrineLocation.IsZero() ? SpawnLocation : LastShrineLocation;
+	if (ReturnLocation.IsZero())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("DeathSystem: ReturnLocation is zero — check PlayerStart in level"));
+	}
 	if (AActor* Owner = GetOwner())
 	{
-		Owner->SetActorLocation(LastShrineLocation);
+		Owner->SetActorLocation(ReturnLocation, false, nullptr, ETeleportType::TeleportPhysics);
 	}
 
 	SetDeathState(EDeathState::Alive);

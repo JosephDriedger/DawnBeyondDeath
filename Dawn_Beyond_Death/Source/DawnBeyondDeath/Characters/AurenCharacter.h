@@ -9,8 +9,10 @@ class UPulseAbility;
 class UBeamAbility;
 class USpringArmComponent;
 class UCameraComponent;
+class UPointLightComponent;
 class UInputMappingContext;
 class UInputAction;
+class UDBDAnimInstance;
 struct FInputActionValue;
 
 
@@ -44,6 +46,13 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Light")
 	TObjectPtr<UDawnLightComponent> DawnLight;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Light")
+	TObjectPtr<UPointLightComponent> AurenPointLight;
+
+	/** Intensity of the point light at full light (1.0). Scales linearly with CurrentLight. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Light")
+	float MaxLightIntensity = 8000.0f;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Abilities")
 	TObjectPtr<UPulseAbility> Pulse;
@@ -91,6 +100,45 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Interact")
 	float InteractReach = 250.0f;
 
+	/** Assign AM_Auren_HitReact in BP_Auren — played on any non-lethal hit */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Combat")
+	TObjectPtr<UAnimMontage> HitReactMontage;
+
+	/** Assign AM_Auren_Death in BP_Auren — played on death before respawn */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Combat")
+	TObjectPtr<UAnimMontage> DeathMontage;
+
+	// ── Actions (input-bound; public so scripted scenes and the test harness can drive them) ──
+	void SprintStart();
+	void SprintStop();
+	UFUNCTION(BlueprintCallable, Category="Dawn|Abilities")
+	void ActivatePulse();
+	UFUNCTION(BlueprintCallable, Category="Dawn|Abilities")
+	void BeamStart();
+	UFUNCTION(BlueprintCallable, Category="Dawn|Abilities")
+	void BeamStop();
+
+	// ── Animation ─────────────────────────────────────────────────────────────
+	/** Drive the skeleton from the native animation layer (Anim/DBDAnimInstance) instead of ABP_Auren + montages */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Animation")
+	bool bUseNativeAnimation = true;
+
+	/** Play the Resurrect clip and hold input when the level starts (the opening of the game) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Animation")
+	bool bWakeOnStart = false;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category="Dawn|Animation")
+	TObjectPtr<UDBDAnimInstance> NativeAnim;
+
+	/** Kneel in prayer (shrines). Auren stays kneeling until EndKneel. */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Animation")
+	void BeginKneel();
+
+	UFUNCTION(BlueprintCallable, Category="Dawn|Animation")
+	void EndKneel();
+
+	virtual void ApplyDamage(float Amount, AActor* DamageCauser, const FString& DamageCause) override;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
@@ -102,13 +150,26 @@ private:
 
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
-	void SprintStart();
-	void SprintStop();
-	void ActivatePulse();
-	void BeamStart();
-	void BeamStop();
 	void Interact();
 
 	/** Scale walk speed with light level each tick (GDD: movement slows at low Light) */
 	void UpdateMovementSpeed();
+
+	UFUNCTION()
+	void OnHit(float Amount, AActor* DamageCauser);
+
+	UFUNCTION()
+	void HandleLightDepleted();
+
+	TWeakObjectPtr<AActor> PendingDeathCauser;
+	FString PendingDeathCause;
+
+	FTimerHandle RespawnTimer;
+	FTimerHandle InputRestoreTimer;
+	bool bKneeling = false;
+	void RestoreInputAfterWake();
+	UFUNCTION()
+	void HandleClipFinished(FName ClipName);
+	float PendingLightRestore = 0.20f;
+	void ExecuteRespawn();
 };

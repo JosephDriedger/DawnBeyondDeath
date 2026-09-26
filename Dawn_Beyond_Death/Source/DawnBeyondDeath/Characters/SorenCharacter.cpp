@@ -5,6 +5,7 @@
 #include "Components/RepentanceComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Anim/DBDAnimInstance.h"
 
 ASorenCharacter::ASorenCharacter()
 {
@@ -22,6 +23,70 @@ void ASorenCharacter::BeginPlay()
     Super::BeginPlay();
     // Start in Cinematic phase — combat doesn't begin until BeginBossFight() is called
     Phase = ESorenPhase::Cinematic;
+
+    if (bUseNativeAnimation)
+    {
+        NativeAnim = UDBDAnimLibrary::InstallNativeAnimation(this, EDBDAnimCharacter::Soren);
+        if (NativeAnim)
+        {
+            NativeAnim->OnClipEvent.AddDynamic(this, &ASorenCharacter::HandleClipEvent);
+            NativeAnim->OnClipFinished.AddDynamic(this, &ASorenCharacter::HandleClipFinished);
+            NativeAnim->LatchExemptClips.Add(TEXT("Finishing"));
+            NativeAnim->SetIdleClip(TEXT("Watch"));     // regional encounters: he watches
+        }
+    }
+}
+
+// ── Animation ────────────────────────────────────────────────────────────────
+
+float ASorenCharacter::PlayStrikeAnimation()
+{
+    return NativeAnim ? NativeAnim->PlayClip(TEXT("Strike")) : 0.0f;
+}
+
+float ASorenCharacter::PlayWrathAnimation()
+{
+    return NativeAnim ? NativeAnim->PlayClip(TEXT("Wrath")) : 0.0f;
+}
+
+float ASorenCharacter::PlayKneelAnimation()
+{
+    if (!NativeAnim) return 0.0f;
+    return NativeAnim->PlayClip(TEXT("Kneel"));
+}
+
+void ASorenCharacter::SetWatching(bool bWatching)
+{
+    if (NativeAnim)
+    {
+        NativeAnim->SetIdleClip(bWatching ? TEXT("Watch") : TEXT("Idle"));
+    }
+}
+
+void ASorenCharacter::HandleClipEvent(FName ClipName, FName EventName)
+{
+    if (EventName == TEXT("Strike"))
+    {
+        OnSorenStrike.Broadcast();
+        ApplyStrikeDamageToPlayer();
+    }
+    else if (EventName == TEXT("WrathRelease"))
+    {
+        OnSorenWrath.Broadcast();
+        ApplyWrathDamageToPlayer();
+    }
+}
+
+void ASorenCharacter::HandleClipFinished(FName ClipName)
+{
+    if (ClipName == TEXT("Finishing") && Phase == ESorenPhase::FinishingMove)
+    {
+        FinishingMoveComplete();
+    }
+    else if (ClipName == TEXT("Kneel") && NativeAnim)
+    {
+        NativeAnim->PlayClip(TEXT("KneelLoop"));
+    }
 }
 
 // ── Phase Control ─────────────────────────────────────────────────────────────
@@ -31,6 +96,7 @@ void ASorenCharacter::BeginBossFight()
     if (Phase != ESorenPhase::Cinematic) return;
 
     Phase = ESorenPhase::Engaged;
+    SetWatching(false);
     bLossTriggered = false;
     CurrentHealth  = MaxHealth; // Reset HP — the fight begins fresh
 
@@ -90,6 +156,10 @@ void ASorenCharacter::BeginFinishingMove()
 {
     Phase = ESorenPhase::FinishingMove;
     OnFinishingMoveStarted.Broadcast();
+    if (NativeAnim)
+    {
+        NativeAnim->PlayClip(TEXT("Finishing"));     // FinishingMoveComplete fires when the clip lands
+    }
 
     UE_LOG(LogTemp, Log, TEXT("ASorenCharacter: Finishing move started."));
     // Blueprint drives: Soren plays finishing move anim, speaks final line,

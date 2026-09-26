@@ -5,6 +5,7 @@
 #include "Components/GraceComponent.h"
 #include "Components/DeathSystemComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Anim/DBDAnimInstance.h"
 
 ACorruptCharacter::ACorruptCharacter()
 {
@@ -20,6 +21,17 @@ ACorruptCharacter::ACorruptCharacter()
 void ACorruptCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (NativeAnim && bStartKneeling)
+	{
+		GetCharacterMovement()->DisableMovement();
+		NativeAnim->PlayClip(TEXT("KneelLoop"));
+	}
+}
+
+float ACorruptCharacter::PlayAttackAnimation()
+{
+	return NativeAnim ? NativeAnim->PlayClip(TEXT("Attack")) : 0.0f;
 }
 
 void ACorruptCharacter::SetBeingBeamed(bool bActive)
@@ -44,6 +56,14 @@ void ACorruptCharacter::ExecutePurification(AActor* DamageCauser)
 {
 	OnPurificationStarted.Broadcast();
 
+	// The light takes hold: it rises from its knees, the armour turning to gold (material driven by the purification event)
+	float PurifyLength = 3.0f;
+	if (NativeAnim)
+	{
+		NativeAnim->ClearLatch();
+		PurifyLength = NativeAnim->PlayClip(TEXT("Purify"));
+	}
+
 	// Restore light to Auren
 	if (AAurenCharacter* Auren = Cast<AAurenCharacter>(DamageCauser))
 	{
@@ -52,10 +72,10 @@ void ACorruptCharacter::ExecutePurification(AActor* DamageCauser)
 			Light->RestoreLight(PurificationLightRestore);
 		}
 
-		// Increase Repentance
+		// Increase Repentance — mercy carries weight (GDD §9.3)
 		if (URepentanceComponent* Rep = Auren->GetRepentanceSystem())
 		{
-			Rep->ResolveRepentance(PurificationRepentanceGain);
+			Rep->AddRepentance(PurificationRepentanceGain);
 		}
 	}
 
@@ -71,20 +91,20 @@ void ACorruptCharacter::ExecutePurification(AActor* DamageCauser)
 
 	UE_LOG(LogTemp, Log, TEXT("ACorruptCharacter: Purification fired."));
 
-	// Brief delay before despawn to allow VFX to play
-	SetLifeSpan(3.0f);
+	// Stays until the rising animation has played out
+	SetLifeSpan(FMath::Max(3.0f, PurifyLength + 1.5f));
 }
 
 void ACorruptCharacter::ExecuteDestruction(AActor* DamageCauser)
 {
 	OnCorruptDestroyed.Broadcast();
 
-	// Decrease Repentance
+	// Decrease Repentance — threat removed
 	if (AAurenCharacter* Auren = Cast<AAurenCharacter>(DamageCauser))
 	{
 		if (URepentanceComponent* Rep = Auren->GetRepentanceSystem())
 		{
-			Rep->AddRepentance(DestructionRepentanceLoss);
+			Rep->ResolveRepentance(DestructionRepentanceLoss);
 		}
 	}
 
@@ -104,5 +124,10 @@ void ACorruptCharacter::ExecuteDestruction(AActor* DamageCauser)
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("ACorruptCharacter: Destroyed (not purified)."));
-	SetLifeSpan(3.0f);
+	float Life = 3.0f;
+	if (NativeAnim)
+	{
+		Life = FMath::Max(Life, NativeAnim->PlayClip(TEXT("Death")) + 0.6f);
+	}
+	SetLifeSpan(Life);
 }

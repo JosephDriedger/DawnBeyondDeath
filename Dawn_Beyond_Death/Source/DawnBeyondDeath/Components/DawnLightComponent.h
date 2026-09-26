@@ -39,7 +39,7 @@ public:
 
 	/** Slow always-on drain — world is fallen, light costs something everywhere */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Light")
-	float AmbientDrainRate = 0.008f;
+	float AmbientDrainRate = 0.015f;
 
 	/** Additional drain per second in a dark/corrupt region */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Light")
@@ -66,6 +66,10 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Light")
 	bool bIsInDarkRegion = false;
+
+	/** Number of overlapping DarkRegionVolumes currently containing this actor */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Light")
+	int32 DarkRegionCount = 0;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Light")
 	bool bIsAtShrine = false;

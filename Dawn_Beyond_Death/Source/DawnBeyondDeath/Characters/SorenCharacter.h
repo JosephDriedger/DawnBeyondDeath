@@ -2,7 +2,10 @@
 
 #include "CoreMinimal.h"
 #include "Characters/DBDCharacterBase.h"
+#include "Anim/DBDAnimLibrary.h"
 #include "SorenCharacter.generated.h"
+
+class UDBDAnimInstance;
 
 /**
  * Boss phase — drives animation state and combat logic.
@@ -43,6 +46,29 @@ class DAWNBEYONDDEATH_API ASorenCharacter : public ADBDCharacterBase
 
 public:
     ASorenCharacter();
+
+    // ── Animation (native layer, Tools/anim clips) ────────────────────────────
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Animation")
+    bool bUseNativeAnimation = true;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category="Dawn|Animation")
+    TObjectPtr<UDBDAnimInstance> NativeAnim;
+
+    /** A melee cut. ApplyStrikeDamageToPlayer fires on the clip's Strike event. Returns the clip length. */
+    UFUNCTION(BlueprintCallable, Category="Dawn|Animation")
+    float PlayStrikeAnimation();
+
+    /** The area burst. ApplyWrathDamageToPlayer fires on the WrathRelease event. */
+    UFUNCTION(BlueprintCallable, Category="Dawn|Animation")
+    float PlayWrathAnimation();
+
+    /** The Passing ending: he kneels to the dawn and stays there. */
+    UFUNCTION(BlueprintCallable, Category="Dawn|Animation")
+    float PlayKneelAnimation();
+
+    /** Stand with arms folded, watching (regional encounters) vs. hands-behind-back idle (default). */
+    UFUNCTION(BlueprintCallable, Category="Dawn|Animation")
+    void SetWatching(bool bWatching);
 
     // ── Boss Phase ────────────────────────────────────────────────────────────
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Soren")
@@ -124,6 +150,12 @@ protected:
      * triggering (shouldn't happen, but guards against edge cases).
      */
     virtual void OnDeath_Implementation(AActor* DamageCauser, const FString& Cause) override;
+
+    UFUNCTION()
+    void HandleClipEvent(FName ClipName, FName EventName);
+
+    UFUNCTION()
+    void HandleClipFinished(FName ClipName);
 
 private:
     bool bLossTriggered = false;

@@ -4,6 +4,7 @@
 #include "Components/DeathSystemComponent.h"
 #include "Components/DawnLightComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Anim/DBDAnimInstance.h"
 
 AEnemyCharacterBase::AEnemyCharacterBase()
 {
@@ -15,6 +16,11 @@ void AEnemyCharacterBase::BeginPlay()
 {
 	Super::BeginPlay();
 	OnDamageReceived.AddDynamic(this, &AEnemyCharacterBase::OnHit);
+
+	if (bUseNativeAnimation)
+	{
+		NativeAnim = UDBDAnimLibrary::InstallNativeAnimation(this, GetAnimKind());
+	}
 }
 
 void AEnemyCharacterBase::Tick(float DeltaTime)
@@ -47,6 +53,12 @@ void AEnemyCharacterBase::Tick(float DeltaTime)
 
 void AEnemyCharacterBase::OnHit(float Amount, AActor* DamageCauser)
 {
+	// A flinch, unless it is mid-attack (the strike is not interrupted)
+	if (NativeAnim && !NativeAnim->IsPlaying(TEXT("Attack")))
+	{
+		NativeAnim->PlayClip(TEXT("Hit"));
+	}
+
 	if (!DamageCauser) return;
 
 	// Stagger toward the hit source so the player can see damage land
@@ -111,5 +123,10 @@ void AEnemyCharacterBase::OnDeath_Implementation(AActor* DamageCauser, const FSt
 		DeathSystem->TriggerDeath(GetActorLocation());
 	}
 
-	SetLifeSpan(3.0f);
+	float Life = 3.0f;
+	if (NativeAnim)
+	{
+		Life = FMath::Max(Life, NativeAnim->PlayClip(TEXT("Death")) + 0.6f);
+	}
+	SetLifeSpan(Life);
 }

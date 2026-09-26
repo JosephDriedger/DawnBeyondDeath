@@ -5,6 +5,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
+#include "Anim/DBDAnimInstance.h"
 
 ALurkerCharacter::ALurkerCharacter()
 {
@@ -122,7 +123,12 @@ void ALurkerCharacter::DoLunge(AActor* Player)
 
 	// Play attack montage directly — don't rely on ABP polling bIsLunging
 	float AnimDuration = 0.55f;
-	if (AttackMontage)
+	if (NativeAnim)
+	{
+		const float Length = NativeAnim->PlayClip(TEXT("Attack"));
+		if (Length > 0.0f) AnimDuration = Length;
+	}
+	else if (AttackMontage)
 	{
 		float Played = PlayAnimMontage(AttackMontage);
 		if (Played > 0.0f) AnimDuration = Played;
@@ -200,6 +206,11 @@ void ALurkerCharacter::OnDeath_Implementation(AActor* DamageCauser, const FStrin
 		DeathSystem->TriggerDeath(GetActorLocation());
 	}
 
-	SetLifeSpan(2.0f);
+	float Life = 2.0f;
+	if (NativeAnim)
+	{
+		Life = FMath::Max(Life, NativeAnim->PlayClip(TEXT("Death")) + 0.5f);
+	}
+	SetLifeSpan(Life);
 }
 

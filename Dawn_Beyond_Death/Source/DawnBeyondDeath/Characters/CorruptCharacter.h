@@ -56,7 +56,16 @@ public:
 	UPROPERTY(BlueprintAssignable, Category="Dawn|Corrupt")
 	FOnCorruptDestroyed OnCorruptDestroyed;
 
+	/** Start on its knees (Veilwood scenes): plays the kneel loop and stays put until purified or disturbed */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Corrupt")
+	bool bStartKneeling = false;
+
+	/** Play the melee attack clip. Damage lands on the clip's Strike event. Returns the clip length. */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Corrupt")
+	float PlayAttackAnimation();
+
 protected:
+	virtual EDBDAnimCharacter GetAnimKind() const override { return EDBDAnimCharacter::Corrupt; }
 	virtual void BeginPlay() override;
 	virtual void OnDeath_Implementation(AActor* DamageCauser, const FString& Cause) override;
 

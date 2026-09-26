@@ -2,7 +2,10 @@
 
 #include "CoreMinimal.h"
 #include "Characters/DBDCharacterBase.h"
+#include "Anim/DBDAnimLibrary.h"
 #include "EnemyCharacterBase.generated.h"
+
+class UDBDAnimInstance;
 
 /**
  * AEnemyCharacterBase
@@ -60,11 +63,21 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Enemy")
 	float ProximityLightDrainRate = 0.005f;
 
+	/** Drive the skeleton from the native animation layer (Anim/DBDAnimInstance) instead of the Animation Blueprint */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Animation")
+	bool bUseNativeAnimation = true;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category="Dawn|Animation")
+	TObjectPtr<UDBDAnimInstance> NativeAnim;
+
 	/** Called by DawnLightComponent when light enters/leaves this enemy's range */
 	UFUNCTION(BlueprintCallable, Category="Dawn|Enemy")
 	void ReactToLight(float LightLevel);
 
 protected:
+	/** Which baked clip set this enemy uses */
+	virtual EDBDAnimCharacter GetAnimKind() const { return EDBDAnimCharacter::Lurker; }
+
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual void OnDeath_Implementation(AActor* DamageCauser, const FString& Cause) override;

@@ -1,0 +1,62 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "DBDTestHarness.generated.h"
+
+class AAurenCharacter;
+
+/**
+ * UDBDTestHarness
+ * A scripted-run driver for automated screenshots and smoke tests. Inactive unless the command line has -DBDTest=...
+ *
+ *   UnrealEditor.exe Project.uproject /Game/Maps/... -game -DBDTest="2:shot=a;3:move=1,0,2;6:pulse;7:shot=b;9:quit"
+ *
+ * Grammar: "<seconds>:<verb>[=<args>]" separated by ';'. Times are seconds since the player pawn first exists.
+ *   shot=<name>            screenshot to Saved/Screenshots/DBD_<name>.png
+ *   quit                   exit
+ *   look=<yaw>,<pitch>[,<armLength>]   aim the camera (orbits Auren)
+ *   move=<fwd>,<right>,<seconds>       walk in camera space
+ *   sprint=<0|1>  pulse  beam=<0|1>  jump  hit=<amount>  kneel  stand
+ *   speed=<cm/s>           clamp Auren's max walk speed (animation tests)
+ *   spawn=<Lurker|Corrupt|KneelCorrupt|Soren>@<distance>[,<sideOffset>]   the spawned actor becomes "e"
+ *   e=attack|hit|kill|purify|strike|wrath|finish|kneel|watch|idle
+ *   exec=<console command>
+ */
+UCLASS()
+class DAWNBEYONDDEATH_API UDBDTestHarness : public UTickableWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
+	virtual void Tick(float DeltaTime) override;
+	virtual TStatId GetStatId() const override { return TStatId(); }
+	virtual bool IsTickableWhenPaused() const override { return true; }
+
+private:
+	struct FStep
+	{
+		float Time = 0.0f;
+		FString Verb;
+		FString Args;
+		bool bDone = false;
+	};
+	struct FMove
+	{
+		FVector2D Axis = FVector2D::ZeroVector;
+		float Remaining = 0.0f;
+	};
+
+	TArray<FStep> Steps;
+	TArray<FMove> Moves;
+	bool bParsed = false;
+	float Clock = -1.0f;
+	TWeakObjectPtr<AActor> Spawned;
+
+	void Parse();
+	void Run(const FStep& Step);
+	AAurenCharacter* GetAuren() const;
+	void Spawn(const FString& Args);
+	void Enemy(const FString& Verb);
+};

@@ -4,6 +4,8 @@
 #include "Components/DawnLightComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/Character.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraComponent.h"
 
 UBeamAbility::UBeamAbility()
 {
@@ -33,6 +35,7 @@ void UBeamAbility::StartBeam()
 
 	bBeamActive = true;
 	PrimaryComponentTick.SetTickFunctionEnable(true);
+	SpawnBeamVFX();
 	OnBeamStateChanged.Broadcast(true);
 }
 
@@ -49,6 +52,7 @@ void UBeamAbility::StopBeam()
 	bBeamActive = false;
 	CurrentTarget.Reset();
 	PrimaryComponentTick.SetTickFunctionEnable(false);
+	StopBeamVFX();
 	OnBeamStateChanged.Broadcast(false);
 }
 
@@ -95,6 +99,101 @@ void UBeamAbility::TickComponent(float DeltaTime, ELevelTick TickType,
 	{
 		NewTarget->ApplyDamage(DamagePerSecond * DeltaTime, Owner, TEXT("Beam"));
 	}
+
+	// Beam endpoint: target location if we have one, otherwise max-range point ahead
+	FVector EyePos = Owner->GetActorLocation() + FVector(0.f, 0.f, 64.f);
+	FVector BeamEnd;
+	if (NewTarget)
+	{
+		BeamEnd = NewTarget->GetActorLocation();
+	}
+	else
+	{
+		UCameraComponent* Camera = Owner->FindComponentByClass<UCameraComponent>();
+		FVector Dir = Camera ? Camera->GetForwardVector() : Owner->GetActorForwardVector();
+		BeamEnd = EyePos + Dir * BeamRange;
+	}
+	UpdateBeamVFX(BeamEnd, NewTarget != nullptr);
+}
+
+// ── VFX helpers ──────────────────────────────────────────────────────────────
+
+void UBeamAbility::SpawnBeamVFX()
+{
+	AActor* Owner = GetOwner();
+	if (!Owner) return;
+
+	if (BeamEffect)
+	{
+		ActiveBeamFX = UNiagaraFunctionLibrary::SpawnSystemAttached(
+			BeamEffect,
+			Owner->GetRootComponent(),
+			NAME_None,
+			FVector(0.f, 0.f, 64.f), // eye-height offset
+			FRotator::ZeroRotator,
+			EAttachLocation::KeepRelativeOffset,
+			/*bAutoDestroy=*/false);
+	}
+
+	if (BeamImpactEffect)
+	{
+		ActiveImpactFX = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+			GetWorld(), BeamImpactEffect,
+			Owner->GetActorLocation(),
+			FRotator::ZeroRotator,
+			FVector(1.f),
+			/*bAutoDestroy=*/false);
+		if (ActiveImpactFX)
+		{
+			ActiveImpactFX->Deactivate(); // hidden until beam actually hits something
+		}
+	}
+}
+
+void UBeamAbility::StopBeamVFX()
+{
+	if (ActiveBeamFX)
+	{
+		ActiveBeamFX->DeactivateImmediate();
+		ActiveBeamFX->DestroyComponent();
+		ActiveBeamFX = nullptr;
+	}
+	if (ActiveImpactFX)
+	{
+		ActiveImpactFX->DeactivateImmediate();
+		ActiveImpactFX->DestroyComponent();
+		ActiveImpactFX = nullptr;
+	}
+}
+
+void UBeamAbility::UpdateBeamVFX(const FVector& BeamEnd, bool bHasTarget)
+{
+	if (ActiveBeamFX)
+	{
+		AActor* Owner = GetOwner();
+		if (Owner)
+		{
+			FVector EyePos = Owner->GetActorLocation() + FVector(0.f, 0.f, 64.f);
+			ActiveBeamFX->SetVariableVec3(BeamStartParam, EyePos);
+		}
+		ActiveBeamFX->SetVariableVec3(BeamEndParam, BeamEnd);
+	}
+
+	if (ActiveImpactFX)
+	{
+		if (bHasTarget)
+		{
+			ActiveImpactFX->SetWorldLocation(BeamEnd);
+			if (!ActiveImpactFX->IsActive())
+			{
+				ActiveImpactFX->Activate();
+			}
+		}
+		else if (ActiveImpactFX->IsActive())
+		{
+			ActiveImpactFX->Deactivate();
+		}
+	}
 }
 
 AEnemyCharacterBase* UBeamAbility::TraceForEnemy() const
@@ -103,15 +202,18 @@ AEnemyCharacterBase* UBeamAbility::TraceForEnemy() const
 	if (!Owner) return nullptr;
 
 	UCameraComponent* Camera = Owner->FindComponentByClass<UCameraComponent>();
-	FVector Start = Camera ? Camera->GetComponentLocation() : Owner->GetActorLocation();
-	FVector Dir   = Camera ? Camera->GetForwardVector()    : Owner->GetActorForwardVector();
+	// Aim direction from camera, but start the trace from Auren's eye position.
+	// Starting from the camera causes immediate wall hits in third-person since the
+	// spring arm places the camera behind/inside geometry.
+	FVector Dir   = Camera ? Camera->GetForwardVector() : Owner->GetActorForwardVector();
+	FVector Start = Owner->GetActorLocation() + FVector(0.f, 0.f, 64.f); // eye height
 	FVector End   = Start + Dir * BeamRange;
 
 	FHitResult Hit;
 	FCollisionQueryParams Params;
 	Params.AddIgnoredActor(Owner);
 
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Pawn, Params))
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
 	{
 		return Cast<AEnemyCharacterBase>(Hit.GetActor());
 	}

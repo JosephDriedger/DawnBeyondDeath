@@ -3,6 +3,7 @@
 #include "Components/DawnLightComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "NiagaraFunctionLibrary.h"
 #include "TimerManager.h"
 
 UPulseAbility::UPulseAbility()
@@ -59,6 +60,17 @@ bool UPulseAbility::ActivatePulse()
 		{
 			MoveComp->AddImpulse(Dir * RepelImpulse, /*bVelocityChange=*/true);
 		}
+	}
+
+	if (PulseEffect)
+	{
+		FVector ChestPos = Owner->GetActorLocation() + FVector(0.f, 0.f, 90.f);
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+			GetWorld(), PulseEffect,
+			ChestPos,
+			FRotator::ZeroRotator,
+			FVector(1.f),
+			/*bAutoDestroy=*/true);
 	}
 
 	OnPulseFired.Broadcast();

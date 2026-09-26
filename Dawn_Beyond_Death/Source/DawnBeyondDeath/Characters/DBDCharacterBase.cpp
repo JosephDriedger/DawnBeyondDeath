@@ -30,6 +30,10 @@ void ADBDCharacterBase::ApplyDamage(float Amount, AActor* DamageCauser, const FS
 	{
 		OnDeath(DamageCauser, DamageCause);
 	}
+	else
+	{
+		OnDamageReceived.Broadcast(Amount, DamageCauser);
+	}
 }
 
 void ADBDCharacterBase::Heal(float Amount)
@@ -39,17 +43,23 @@ void ADBDCharacterBase::Heal(float Amount)
 
 void ADBDCharacterBase::OnDeath_Implementation(AActor* DamageCauser, const FString& Cause)
 {
-	// Record echo at death location
-	EchoSystem->RecordDeathEcho(
-		GetActorLocation(),
-		GetActorRotation(),
-		DeathSystem->DeathCount,
-		Cause
-	);
+	if (EchoSystem && DeathSystem)
+	{
+		EchoSystem->RecordDeathEcho(
+			GetActorLocation(),
+			GetActorRotation(),
+			DeathSystem->DeathCount,
+			Cause
+		);
+	}
 
-	// Enter liminal death state
-	DeathSystem->TriggerDeath(GetActorLocation());
+	if (DeathSystem)
+	{
+		DeathSystem->TriggerDeath(GetActorLocation());
+	}
 
-	// Add repentance weight
-	RepentanceSystem->AddRepentance(RepentanceSystem->RepentancePerDeath);
+	if (RepentanceSystem)
+	{
+		RepentanceSystem->AddRepentance(RepentanceSystem->RepentancePerDeath);
+	}
 }
