@@ -1,0 +1,427 @@
+"""
+Author the world materials (run headless in UE):
+
+    UnrealEditor-Cmd.exe <project> -run=pythonscript -script=Tools/world/make_materials.py -unattended -nosplash -nullrhi
+
+Creates /Game/World/Materials:
+    M_DBD_Terrain   ground: ash / rock / paving / ember cracks from vertex colours (R rock, G road, B ember)
+    M_DBD_Structure masonry, wood, statues: world-space grain; vertex colours R tint, G glow, B soot/moss
+    M_DBD_Emissive  emissive lamps, ember, fungus, glass
+    M_DBD_Sky       sky dome: gradient, horizon glow, stars
+    M_DBD_Particle  additive motes
+and one material instance per region slot (MI_<Region>_<Slot>).
+"""
+import unreal
+
+PATH = "/Game/World/Materials"
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+mel = unreal.MaterialEditingLibrary
+eal = unreal.EditorAssetLibrary
+LOG = []
+
+
+def log(m):
+    LOG.append(m)
+    unreal.log("[mat] " + m)
+
+
+def new_material(name):
+    full = PATH + "/" + name
+    if eal.does_asset_exist(full):
+        eal.delete_asset(full)
+    return tools.create_asset(name, PATH, unreal.Material, unreal.MaterialFactoryNew())
+
+
+def node(mat, cls, x, y):
+    return mel.create_material_expression(mat, cls, x, y)
+
+
+def vec_param(mat, name, value, x, y):
+    n = node(mat, unreal.MaterialExpressionVectorParameter, x, y)
+    n.set_editor_property("parameter_name", name)
+    n.set_editor_property("default_value", unreal.LinearColor(*value))
+    return n
+
+
+def scalar_param(mat, name, value, x, y):
+    n = node(mat, unreal.MaterialExpressionScalarParameter, x, y)
+    n.set_editor_property("parameter_name", name)
+    n.set_editor_property("default_value", value)
+    return n
+
+
+def const(mat, v, x, y):
+    n = node(mat, unreal.MaterialExpressionConstant, x, y)
+    n.set_editor_property("r", v)
+    return n
+
+
+def noise(mat, wp, scale, x, y, levels=4, turb=False, lo=0.0, hi=1.0):
+    mul = node(mat, unreal.MaterialExpressionMultiply, x - 220, y)
+    mel.connect_material_expressions(wp, "", mul, "A")
+    c = const(mat, scale, x - 400, y + 40)
+    mel.connect_material_expressions(c, "", mul, "B")
+    n = node(mat, unreal.MaterialExpressionNoise, x, y)
+    n.set_editor_property("scale", 1.0)
+    n.set_editor_property("levels", levels)
+    n.set_editor_property("output_min", lo)
+    n.set_editor_property("output_max", hi)
+    n.set_editor_property("level_scale", 2.0)
+    n.set_editor_property("turbulence", turb)
+    n.set_editor_property("noise_function", unreal.NoiseFunction.NOISEFUNCTION_GRADIENT_ALU)
+    mel.connect_material_expressions(mul, "", n, "Position")
+    return n
+
+
+def custom(mat, code, inputs, out_type, x, y, desc="Custom"):
+    n = node(mat, unreal.MaterialExpressionCustom, x, y)
+    n.set_editor_property("code", code)
+    n.set_editor_property("description", desc)
+    n.set_editor_property("output_type", out_type)
+    ins = []
+    for nm in inputs:
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", nm)
+        ins.append(ci)
+    n.set_editor_property("inputs", ins)
+    return n
+
+
+F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
+
+
+def wire(src, out, dst, name):
+    mel.connect_material_expressions(src, out, dst, name)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+def build_terrain():
+    m = new_material("M_DBD_Terrain")
+    wp = node(m, unreal.MaterialExpressionWorldPosition, -1400, 0)
+    vc = node(m, unreal.MaterialExpressionVertexColor, -1400, 200)
+    vn = node(m, unreal.MaterialExpressionVertexNormalWS, -1400, 350)
+    tm = node(m, unreal.MaterialExpressionTime, -1400, 500)
+    n_big = noise(m, wp, 0.0006, -900, -300, 3)
+    n_mid = noise(m, wp, 0.006, -900, -150, 4)
+    n_fine = noise(m, wp, 0.05, -900, 0, 3)
+    n_grit = noise(m, wp, 0.4, -900, 150, 2)
+    ash = vec_param(m, "AshColor", (0.05, 0.05, 0.055), -900, 300)
+    ash2 = vec_param(m, "AshColor2", (0.12, 0.115, 0.125), -900, 380)
+    rock = vec_param(m, "RockColor", (0.075, 0.068, 0.072), -900, 460)
+    road = vec_param(m, "RoadColor", (0.10, 0.095, 0.10), -900, 540)
+    ember = vec_param(m, "EmberColor", (1.0, 0.24, 0.05), -900, 620)
+    ember_s = scalar_param(m, "EmberStrength", 6.0, -900, 700)
+    tile = scalar_param(m, "PaveSize", 180.0, -900, 760)
+
+    base = custom(m, """
+float3 ashc = lerp(Ash, Ash2, saturate(NB*1.6 - 0.25));
+ashc *= 0.78 + 0.5*NF + 0.25*(NG-0.5);
+float3 rockc = Rock * (0.65 + 0.8*NM) * (0.85 + 0.3*NG);
+float2 g = frac(WP.xy / Pave);
+float ln = saturate(step(g.x, 0.025) + step(g.y, 0.025));
+float3 roadc = Road * (0.6 + 0.8*NF) * (1.0 - 0.55*ln);
+float3 c = lerp(ashc, rockc, saturate(VC.r));
+c = lerp(c, roadc, saturate(VC.g));
+c = lerp(c, c*0.35, saturate(VC.b)*0.8);      // ember cracks scorch the ground around them
+return c;
+""", ["WP", "VC", "NB", "NM", "NF", "NG", "Ash", "Ash2", "Rock", "Road", "Pave"], F3, -300, 0, "TerrainColour")
+    wire(wp, "", base, "WP")
+    wire(vc, "", base, "VC")
+    wire(n_big, "", base, "NB")
+    wire(n_mid, "", base, "NM")
+    wire(n_fine, "", base, "NF")
+    wire(n_grit, "", base, "NG")
+    wire(ash, "", base, "Ash")
+    wire(ash2, "", base, "Ash2")
+    wire(rock, "", base, "Rock")
+    wire(road, "", base, "Road")
+    wire(tile, "", base, "Pave")
+    mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    emis = custom(m, """
+float pulse = 0.65 + 0.35*sin(T*0.9 + NM*9.0);
+float g = saturate(VC.b) * pulse * (0.4 + 0.9*NM);
+return EmberC * Strength * g;
+""", ["VC", "NM", "T", "EmberC", "Strength"], F3, -300, 300, "EmberGlow")
+    wire(vc, "", emis, "VC")
+    wire(n_mid, "", emis, "NM")
+    wire(tm, "", emis, "T")
+    wire(ember, "", emis, "EmberC")
+    wire(ember_s, "", emis, "Strength")
+    mel.connect_material_property(emis, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+
+    nrm = custom(m, """
+float3 n = normalize(N + float3(NF - 0.5, (NG - 0.5), 0.0) * 0.55 * (0.3 + VC.r));
+return n;
+""", ["N", "NF", "NG", "VC"], F3, -300, 500, "GroundNormal")
+    wire(vn, "", nrm, "N")
+    wire(n_fine, "", nrm, "NF")
+    wire(n_grit, "", nrm, "NG")
+    wire(vc, "", nrm, "VC")
+    rough = const(m, 0.93, -300, 700)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    eal.save_asset(PATH + "/M_DBD_Terrain")
+    return m
+
+
+def build_structure():
+    m = new_material("M_DBD_Structure")
+    wp = node(m, unreal.MaterialExpressionWorldPosition, -1400, 0)
+    vc = node(m, unreal.MaterialExpressionVertexColor, -1400, 200)
+    tm = node(m, unreal.MaterialExpressionTime, -1400, 500)
+    n_mid = noise(m, wp, 0.004, -900, -300, 4)
+    n_fine = noise(m, wp, 0.03, -900, -150, 3)
+    n_grit = noise(m, wp, 0.3, -900, 0, 2)
+    c1 = vec_param(m, "BaseColor", (0.10, 0.10, 0.11), -900, 200)
+    c2 = vec_param(m, "BaseColor2", (0.20, 0.20, 0.22), -900, 280)
+    soot = vec_param(m, "SootColor", (0.015, 0.015, 0.017), -900, 360)
+    ember = vec_param(m, "EmberColor", (1.0, 0.24, 0.05), -900, 440)
+    ember_s = scalar_param(m, "EmberStrength", 8.0, -900, 520)
+    rough_p = scalar_param(m, "Roughness", 0.85, -900, 600)
+    metal_p = scalar_param(m, "Metallic", 0.0, -900, 680)
+
+    base = custom(m, """
+float3 c = lerp(C1, C2, saturate(VC.r*0.9 + (NM-0.5)*0.6));
+c *= 0.72 + 0.55*NF + 0.25*(NG-0.5);
+float2 uv = WP.xy + WP.z*0.5;
+float course = step(0.5, frac(WP.z/140.0));
+c *= 1.0 - 0.10*course;                                  // faint masonry courses
+c = lerp(c, Soot, saturate(VC.b)*0.75);                  // soot / moss / wetness
+return c;
+""", ["WP", "VC", "NM", "NF", "NG", "C1", "C2", "Soot"], F3, -300, 0, "StructureColour")
+    for src, nm in ((wp, "WP"), (vc, "VC"), (n_mid, "NM"), (n_fine, "NF"), (n_grit, "NG"), (c1, "C1"), (c2, "C2"), (soot, "Soot")):
+        wire(src, "", base, nm)
+    mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    emis = custom(m, """
+float3 p = WP;
+float f = sin(p.x*0.0110 + 2.0*sin(p.y*0.0070 + p.z*0.0050))
+        + sin(p.y*0.0130 + 2.0*sin(p.z*0.0090 + p.x*0.0060))
+        + sin(p.z*0.0100 + 2.0*sin(p.x*0.0080 + p.y*0.0060));
+float crack = saturate(1.0 - abs(f) * 14.0);                          // thin curving seams where the smooth field crosses zero
+float pulse = 0.7 + 0.3*sin(T*0.8 + f*3.0);
+return EmberC * Strength * saturate(VC.g) * pulse * crack;
+""", ["WP", "VC", "T", "EmberC", "Strength"], F3, -300, 300, "StructureGlow")
+    for src, nm in ((wp, "WP"), (vc, "VC"), (tm, "T"), (ember, "EmberC"), (ember_s, "Strength")):
+        wire(src, "", emis, nm)
+    mel.connect_material_property(emis, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.connect_material_property(rough_p, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.connect_material_property(metal_p, "", unreal.MaterialProperty.MP_METALLIC)
+    mel.recompile_material(m)
+    eal.save_asset(PATH + "/M_DBD_Structure")
+    return m
+
+
+def build_emissive():
+    m = new_material("M_DBD_Emissive")
+    vc = node(m, unreal.MaterialExpressionVertexColor, -900, 0)
+    tm = node(m, unreal.MaterialExpressionTime, -900, 150)
+    col = vec_param(m, "Color", (1.0, 0.3, 0.08), -900, 300)
+    st = scalar_param(m, "Strength", 12.0, -900, 400)
+    pulse = scalar_param(m, "Pulse", 0.25, -900, 480)
+    e = custom(m, """
+float p = 1.0 + Pulse*sin(T*1.7 + WPhase);
+return C * S * p;
+""", ["T", "C", "S", "Pulse", "WPhase"], F3, -300, 0, "Emit")
+    ph = const(m, 0.0, -900, 560)
+    for src, nm in ((tm, "T"), (col, "C"), (st, "S"), (pulse, "Pulse"), (ph, "WPhase")):
+        wire(src, "", e, nm)
+    mel.connect_material_property(e, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    black = const(m, 0.0, -300, 200)
+    mel.connect_material_property(black, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.recompile_material(m)
+    eal.save_asset(PATH + "/M_DBD_Emissive")
+    return m
+
+
+def build_sky():
+    m = new_material("M_DBD_Sky")
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("two_sided", True)
+    wp = node(m, unreal.MaterialExpressionWorldPosition, -1400, 0)
+    op = node(m, unreal.MaterialExpressionObjectPositionWS, -1400, 120)
+    zen = vec_param(m, "ZenithColor", (0.002, 0.002, 0.006), -1000, 200)
+    hor = vec_param(m, "HorizonColor", (0.02, 0.018, 0.025), -1000, 280)
+    gnd = vec_param(m, "GroundColor", (0.004, 0.004, 0.006), -1000, 360)
+    gc = vec_param(m, "GlowColor", (1.0, 0.3, 0.08), -1000, 440)
+    gd = vec_param(m, "GlowDir", (0.0, 1.0, 0.05), -1000, 520)
+    gp = scalar_param(m, "GlowPower", 60.0, -1000, 600)
+    gs = scalar_param(m, "GlowStrength", 5.0, -1000, 680)
+    tm = node(m, unreal.MaterialExpressionTime, -1400, 300)
+    n_cloud = noise(m, wp, 0.00002, -900, -200, 4)
+    sky = custom(m, """
+float3 d = normalize(WP - OP);
+float h = d.z;
+float3 c = lerp(Ground, Horizon, smoothstep(-0.28, 0.0, h));
+c = lerp(c, Zenith, smoothstep(0.0, 0.65, h));
+float3 gdir = normalize(GDir);
+float g = pow(saturate(dot(d, gdir)), GPow);
+float g2 = pow(saturate(dot(d, gdir)), max(GPow*0.06, 2.0));
+c += GCol * (g * GStr + g2 * GStr * 0.06);
+float3 s = floor(d * 180.0);
+float st = step(0.9985, frac(sin(dot(s, float3(12.9898, 78.233, 37.719))) * 43758.5453));
+c += st * smoothstep(0.02, 0.35, h) * float3(0.8, 0.85, 1.0) * 0.7;
+c *= 0.85 + 0.3 * Cloud * smoothstep(-0.05, 0.4, h);
+return c;
+""", ["WP", "OP", "Zenith", "Horizon", "Ground", "GCol", "GDir", "GPow", "GStr", "Cloud"], F3, -300, 0, "SkyColour")
+    for src, nm in ((wp, "WP"), (op, "OP"), (zen, "Zenith"), (hor, "Horizon"), (gnd, "Ground"), (gc, "GCol"), (gd, "GDir"), (gp, "GPow"), (gs, "GStr"), (n_cloud, "Cloud")):
+        wire(src, "", sky, nm)
+    mel.connect_material_property(sky, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    eal.save_asset(PATH + "/M_DBD_Sky")
+    return m
+
+
+def build_particle():
+    m = new_material("M_DBD_Particle")
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    m.set_editor_property("used_with_instanced_static_meshes", True)
+    m.set_editor_property("two_sided", True)
+    col = vec_param(m, "Color", (0.8, 0.75, 0.7), -600, 0)
+    k = const(m, 6.0, -600, 100)
+    mul = node(m, unreal.MaterialExpressionMultiply, -300, 0)
+    wire(col, "", mul, "A")
+    wire(k, "", mul, "B")
+    mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    eal.save_asset(PATH + "/M_DBD_Particle")
+    return m
+
+
+def build_water():
+    m = new_material("M_DBD_Water")
+    wp = node(m, unreal.MaterialExpressionWorldPosition, -1200, 0)
+    tm = node(m, unreal.MaterialExpressionTime, -1200, 150)
+    col = vec_param(m, "WaterColor", (0.005, 0.012, 0.015), -900, 300)
+    n1 = noise(m, wp, 0.004, -900, -200, 3)
+    emis = custom(m, """
+float r = 0.5 + 0.5*sin(T*0.5 + N*6.0);
+return C * (2.0 + 6.0*r);
+""", ["T", "N", "C"], F3, -300, 200, "WaterGlint")
+    wire(tm, "", emis, "T")
+    wire(n1, "", emis, "N")
+    wire(col, "", emis, "C")
+    mel.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(emis, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    r = const(m, 0.04, -300, 400)
+    mel.connect_material_property(r, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    sp = const(m, 0.9, -300, 480)
+    mel.connect_material_property(sp, "", unreal.MaterialProperty.MP_SPECULAR)
+    mel.recompile_material(m)
+    eal.save_asset(PATH + "/M_DBD_Water")
+    return m
+
+
+def build_beam():
+    m = new_material("M_DBD_Beam")
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    m.set_editor_property("two_sided", True)
+    wp = node(m, unreal.MaterialExpressionWorldPosition, -1200, 0)
+    tm = node(m, unreal.MaterialExpressionTime, -1200, 150)
+    col = vec_param(m, "Color", (0.75, 0.85, 1.0), -900, 300)
+    st = scalar_param(m, "Strength", 2.0, -900, 380)
+    n1 = noise(m, wp, 0.0009, -900, -200, 3)
+    e = custom(m, """
+float v = 0.55 + 0.45*sin(T*0.25 + N*7.0);
+return C * S * v;
+""", ["T", "N", "C", "S"], F3, -300, 100, "BeamGlow")
+    for src, nm in ((tm, "T"), (n1, "N"), (col, "C"), (st, "S")):
+        wire(src, "", e, nm)
+    mel.connect_material_property(e, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    eal.save_asset(PATH + "/M_DBD_Beam")
+    return m
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+def instance(name, parent_name, vectors=None, scalars=None):
+    full = PATH + "/" + name
+    if eal.does_asset_exist(full):
+        eal.delete_asset(full)
+    mic = tools.create_asset(name, PATH, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    parent = unreal.load_asset(PATH + "/" + parent_name)
+    mic.set_editor_property("parent", parent)
+    for k, v in (vectors or {}).items():
+        mel.set_material_instance_vector_parameter_value(mic, k, unreal.LinearColor(*v))
+    for k, v in (scalars or {}).items():
+        mel.set_material_instance_scalar_parameter_value(mic, k, v)
+    eal.save_asset(full)
+    return mic
+
+
+PALETTES = {
+    "Ash": dict(
+        terrain=dict(v=dict(AshColor=(0.038, 0.038, 0.043), AshColor2=(0.105, 0.10, 0.11), RockColor=(0.06, 0.055, 0.06), RoadColor=(0.085, 0.082, 0.09), EmberColor=(1.0, 0.22, 0.04)), s=dict(EmberStrength=3.0)),
+        stone=dict(v=dict(BaseColor=(0.085, 0.085, 0.095), BaseColor2=(0.20, 0.195, 0.21), SootColor=(0.012, 0.012, 0.014), EmberColor=(1.0, 0.24, 0.05)), s=dict(EmberStrength=14.0, Roughness=0.86)),
+        dark=dict(v=dict(BaseColor=(0.045, 0.045, 0.052), BaseColor2=(0.11, 0.105, 0.115), SootColor=(0.008, 0.008, 0.01), EmberColor=(1.0, 0.2, 0.04)), s=dict(EmberStrength=16.0, Roughness=0.9)),
+        wood=dict(v=dict(BaseColor=(0.30, 0.29, 0.27), BaseColor2=(0.50, 0.48, 0.44), SootColor=(0.05, 0.05, 0.05), EmberColor=(1.0, 0.3, 0.05)), s=dict(EmberStrength=0.0, Roughness=0.8)),
+        glow=dict(v=dict(Color=(1.0, 0.36, 0.09)), s=dict(Strength=14.0, Pulse=0.3)),
+        special=dict(v=dict(BaseColor=(0.13, 0.125, 0.13), BaseColor2=(0.30, 0.29, 0.30), SootColor=(0.02, 0.02, 0.022), EmberColor=(1.0, 0.2, 0.04)), s=dict(EmberStrength=0.0, Roughness=0.78)),
+        water=dict(v=dict(WaterColor=(0.004, 0.005, 0.008)), s={}),
+        beam=dict(v=dict(Color=(1.0, 0.5, 0.2)), s=dict(Strength=1.0)),
+    ),
+    "Veil": dict(
+        terrain=dict(v=dict(AshColor=(0.010, 0.020, 0.018), AshColor2=(0.028, 0.050, 0.045), RockColor=(0.024, 0.020, 0.024), RoadColor=(0.05, 0.05, 0.056), EmberColor=(0.3, 1.0, 0.7)), s=dict(EmberStrength=3.6)),
+        stone=dict(v=dict(BaseColor=(0.05, 0.055, 0.06), BaseColor2=(0.12, 0.13, 0.13), SootColor=(0.01, 0.02, 0.02), EmberColor=(0.3, 1.0, 0.7)), s=dict(EmberStrength=6.0, Roughness=0.88)),
+        dark=dict(v=dict(BaseColor=(0.03, 0.035, 0.04), BaseColor2=(0.08, 0.09, 0.09), SootColor=(0.008, 0.016, 0.016), EmberColor=(0.3, 1.0, 0.7)), s=dict(EmberStrength=6.0, Roughness=0.9)),
+        wood=dict(v=dict(BaseColor=(0.035, 0.032, 0.036), BaseColor2=(0.15, 0.13, 0.14), SootColor=(0.01, 0.02, 0.02), EmberColor=(0.35, 1.0, 0.7)), s=dict(EmberStrength=0.0, Roughness=0.86)),
+        glow=dict(v=dict(Color=(0.35, 1.0, 0.75)), s=dict(Strength=9.0, Pulse=0.35)),
+        special=dict(v=dict(BaseColor=(0.006, 0.014, 0.011), BaseColor2=(0.02, 0.04, 0.03), SootColor=(0.004, 0.01, 0.008), EmberColor=(0.3, 1.0, 0.7)), s=dict(EmberStrength=0.0, Roughness=0.95)),
+        water=dict(v=dict(WaterColor=(0.004, 0.012, 0.014)), s={}),
+        beam=dict(v=dict(Color=(0.45, 0.9, 0.85)), s=dict(Strength=1.2)),
+    ),
+    "Cath": dict(
+        terrain=dict(v=dict(AshColor=(0.030, 0.034, 0.050), AshColor2=(0.070, 0.076, 0.10), RockColor=(0.05, 0.055, 0.07), RoadColor=(0.09, 0.095, 0.12), EmberColor=(0.9, 0.85, 0.6)), s=dict(EmberStrength=2.0)),
+        stone=dict(v=dict(BaseColor=(0.11, 0.12, 0.16), BaseColor2=(0.24, 0.26, 0.32), SootColor=(0.015, 0.017, 0.025), EmberColor=(0.95, 0.85, 0.55)), s=dict(EmberStrength=8.0, Roughness=0.7)),
+        dark=dict(v=dict(BaseColor=(0.06, 0.065, 0.09), BaseColor2=(0.13, 0.14, 0.18), SootColor=(0.01, 0.012, 0.02), EmberColor=(0.95, 0.85, 0.55)), s=dict(EmberStrength=8.0, Roughness=0.8)),
+        wood=dict(v=dict(BaseColor=(0.08, 0.07, 0.06), BaseColor2=(0.20, 0.18, 0.15), SootColor=(0.02, 0.02, 0.02), EmberColor=(0.9, 0.8, 0.5)), s=dict(EmberStrength=0.0, Roughness=0.8)),
+        glow=dict(v=dict(Color=(0.85, 0.9, 1.0)), s=dict(Strength=10.0, Pulse=0.2)),
+        special=dict(v=dict(BaseColor=(0.20, 0.21, 0.25), BaseColor2=(0.42, 0.44, 0.50), SootColor=(0.04, 0.04, 0.05), EmberColor=(0.95, 0.85, 0.55)), s=dict(EmberStrength=6.0, Roughness=0.6)),
+        water=dict(v=dict(WaterColor=(0.01, 0.015, 0.03)), s={}),
+        beam=dict(v=dict(Color=(0.75, 0.85, 1.0)), s=dict(Strength=2.6)),
+    ),
+    "Dawn": dict(
+        terrain=dict(v=dict(AshColor=(0.09, 0.07, 0.09), AshColor2=(0.20, 0.14, 0.13), RockColor=(0.12, 0.09, 0.10), RoadColor=(0.20, 0.16, 0.15), EmberColor=(1.0, 0.7, 0.35)), s=dict(EmberStrength=2.0)),
+        stone=dict(v=dict(BaseColor=(0.22, 0.19, 0.20), BaseColor2=(0.42, 0.36, 0.35), SootColor=(0.06, 0.05, 0.06), EmberColor=(1.0, 0.75, 0.4)), s=dict(EmberStrength=6.0, Roughness=0.8)),
+        dark=dict(v=dict(BaseColor=(0.12, 0.10, 0.11), BaseColor2=(0.26, 0.22, 0.22), SootColor=(0.04, 0.035, 0.04), EmberColor=(1.0, 0.75, 0.4)), s=dict(EmberStrength=6.0, Roughness=0.85)),
+        wood=dict(v=dict(BaseColor=(0.20, 0.15, 0.12), BaseColor2=(0.40, 0.30, 0.25), SootColor=(0.05, 0.04, 0.04), EmberColor=(1.0, 0.7, 0.4)), s=dict(EmberStrength=0.0, Roughness=0.8)),
+        glow=dict(v=dict(Color=(1.0, 0.8, 0.5)), s=dict(Strength=9.0, Pulse=0.15)),
+        special=dict(v=dict(BaseColor=(0.35, 0.30, 0.28), BaseColor2=(0.7, 0.6, 0.5), SootColor=(0.08, 0.07, 0.07), EmberColor=(1.0, 0.8, 0.5)), s=dict(EmberStrength=10.0, Roughness=0.6)),
+        water=dict(v=dict(WaterColor=(0.16, 0.10, 0.12)), s={}),
+        beam=dict(v=dict(Color=(1.0, 0.75, 0.4)), s=dict(Strength=1.6)),
+    ),
+}
+SLOTS = [("Terrain", "terrain", "M_DBD_Terrain"), ("Stone", "stone", "M_DBD_Structure"), ("DarkStone", "dark", "M_DBD_Structure"), ("Wood", "wood", "M_DBD_Structure"),
+         ("Ember", "glow", "M_DBD_Emissive"), ("Statue", "special", "M_DBD_Structure"), ("Water", "water", "M_DBD_Water"), ("Beam", "beam", "M_DBD_Beam")]
+SLOT_NAMES = {"Veil": ["Terrain", "Stone", "DarkStone", "Wood", "Glow", "Canopy", "Water", "Beam"]}
+
+
+def region_instances():
+    for region, pal in PALETTES.items():
+        names = SLOT_NAMES.get(region)
+        for i, (slot, key, parent) in enumerate(SLOTS):
+            nm = names[i] if names else slot
+            d = pal[key]
+            instance("MI_%s_%s" % (region, nm), parent, {k: tuple(v) + (1,) for k, v in d["v"].items()}, d["s"])
+
+
+def main():
+    if not eal.does_directory_exist(PATH):
+        eal.make_directory(PATH)
+    for fn in (build_terrain, build_structure, build_emissive, build_sky, build_particle, build_water, build_beam):
+        try:
+            fn()
+            log("built " + fn.__name__)
+        except Exception as e:
+            log("FAILED %s: %s" % (fn.__name__, e))
+            raise
+    region_instances()
+    log("instances done")
+    open("D:/DawnBeyondDeath/Tools/world/_last_materials.txt", "w").write("\n".join(LOG))
+
+
+main()
