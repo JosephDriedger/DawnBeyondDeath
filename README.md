@@ -2,7 +2,7 @@
 
 > *You are an Angel of Light who wakes up dead — and inexplicably alive again. The only path forward is through.*
 
-A third-person narrative action game built in Unreal Engine 5. You play as Auren, an Angel of Light navigating a world consumed by darkness — tracking down the being who caused it, a former companion who refused to die.
+A third-person narrative action game built in Unreal Engine 5.8. You play as Auren, an Angel of Light navigating a world consumed by darkness — tracking down the being who caused it, a former companion who refused to die.
 
 ---
 
@@ -10,10 +10,29 @@ A third-person narrative action game built in Unreal Engine 5. You play as Auren
 
 | | |
 |---|---|
-| **Engine** | Unreal Engine 5.7 |
+| **Engine** | Unreal Engine 5.8 |
 | **Platform** | Windows (primary) |
-| **Architecture** | C++ core systems · Blueprint for content (levels, VFX, UI, animations) |
-| **Status** | In development — Ashen Rise greybox, core systems wired |
+| **Architecture** | C++ first (systems, characters, worlds, animation layer) · Blueprint only where it is the better tool |
+| **Status** | In development — core systems wired; world plan, dialogue script and concept art complete; large procedural regions next |
+
+---
+
+## Concept Art
+
+Rendered from the game's real character models in Blender (Cycles), posed with the project's own animation toolkit
+(`Tools/anim`), and graded in `Tools/concept/post.py`. Full-size images are in [`Concept/`](Concept/).
+
+| | |
+|---|---|
+| ![Resurrection](Concept/01_key_art_resurrection.png) | ![The Processional Way](Concept/02_processional_way.png) |
+| **Resurrection** — Auren wakes in the crater at Ashen Rise | **The Processional Way** — the road north, Lurkers at the edge of his light |
+| ![The Four](Concept/03_characters.png) | ![Restoration](Concept/04_restoration.png) |
+| **The Four** — Auren, Soren, a Corrupt, a Lurker | **Restoration** — a purified Corrupt's armour turns from violet to gold |
+| ![Cathedral of Silence](Concept/05_cathedral_of_silence.png) | ![Veilwood](Concept/06_veilwood.png) |
+| **Cathedral of Silence** — the nave and its frozen angels | **Veilwood** — mercy in the bioluminescent dark |
+
+![Breaking Dawn](Concept/07_breaking_dawn.png)
+**The Breaking Dawn** — the last terrace
 
 ---
 
@@ -23,7 +42,7 @@ Auren and Soren were Angels of Light — companions. When death came for Soren, 
 
 The game begins with Auren's resurrection. It is unexplained and unearned.
 
-Auren moves through four regions toward a confrontation he cannot win. The story is told through Soren's sparse dialogue, Echo memories of Auren's own past, and the state of the world itself. There are no cutscenes, no text logs, no collectible notes.
+Auren moves through four regions toward a confrontation he cannot win. The story is told through Soren's sparse dialogue (text subtitles only — see [DIALOGUE.md](DIALOGUE.md)), Echo memories of Auren's own past, and the state of the world itself. There are no cutscenes, no text logs, no collectible notes.
 
 ---
 
@@ -33,12 +52,14 @@ Auren moves through four regions toward a confrontation he cannot win. The story
 |---|---|
 | **Auren** | Player character. Winged Angel of Light. Silent. His light illuminates the world and drives enemy behavior. |
 | **Soren** | Antagonist. Former Angel consumed by darkness. Intelligent, certain, personal. Not a monster — someone who made a specific choice. |
-| **Corrupts** | Former Angels still carrying a remnant of light. Can be destroyed or purified via Beam. |
+| **Corrupts** | Former Angels still carrying a remnant of light. Can be destroyed or purified via Beam — a purified Corrupt's armour shifts from dark violet to warm gold. |
 | **Lurkers** | Fully consumed Angels. Fast, fragile, light-reactive. Repelled by Auren's light, attack when it drops. |
 
 ---
 
 ## World — Four Regions
+
+Each region is a large, explorable space with landmarks, secrets and multiple routes — see [WORLDS.md](WORLDS.md) for the full map plan and scale targets.
 
 | Region | Description |
 |---|---|
@@ -107,8 +128,14 @@ DawnBeyondDeath/
 │       ├── Characters/       # AurenCharacter, EnemyCharacterBase, LurkerCharacter, CorruptCharacter
 │       ├── Components/       # DeathSystemComponent, GraceComponent, EchoComponent, RepentanceComponent, DawnLightComponent
 │       └── Interfaces/       # IInteractable (shrines, grace points, echoes)
+├── Concept/                  # Finished concept renders (used on the website)
+├── Tools/
+│   ├── anim/                 # Skeleton-aware animation toolkit (pose maths, gaits, previews)
+│   └── concept/              # Blender scene scripts, post-processing and caption tools
 ├── GDD.md                    # Full Game Design Document
 ├── STORY.md                  # Narrative document
+├── WORLDS.md                 # World & map plan — four large explorable regions
+├── DIALOGUE.md               # Text-only dialogue / subtitle script (no voice acting)
 ├── .gitattributes            # Git LFS configuration for binary assets
 └── .gitignore                # UE5 generated file exclusions
 ```
@@ -118,7 +145,7 @@ DawnBeyondDeath/
 ## Getting Started
 
 ### Requirements
-- Unreal Engine 5.7
+- Unreal Engine 5.8
 - Visual Studio 2022+ (with C++ game development workload)
 - Git with Git LFS installed
 
@@ -129,7 +156,7 @@ cd DawnBeyondDeath
 git lfs pull
 ```
 
-Open `Dawn_Beyond_Death/Dawn_Beyond_Death.uproject` in Unreal Engine 5.7.
+Open `Dawn_Beyond_Death/Dawn_Beyond_Death.uproject` in Unreal Engine 5.8.
 
 If prompted to rebuild C++ modules, click **Yes**.
 
