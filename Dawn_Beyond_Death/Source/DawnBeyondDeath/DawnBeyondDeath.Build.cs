@@ -13,6 +13,7 @@ public class DawnBeyondDeath : ModuleRules
 			ModuleDirectory,
 			Path.Combine(ModuleDirectory, "Abilities"),
 			Path.Combine(ModuleDirectory, "Anim"),
+			Path.Combine(ModuleDirectory, "World"),
 			Path.Combine(ModuleDirectory, "Actors"),
 			Path.Combine(ModuleDirectory, "Components"),
 			Path.Combine(ModuleDirectory, "Characters"),
@@ -32,6 +33,7 @@ public class DawnBeyondDeath : ModuleRules
 			"AIModule",
 			"NavigationSystem",
 			"Niagara",
+			"ProceduralMeshComponent",
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]

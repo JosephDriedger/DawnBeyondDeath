@@ -21,6 +21,9 @@ class AAurenCharacter;
  *   speed=<cm/s>           clamp Auren's max walk speed (animation tests)
  *   spawn=<Lurker|Corrupt|KneelCorrupt|Soren>@<distance>[,<sideOffset>]   the spawned actor becomes "e"
  *   e=attack|hit|kill|purify|strike|wrath|finish|kneel|watch|idle
+ *   tp=<x>,<y>[,<yaw>]     teleport Auren (metres) onto the region ground
+ *   cam=<x>,<y>,<z>,<yaw>,<pitch>[,<fov>]   free debug camera (metres; z absolute); cam=off returns to Auren
+ *   log=<label>            print position, speed, loaded chunk count, fps since the previous log
  *   exec=<console command>
  */
 UCLASS()
@@ -53,6 +56,9 @@ private:
 	bool bParsed = false;
 	float Clock = -1.0f;
 	TWeakObjectPtr<AActor> Spawned;
+	TWeakObjectPtr<AActor> DebugCam;
+	double LastLogTime = 0.0;
+	uint64 LastLogFrame = 0;
 
 	void Parse();
 	void Run(const FStep& Step);

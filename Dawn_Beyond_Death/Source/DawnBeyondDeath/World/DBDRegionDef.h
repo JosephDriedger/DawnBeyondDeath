@@ -1,0 +1,152 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "World/DBDMeshBuilder.h"
+#include "DBDRegionDef.generated.h"
+
+/** The four regions (matches WORLDS.md). */
+UENUM(BlueprintType)
+enum class EDBDRegion : uint8
+{
+	AshenRise,
+	Veilwood,
+	Cathedral,
+	BreakingDawn,
+};
+
+namespace DBDWorld
+{
+	/** Chunk edge length (cm): 128 m. */
+	constexpr float ChunkSize = 12800.0f;
+	/** Terrain resolution: cells per chunk edge (4 m cells). */
+	constexpr int32 ChunkRes = 32;
+	FORCEINLINE float M(float Metres) { return Metres * 100.0f; }
+	FORCEINLINE FVector2D M2(float X, float Y) { return FVector2D(X * 100.0f, Y * 100.0f); }
+}
+
+/** A permanent grace: recharges Light, holy ground, resurrection anchor. Positions in centimetres (XY). */
+struct FDBDShrineSpawn
+{
+	FName Id;
+	FVector2D Pos;
+};
+
+/** A nest of Lurkers: a small pack that patrols its surroundings. */
+struct FDBDNestSpawn
+{
+	FVector2D Pos;
+	int32 Count = 3;
+};
+
+/** An authored Corrupt scene. */
+struct FDBDCorruptSpawn
+{
+	FName Scene;
+	FVector2D Pos;
+	float Yaw = 0.0f;
+	bool bKneeling = true;
+};
+
+/** Where the region ends and the next level begins. */
+struct FDBDGateSpawn
+{
+	FVector2D Pos;
+	float Yaw = 0.0f;
+	FName NextLevel;
+	float Radius = 900.0f;
+};
+
+/** Everything the region actor needs to dress the sky, fog and light of a region. */
+struct FDBDAtmosphere
+{
+	FLinearColor SkyZenith = FLinearColor(0.004f, 0.004f, 0.008f);
+	FLinearColor SkyHorizon = FLinearColor(0.02f, 0.018f, 0.025f);
+	FLinearColor SkyGround = FLinearColor(0.004f, 0.004f, 0.006f);
+	FLinearColor GlowColor = FLinearColor(1.0f, 0.3f, 0.08f);
+	FVector GlowDirection = FVector(0, 1, 0.05f);
+	float GlowPower = 3.0f;
+	float GlowStrength = 2.0f;
+
+	FLinearColor FogColor = FLinearColor(0.06f, 0.055f, 0.07f);
+	float FogDensity = 0.004f;           // per cm * 0.01
+	float FogHeightFalloff = 0.008f;
+	float FogStartDistance = 500.0f;
+	float FogMaxOpacity = 0.98f;
+	float FogFalloffDistance = 0.0f;
+
+	FLinearColor SunColor = FLinearColor(0.55f, 0.65f, 1.0f);
+	float SunIntensity = 0.6f;
+	FRotator SunRotation = FRotator(-40.0f, 30.0f, 0.0f);
+	FLinearColor SkyLightColor = FLinearColor(0.2f, 0.22f, 0.32f);
+	float SkyLightIntensity = 0.4f;
+
+	/** A second, shadowless directional light: stands in for the indirect light procedural meshes do not get from Lumen */
+	FLinearColor FillColor = FLinearColor(0.9f, 0.5f, 0.3f);
+	float FillIntensity = 1.2f;
+	FRotator FillRotation = FRotator(-12.0f, 270.0f, 0.0f);
+
+	float ExposureBias = 0.0f;
+	/** Ambient particles around the player: colour, count, radius (cm), fall speed (cm/s, negative = rise) */
+	FLinearColor ParticleColor = FLinearColor(0.7f, 0.65f, 0.6f);
+	int32 ParticleCount = 600;
+	float ParticleRadius = 2400.0f;
+	float ParticleFall = 90.0f;
+	float ParticleSize = 3.0f;
+};
+
+/**
+ * FDBDRegionDef
+ * A complete, immutable description of one region: its height field, ground colouring, per-chunk geometry,
+ * landmarks and encounter lists.  Instances are shared with worker threads, so every const method must be pure.
+ * Authoring is in metres (see DBDWorld::M); the engine-facing values are centimetres.
+ */
+class FDBDRegionDef
+{
+public:
+	virtual ~FDBDRegionDef() = default;
+
+	FName Id;
+	int32 Seed = 1;
+	/** Half extents of the playable footprint (cm). */
+	FVector2D HalfExtent = FVector2D(160000.0f, 160000.0f);
+	/** Where Auren begins (cm, XY). Z is looked up from Height(). */
+	FVector2D PlayerStart = FVector2D::ZeroVector;
+	float PlayerStartYaw = 0.0f;
+	FName ThisLevel;
+
+	TArray<FDBDShrineSpawn> Shrines;
+	TArray<FDBDNestSpawn> Nests;
+	TArray<FDBDCorruptSpawn> Corrupts;
+	TArray<FDBDGateSpawn> Gates;
+
+	/** Light pacing (fraction of full Light per second): open ground and dark zones. WORLDS.md §0.6 */
+	float AmbientDrain = 0.0012f;
+	float DarknessDrain = 0.003f;
+
+	/** Ground height (cm) at (X, Y) in cm. */
+	virtual float Height(float X, float Y) const = 0;
+
+	/** Vertex colour of the terrain: R rock, G road/paving, B ember/moss/wet. */
+	virtual FColor TerrainColour(float X, float Y, float Z, const FVector& Normal) const;
+
+	/** Structures and scatter for the chunk covering Bounds (already set as the builder's clip). */
+	virtual void BuildChunk(const FIntPoint& Coord, const FBox2D& Bounds, FDBDMeshBuilder& Builder) const = 0;
+
+	/** Geometry that is always loaded (beacons visible from anywhere in the region). */
+	virtual void BuildBeacon(FDBDMeshBuilder& Builder) const {}
+
+	virtual FDBDAtmosphere Atmosphere() const { return FDBDAtmosphere(); }
+
+	/** Asset paths for the material slots (index = DBDSection). Null entries use the engine default. */
+	virtual void MaterialPaths(TArray<FString>& Out) const;
+
+	/** Height of the low-detail horizon mesh under the streamed chunks (cm below the detail terrain). */
+	float FarTerrainDrop = 350.0f;
+
+	// helpers -----------------------------------------------------------------
+	FVector GroundAt(float X, float Y, float Lift = 0.0f) const { return FVector(X, Y, Height(X, Y) + Lift); }
+	bool InRegion(float X, float Y) const { return FMath::Abs(X) <= HalfExtent.X && FMath::Abs(Y) <= HalfExtent.Y; }
+};
+
+/** Factory. */
+TSharedRef<FDBDRegionDef> DBDCreateRegion(EDBDRegion Region);

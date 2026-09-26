@@ -5,7 +5,11 @@
 #include "Characters/CorruptCharacter.h"
 #include "Characters/LurkerCharacter.h"
 #include "Characters/SorenCharacter.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Engine/Engine.h"
+#include "EngineUtils.h"
+#include "World/DBDRegionActor.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -155,6 +159,60 @@ void UDBDTestHarness::Run(const FStep& Step)
 	else if (Auren && V == TEXT("kneel")) { Auren->BeginKneel(); }
 	else if (Auren && V == TEXT("stand")) { Auren->EndKneel(); }
 	else if (Auren && V == TEXT("speed")) { Auren->GetCharacterMovement()->MaxWalkSpeed = FCString::Atof(*Step.Args); }
+	else if (V == TEXT("tp") && Auren)
+	{
+		// tp=<x>,<y>[,<yaw>]  in metres; lands on the region's ground
+		const TArray<float> F = Floats(Step.Args);
+		const float X = (F.IsValidIndex(0) ? F[0] : 0.0f) * 100.0f, Y = (F.IsValidIndex(1) ? F[1] : 0.0f) * 100.0f;
+		float Z = 0.0f;
+		for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It) { Z = It->GetGroundHeight(X, Y); }
+		Auren->SetActorLocation(FVector(X, Y, Z + 130.0f), false, nullptr, ETeleportType::TeleportPhysics);
+		if (F.IsValidIndex(2))
+		{
+			if (APlayerController* PC = Auren->GetController<APlayerController>()) { PC->SetControlRotation(FRotator(-8.0f, F[2], 0.0f)); }
+		}
+	}
+	else if (V == TEXT("cam") || V == TEXT("camg"))
+	{
+		// cam=<x>,<y>,<z>,<yaw>,<pitch>[,<fov>]  in metres (z absolute); detaches the view from Auren. cam=off returns.
+		APlayerController* PC = GetWorld()->GetFirstPlayerController();
+		if (!PC) return;
+		if (Step.Args == TEXT("off"))
+		{
+			if (Auren) PC->SetViewTarget(Auren);
+			return;
+		}
+		const TArray<float> F = Floats(Step.Args);
+		if (F.Num() < 5) return;
+		float ZAbs = F[2] * 100.0f;
+		if (V == TEXT("camg"))
+		{
+			// camg: z is metres above the ground under the camera
+			for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It) { ZAbs += It->GetGroundHeight(F[0] * 100.0f, F[1] * 100.0f); }
+		}
+		if (!DebugCam.IsValid())
+		{
+			DebugCam = GetWorld()->SpawnActor<ACameraActor>(FVector::ZeroVector, FRotator::ZeroRotator);
+		}
+		if (ACameraActor* Cam = Cast<ACameraActor>(DebugCam.Get()))
+		{
+			Cam->SetActorLocationAndRotation(FVector(F[0] * 100.0f, F[1] * 100.0f, ZAbs), FRotator(F[4], F[3], 0.0f));
+			Cam->GetCameraComponent()->SetFieldOfView(F.IsValidIndex(5) ? F[5] : 70.0f);
+			PC->SetViewTarget(Cam);
+		}
+	}
+	else if (V == TEXT("log") && Auren)
+	{
+		int32 Chunks = 0;
+		for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It) { Chunks = It->GetLoadedChunkCount(); }
+		const double Now = FPlatformTime::Seconds();
+		const uint64 Frame = GFrameCounter;
+		const double Fps = LastLogTime > 0.0 ? (Frame - LastLogFrame) / FMath::Max(Now - LastLogTime, 1e-3) : 0.0;
+		LastLogTime = Now; LastLogFrame = Frame;
+		const FVector P = Auren->GetActorLocation();
+		UE_LOG(LogTemp, Display, TEXT("DBDTest LOG %s: pos=(%.0f,%.0f,%.0f) speed=%.0f chunks=%d fps=%.1f falling=%d health=%.0f"), *Step.Args, P.X, P.Y, P.Z,
+		       Auren->GetVelocity().Size2D(), Chunks, Fps, Auren->GetCharacterMovement()->IsFalling() ? 1 : 0, Auren->CurrentHealth);
+	}
 	else if (V == TEXT("spawn")) { Spawn(Step.Args); }
 	else if (V == TEXT("e")) { Enemy(Step.Args.ToLower()); }
 	else if (V == TEXT("exec") && GEngine) { GEngine->Exec(GetWorld(), *Step.Args); }

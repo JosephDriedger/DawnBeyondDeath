@@ -1,0 +1,615 @@
+#include "World/DBDRegionActor.h"
+
+#include "Actors/ShrineActor.h"
+#include "Async/Async.h"
+#include "Characters/AurenCharacter.h"
+#include "Characters/CorruptCharacter.h"
+#include "Characters/LurkerCharacter.h"
+#include "Components/DawnLightComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Misc/Paths.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "ProceduralMeshComponent.h"
+#include "UObject/ConstructorHelpers.h"
+#include "World/DBDRegionGate.h"
+
+using namespace DBDWorld;
+
+namespace
+{
+	/** Half-open containment so a point on a chunk edge belongs to exactly one chunk */
+	bool InChunk(const FBox2D& B, const FVector2D& P) { return P.X >= B.Min.X && P.X < B.Max.X && P.Y >= B.Min.Y && P.Y < B.Max.Y; }
+}
+
+ADBDRegionActor::ADBDRegionActor()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = true;
+
+	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	SetRootComponent(Root);
+
+	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
+	Fog->SetupAttachment(Root);
+	Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
+	Sun->SetupAttachment(Root);
+	Fill = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Fill"));
+	Fill->SetupAttachment(Root);
+	Fill->SetMobility(EComponentMobility::Movable);
+	Fill->SetCastShadows(false);
+	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight"));
+	SkyLight->SetupAttachment(Root);
+	PostProcess = CreateDefaultSubobject<UPostProcessComponent>(TEXT("PostProcess"));
+	PostProcess->SetupAttachment(Root);
+	PostProcess->bUnbound = true;
+	SkyDome = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SkyDome"));
+	SkyDome->SetupAttachment(Root);
+	Particles = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Particles"));
+	Particles->SetupAttachment(Root);
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	if (Sphere.Succeeded())
+	{
+		SkyDome->SetStaticMesh(Sphere.Object);
+	}
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane.Plane"));
+	if (Plane.Succeeded())
+	{
+		Particles->SetStaticMesh(Plane.Object);
+	}
+	SkyDome->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	SkyDome->SetCastShadow(false);
+	SkyDome->bAffectDistanceFieldLighting = false;
+	Particles->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Particles->SetCastShadow(false);
+	Particles->bAffectDistanceFieldLighting = false;
+	Particles->SetCanEverAffectNavigation(false);
+	Particles->NumCustomDataFloats = 0;
+
+	Sun->SetMobility(EComponentMobility::Movable);
+	SkyLight->SetMobility(EComponentMobility::Movable);
+	Fog->SetMobility(EComponentMobility::Movable);
+	SkyDome->SetMobility(EComponentMobility::Movable);
+	Particles->SetMobility(EComponentMobility::Movable);
+}
+
+FIntPoint ADBDRegionActor::ChunkOf(const FVector& P)
+{
+	return FIntPoint(FMath::FloorToInt(P.X / ChunkSize), FMath::FloorToInt(P.Y / ChunkSize));
+}
+
+FBox2D ADBDRegionActor::ChunkBounds(const FIntPoint& C)
+{
+	return FBox2D(FVector2D(C.X * ChunkSize, C.Y * ChunkSize), FVector2D((C.X + 1) * ChunkSize, (C.Y + 1) * ChunkSize));
+}
+
+bool ADBDRegionActor::ChunkInRegion(const FIntPoint& C) const
+{
+	const FBox2D B = ChunkBounds(C);
+	return Def.IsValid() && B.Max.X > -Def->HalfExtent.X && B.Min.X < Def->HalfExtent.X && B.Max.Y > -Def->HalfExtent.Y && B.Min.Y < Def->HalfExtent.Y;
+}
+
+float ADBDRegionActor::GetGroundHeight(float X, float Y) const
+{
+	return Def.IsValid() ? Def->Height(X, Y) : 0.0f;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+void ADBDRegionActor::BeginPlay()
+{
+	Super::BeginPlay();
+	StartRegion();
+}
+
+void ADBDRegionActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	for (FPendingChunk& P : Pending)
+	{
+		P.Future.Wait();
+	}
+	Pending.Empty();
+	Super::EndPlay(EndPlayReason);
+}
+
+void ADBDRegionActor::StartRegion()
+{
+	Def = DBDCreateRegion(Region);
+	BuildMaterials();
+	BuildAtmosphere();
+	BuildFarTerrain();
+	BuildBeacon();
+	ConfigureLight();
+
+	// Generate the ground under the start immediately so Auren never falls through an unbuilt world.
+	FVector2D Start = StartOverride.IsNearlyZero() ? Def->PlayerStart : StartOverride;
+	StreamChunks(FVector(Start.X, Start.Y, 0.0f), /*bBlocking=*/true);
+	PlacePlayer();
+	bStarted = true;
+}
+
+void ADBDRegionActor::BuildMaterials()
+{
+	TArray<FString> Paths;
+	Def->MaterialPaths(Paths);
+	Materials.Reset();
+	for (const FString& P : Paths)
+	{
+		UMaterialInterface* M = P.IsEmpty() ? nullptr : LoadObject<UMaterialInterface>(nullptr, *(P + TEXT(".") + FPaths::GetBaseFilename(P)));
+		if (!M && !P.IsEmpty())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("DBDRegion: missing material %s"), *P);
+		}
+		Materials.Add(M);
+	}
+}
+
+void ADBDRegionActor::BuildAtmosphere()
+{
+	const FDBDAtmosphere A = Def->Atmosphere();
+
+	Fog->SetFogDensity(A.FogDensity);
+	Fog->SetFogHeightFalloff(A.FogHeightFalloff);
+	Fog->SetFogInscatteringColor(A.FogColor);
+	Fog->SetStartDistance(A.FogStartDistance);
+	Fog->SetFogMaxOpacity(A.FogMaxOpacity);
+	Fog->SetFogCutoffDistance(700000.0f);
+	Fog->SetVolumetricFog(false);
+	Fog->SetFogHeightFalloff(A.FogHeightFalloff);
+
+	Sun->SetLightColor(A.SunColor);
+	Sun->SetIntensity(A.SunIntensity);
+	Sun->SetWorldRotation(A.SunRotation);
+	Sun->SetCastShadows(true);
+
+	Fill->SetLightColor(A.FillColor);
+	Fill->SetIntensity(A.FillIntensity);
+	Fill->SetWorldRotation(A.FillRotation);
+	Fill->SetCastShadows(false);
+	SkyLight->SetLightColor(A.SkyLightColor);
+	SkyLight->SetIntensity(A.SkyLightIntensity);
+	SkyLight->SetRealTimeCaptureEnabled(true);
+	SkyLight->RecaptureSky();
+
+	// exposure pinned so the world reads the same whatever the light does
+	FPostProcessSettings& S = PostProcess->Settings;
+	S.bOverride_AutoExposureMethod = true;
+	S.AutoExposureMethod = AEM_Histogram;
+	S.bOverride_AutoExposureMinBrightness = true;
+	S.AutoExposureMinBrightness = 0.6f;
+	S.bOverride_AutoExposureMaxBrightness = true;
+	S.AutoExposureMaxBrightness = 0.6f;
+	S.bOverride_AutoExposureBias = true;
+	S.AutoExposureBias = A.ExposureBias;
+
+	// sky dome
+	if (UMaterialInterface* SkyMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Sky.M_DBD_Sky")))
+	{
+		SkyMID = UMaterialInstanceDynamic::Create(SkyMat, this);
+		SkyMID->SetVectorParameterValue(TEXT("ZenithColor"), A.SkyZenith);
+		SkyMID->SetVectorParameterValue(TEXT("HorizonColor"), A.SkyHorizon);
+		SkyMID->SetVectorParameterValue(TEXT("GroundColor"), A.SkyGround);
+		SkyMID->SetVectorParameterValue(TEXT("GlowColor"), A.GlowColor);
+		SkyMID->SetVectorParameterValue(TEXT("GlowDir"), FLinearColor(A.GlowDirection.GetSafeNormal()));
+		SkyMID->SetScalarParameterValue(TEXT("GlowPower"), A.GlowPower);
+		SkyMID->SetScalarParameterValue(TEXT("GlowStrength"), A.GlowStrength);
+		SkyDome->SetMaterial(0, SkyMID);
+	}
+	SkyDome->SetRelativeScale3D(FVector(16000.0f));       // engine sphere r=50cm -> an 8 km dome
+
+	// ambient particles: drifting motes around the player, moved on the CPU so culling stays correct
+	if (UMaterialInterface* PM = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Particle.M_DBD_Particle")))
+	{
+		UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(PM, this);
+		Mid->SetVectorParameterValue(TEXT("Color"), A.ParticleColor);
+		Particles->SetMaterial(0, Mid);
+	}
+	Particles->ClearInstances();
+	for (int32 i = 0; i < A.ParticleCount; ++i)
+	{
+		Particles->AddInstance(FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector(A.ParticleSize / 100.0f)), true);
+	}
+}
+
+void ADBDRegionActor::BuildFarTerrain()
+{
+	FarTerrain = NewObject<UProceduralMeshComponent>(this, TEXT("FarTerrain"));
+	FarTerrain->SetupAttachment(Root);
+	FarTerrain->bUseAsyncCooking = false;
+	FarTerrain->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	FarTerrain->SetCastShadow(false);
+	FarTerrain->RegisterComponent();
+
+	FDBDMeshBuilder B;
+	const FDBDRegionDef& D = *Def;
+	const float Drop = D.FarTerrainDrop;
+	const int32 Res = 160;
+	B.TerrainGrid(DBDSection::Terrain, -D.HalfExtent, D.HalfExtent, Res,
+	              [&D, Drop](float X, float Y) { return D.Height(X, Y) - Drop; },
+	              [&D](float X, float Y, float Z, const FVector& N) { return D.TerrainColour(X, Y, Z, N); }, 1200.0f);
+	ApplyBuilder(FarTerrain, B, false, false);
+}
+
+void ADBDRegionActor::BuildBeacon()
+{
+	Beacon = NewObject<UProceduralMeshComponent>(this, TEXT("Beacon"));
+	Beacon->SetupAttachment(Root);
+	Beacon->bUseAsyncCooking = false;
+	Beacon->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Beacon->SetCastShadow(false);
+	Beacon->RegisterComponent();
+	FDBDMeshBuilder B;
+	Def->BuildBeacon(B);
+	ApplyBuilder(Beacon, B, false, false);
+}
+
+void ADBDRegionActor::ApplyBuilder(UProceduralMeshComponent* Mesh, FDBDMeshBuilder& Builder, bool bCollision, bool bSyncCollision)
+{
+	for (int32 S = 0; S < DBDSection::Count; ++S)
+	{
+		FDBDSectionData& D = Builder.Sections[S];
+		if (D.IsEmpty())
+		{
+			continue;
+		}
+		const bool bCollide = bCollision && S != DBDSection::Glow && S != DBDSection::Water && S != DBDSection::Beam;
+		TArray<FProcMeshTangent> NoTangents;
+		Mesh->CreateMeshSection(S, D.Verts, D.Tris, D.Normals, D.UVs, D.Colors, NoTangents, bCollide);
+		if (Materials.IsValidIndex(S) && Materials[S])
+		{
+			Mesh->SetMaterial(S, Materials[S]);
+		}
+	}
+}
+
+void ADBDRegionActor::ConfigureLight()
+{
+	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+	if (!PC)
+	{
+		return;
+	}
+	if (APawn* Pawn = PC->GetPawn())
+	{
+		if (UDawnLightComponent* Light = Pawn->FindComponentByClass<UDawnLightComponent>())
+		{
+			Light->AmbientDrainRate = Def->AmbientDrain;
+			Light->DrainRateInDarkness = Def->DarknessDrain;
+		}
+	}
+}
+
+void ADBDRegionActor::PlacePlayer()
+{
+	if (!bMovePlayerToStart)
+	{
+		return;
+	}
+	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (!Pawn)
+	{
+		return;
+	}
+	const FVector2D Start = StartOverride.IsNearlyZero() ? Def->PlayerStart : StartOverride;
+	const FVector P = Def->GroundAt(Start.X, Start.Y, 120.0f);
+	Pawn->SetActorLocationAndRotation(P, FRotator(0, Def->PlayerStartYaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+	PC->SetControlRotation(FRotator(-8.0f, Def->PlayerStartYaw, 0));
+	if (ACharacter* Char = Cast<ACharacter>(Pawn))
+	{
+		Char->GetCharacterMovement()->Velocity = FVector::ZeroVector;
+	}
+	bPlayerPlaced = true;
+	ConfigureLight();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// streaming
+// ─────────────────────────────────────────────────────────────────────────────
+TSharedPtr<ADBDRegionActor::FChunkResult> ADBDRegionActor::BuildChunkData(TSharedPtr<FDBDRegionDef> Definition, FIntPoint Coord)
+{
+	TSharedPtr<FChunkResult> R = MakeShared<FChunkResult>();
+	R->Coord = Coord;
+	const FBox2D Bounds = ChunkBounds(Coord);
+	R->Builder.SetClip(Bounds);
+	const FDBDRegionDef& D = *Definition;
+	R->Builder.TerrainGrid(DBDSection::Terrain, Bounds.Min, Bounds.Max, ChunkRes,
+	                       [&D](float X, float Y) { return D.Height(X, Y); },
+	                       [&D](float X, float Y, float Z, const FVector& N) { return D.TerrainColour(X, Y, Z, N); }, 200.0f);
+	D.BuildChunk(Coord, Bounds, R->Builder);
+	return R;
+}
+
+void ADBDRegionActor::StartChunkBuild(const FIntPoint& Coord)
+{
+	Queued.Add(Coord);
+	FPendingChunk P;
+	P.Coord = Coord;
+	TSharedPtr<FDBDRegionDef> DefCopy = Def;
+	P.Future = Async(EAsyncExecution::ThreadPool, [DefCopy, Coord]() { return BuildChunkData(DefCopy, Coord); });
+	Pending.Add(MoveTemp(P));
+}
+
+void ADBDRegionActor::CommitChunk(TSharedPtr<FChunkResult> Result, bool bSyncCollision)
+{
+	const FIntPoint Coord = Result->Coord;
+	Queued.Remove(Coord);
+	if (Loaded.Contains(Coord))
+	{
+		return;
+	}
+	UProceduralMeshComponent* Mesh = NewObject<UProceduralMeshComponent>(this);
+	Mesh->SetupAttachment(Root);
+	Mesh->bUseAsyncCooking = !bSyncCollision;
+	Mesh->bUseComplexAsSimpleCollision = true;
+	Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+	Mesh->SetCastShadow(true);
+	Mesh->RegisterComponent();
+	ApplyBuilder(Mesh, Result->Builder, true, bSyncCollision);
+
+	FLoadedChunk& C = Loaded.Add(Coord);
+	C.Mesh = Mesh;
+	C.PendingSpawnTimer = bSyncCollision ? 0.2f : 1.0f;      // let collision cook before anything stands on it
+}
+
+void ADBDRegionActor::UnloadChunk(const FIntPoint& Coord)
+{
+	if (FLoadedChunk* C = Loaded.Find(Coord))
+	{
+		for (TWeakObjectPtr<AActor>& A : C->Spawned)
+		{
+			if (A.IsValid())
+			{
+				A->Destroy();
+			}
+		}
+		if (C->Mesh)
+		{
+			C->Mesh->DestroyComponent();
+		}
+		Loaded.Remove(Coord);
+	}
+}
+
+void ADBDRegionActor::StreamChunks(const FVector& Centre, bool bBlocking)
+{
+	const FIntPoint Mid = ChunkOf(Centre);
+	const int32 Radius = bBlocking ? 2 : LoadRadiusChunks;
+
+	// collect wanted chunks nearest first
+	TArray<FIntPoint> Wanted;
+	for (int32 dy = -Radius; dy <= Radius; ++dy)
+	{
+		for (int32 dx = -Radius; dx <= Radius; ++dx)
+		{
+			const FIntPoint C(Mid.X + dx, Mid.Y + dy);
+			if (ChunkInRegion(C) && !Loaded.Contains(C) && !Queued.Contains(C))
+			{
+				Wanted.Add(C);
+			}
+		}
+	}
+	Wanted.Sort([Mid](const FIntPoint& A, const FIntPoint& B)
+	{
+		return FVector2D::DistSquared(FVector2D(A), FVector2D(Mid)) < FVector2D::DistSquared(FVector2D(B), FVector2D(Mid));
+	});
+
+	if (bBlocking)
+	{
+		for (const FIntPoint& C : Wanted)
+		{
+			CommitChunk(BuildChunkData(Def, C), /*bSyncCollision=*/true);
+		}
+		return;
+	}
+
+	for (const FIntPoint& C : Wanted)
+	{
+		if (Pending.Num() >= MaxChunksInFlight)
+		{
+			break;
+		}
+		StartChunkBuild(C);
+	}
+}
+
+void ADBDRegionActor::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!bStarted)
+	{
+		return;
+	}
+	RegionTime += DeltaSeconds;
+
+	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (Pawn && !bPlayerPlaced)
+	{
+		PlacePlayer();
+	}
+	const FVector PlayerPos = Pawn ? Pawn->GetActorLocation() : FVector(Def->PlayerStart.X, Def->PlayerStart.Y, 0.0f);
+
+	// commit finished builds (a couple per frame)
+	int32 Committed = 0;
+	for (int32 i = Pending.Num() - 1; i >= 0 && Committed < 2; --i)
+	{
+		if (Pending[i].Future.IsReady())
+		{
+			TSharedPtr<FChunkResult> R = Pending[i].Future.Get();
+			Pending.RemoveAtSwap(i);
+			CommitChunk(R, false);
+			++Committed;
+		}
+	}
+
+	// drop chunks that fell out of range
+	const FIntPoint Mid = ChunkOf(PlayerPos);
+	TArray<FIntPoint> ToUnload;
+	for (const TPair<FIntPoint, FLoadedChunk>& P : Loaded)
+	{
+		if (FMath::Max(FMath::Abs(P.Key.X - Mid.X), FMath::Abs(P.Key.Y - Mid.Y)) > LoadRadiusChunks + 1)
+		{
+			ToUnload.Add(P.Key);
+		}
+	}
+	for (int32 i = 0; i < ToUnload.Num() && i < 3; ++i)
+	{
+		UnloadChunk(ToUnload[i]);
+	}
+
+	StreamChunks(PlayerPos, false);
+
+	// delayed encounter spawns
+	for (TPair<FIntPoint, FLoadedChunk>& P : Loaded)
+	{
+		if (P.Value.PendingSpawnTimer >= 0.0f)
+		{
+			P.Value.PendingSpawnTimer -= DeltaSeconds;
+			if (P.Value.PendingSpawnTimer < 0.0f)
+			{
+				P.Value.PendingSpawnTimer = -1.0f;
+				if (bSpawnEncounters)
+				{
+					SpawnEncounters(P.Key, P.Value);
+				}
+			}
+		}
+	}
+
+	UpdateMaterialParameters(PlayerPos, DeltaSeconds);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// encounters
+// ─────────────────────────────────────────────────────────────────────────────
+void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chunk)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	const FBox2D B = ChunkBounds(Coord);
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+
+	for (const FDBDShrineSpawn& S : Def->Shrines)
+	{
+		if (!InChunk(B, S.Pos)) continue;
+		const FVector P = Def->GroundAt(S.Pos.X, S.Pos.Y, 60.0f);
+		if (AShrineActor* Shrine = World->SpawnActor<AShrineActor>(AShrineActor::StaticClass(), P, FRotator::ZeroRotator, Params))
+		{
+			Shrine->ShrineId = S.Id;
+			UE_LOG(LogTemp, Display, TEXT("DBDRegion: shrine %s at (%.0f,%.0f,%.0f)"), *S.Id.ToString(), P.X, P.Y, P.Z);
+			if (Materials.IsValidIndex(DBDSection::Glow) && Materials[DBDSection::Glow])
+			{
+				Shrine->ShrineMesh->SetMaterial(0, Materials[DBDSection::Glow]);
+			}
+			Chunk.Spawned.Add(Shrine);
+		}
+	}
+
+	static UClass* LurkerClass = LoadClass<AActor>(nullptr, TEXT("/Game/Characters/Lurker/BP_Lurker.BP_Lurker_C"));
+	static UClass* CorruptClass = LoadClass<AActor>(nullptr, TEXT("/Game/Characters/Corrupt/BP_Corrupt.BP_Corrupt_C"));
+	for (const FDBDNestSpawn& N : Def->Nests)
+	{
+		if (!InChunk(B, N.Pos) || !LurkerClass) continue;
+		FDBDRng R(FMath::RoundToInt(N.Pos.X), FMath::RoundToInt(N.Pos.Y), Def->Seed);
+		bool bNearShrine = false;
+		for (const FDBDShrineSpawn& S : Def->Shrines)
+		{
+			bNearShrine |= FVector2D::Distance(S.Pos, N.Pos) < 4000.0f;
+		}
+		if (bNearShrine) continue;                                     // no nest within 40 m of a shrine
+		for (int32 i = 0; i < N.Count; ++i)
+		{
+			const float A = R.Range(0, 2 * PI);
+			const float D = R.Range(200.0f, 1200.0f);
+			const FVector P = Def->GroundAt(N.Pos.X + FMath::Cos(A) * D, N.Pos.Y + FMath::Sin(A) * D, 130.0f);
+			if (AActor* L = World->SpawnActor<AActor>(LurkerClass, P, FRotator(0, R.Range(0, 360), 0), Params))
+			{
+				Chunk.Spawned.Add(L);
+			}
+		}
+	}
+	for (const FDBDCorruptSpawn& C : Def->Corrupts)
+	{
+		if (!InChunk(B, C.Pos) || !CorruptClass) continue;
+		const FVector P = Def->GroundAt(C.Pos.X, C.Pos.Y, 130.0f);
+		AActor* A = World->SpawnActorDeferred<AActor>(CorruptClass, FTransform(FRotator(0, C.Yaw, 0), P), nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+		if (!A) continue;
+		if (ACorruptCharacter* Cc = Cast<ACorruptCharacter>(A))
+		{
+			Cc->bStartKneeling = C.bKneeling;
+		}
+		A->FinishSpawning(FTransform(FRotator(0, C.Yaw, 0), P));
+		Chunk.Spawned.Add(A);
+	}
+	for (const FDBDGateSpawn& G : Def->Gates)
+	{
+		if (!InChunk(B, G.Pos)) continue;
+		const FVector P = Def->GroundAt(G.Pos.X, G.Pos.Y, 200.0f);
+		if (ADBDRegionGate* Gate = World->SpawnActor<ADBDRegionGate>(ADBDRegionGate::StaticClass(), P, FRotator(0, G.Yaw, 0), Params))
+		{
+			Gate->Configure(G.NextLevel, G.Radius);
+			Chunk.Spawned.Add(Gate);
+			UE_LOG(LogTemp, Display, TEXT("DBDRegion: gate -> %s at (%.0f,%.0f,%.0f)"), *G.NextLevel.ToString(), P.X, P.Y, P.Z);
+		}
+	}
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+void ADBDRegionActor::UpdateMaterialParameters(const FVector& PlayerPos, float DeltaSeconds)
+{
+	if (SkyDome)
+	{
+		SkyDome->SetWorldLocation(PlayerPos);
+	}
+
+	// drifting motes around the player
+	const FDBDAtmosphere A = Def->Atmosphere();
+	const int32 N = Particles->GetInstanceCount();
+	if (N > 0)
+	{
+		static TArray<FVector> Pos;
+		static TArray<FVector> Vel;
+		if (Pos.Num() != N)
+		{
+			FDBDRng R(Def->Seed);
+			Pos.SetNum(N);
+			Vel.SetNum(N);
+			for (int32 i = 0; i < N; ++i)
+			{
+				Pos[i] = FVector(R.Range(-1, 1), R.Range(-1, 1), R.Range(-0.15f, 1.0f)) * A.ParticleRadius;
+				Vel[i] = FVector(R.Range(-30, 60), R.Range(-30, 30), -A.ParticleFall * R.Range(0.5f, 1.4f));
+			}
+		}
+		TArray<FTransform> Xf;
+		Xf.SetNum(N);
+		const float Box = A.ParticleRadius;
+		for (int32 i = 0; i < N; ++i)
+		{
+			Pos[i] += Vel[i] * DeltaSeconds;
+			// wrap in a box centred on the player (positions are relative to the player)
+			for (int32 k = 0; k < 2; ++k)
+			{
+				if (Pos[i][k] > Box) Pos[i][k] -= 2 * Box;
+				if (Pos[i][k] < -Box) Pos[i][k] += 2 * Box;
+			}
+			if (Pos[i].Z < -Box * 0.15f) Pos[i].Z += Box * 1.15f;
+			if (Pos[i].Z > Box) Pos[i].Z -= Box * 1.15f;
+			const float Twinkle = 1.0f + 0.5f * FMath::Sin(RegionTime * 2.3f + i);
+			Xf[i] = FTransform(FRotator(RegionTime * 40.0f + i * 13.0f, i * 29.0f, RegionTime * 30.0f), PlayerPos + Pos[i], FVector(A.ParticleSize / 100.0f * Twinkle));
+		}
+		Particles->BatchUpdateInstancesTransforms(0, Xf, true, true, false);
+	}
+}
