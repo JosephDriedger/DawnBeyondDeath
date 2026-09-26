@@ -355,8 +355,10 @@ class Pose(object):
 # sequence sampling
 # ---------------------------------------------------------------------------
 class Clip(object):
-    def __init__(self, name, fn, duration, loop=False, fps=30, doc=""):
+    def __init__(self, name, fn, duration, loop=False, fps=30, doc="", asset=None, events=()):
         self.name = name
+        self.asset = asset or name          # UE asset name the bake step writes
+        self.events = list(events)          # [(time_seconds, "EventName")] -> anim notifies
         self.fn = fn                    # fn(rig, t_norm, ctx) -> Pose ; t_norm in [0, 1]
         self.duration = duration
         self.loop = loop
@@ -365,7 +367,10 @@ class Clip(object):
 
     @property
     def frames(self):
-        return int(round(self.duration * self.fps))
+        n = int(round(self.duration * self.fps))
+        if self.fps == 60 and n % 2:          # UE resamples to 30 fps: keep the key count on a 30 fps boundary
+            n += 1
+        return n
 
     def sample(self, rig, frame):
         n = self.frames

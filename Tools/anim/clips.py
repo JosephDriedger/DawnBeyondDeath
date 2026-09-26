@@ -6,4 +6,4 @@ CHARACTERS = ["Auren", "Lurker", "Corrupt", "Soren"]
 
 def clip_table(character):
     mod = importlib.import_module("clips_" + character.lower())
-    return mod.build()
+    return mod.build_table()
