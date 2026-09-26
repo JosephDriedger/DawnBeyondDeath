@@ -13,7 +13,7 @@ A third-person narrative action game built in Unreal Engine 5.8. You play as Aur
 | **Engine** | Unreal Engine 5.8 |
 | **Platform** | Windows (primary) |
 | **Architecture** | C++ first (systems, characters, worlds, animation layer) · Blueprint only where it is the better tool |
-| **Status** | In development — core systems wired; world plan, dialogue script and concept art complete; large procedural regions next |
+| **Status** | In development — core systems, native C++ animation layer and all four procedural regions (large, streamed, explorable) are in; story director, HUD/subtitles and encounter polish next |
 
 ---
 
@@ -58,6 +58,11 @@ Auren moves through four regions toward a confrontation he cannot win. The story
 ---
 
 ## World — Four Regions
+
+All four regions are generated at runtime by C++ (`Source/DawnBeyondDeath/World`): a height field, ground colouring, landmark
+generators and encounter lists per region, streamed around the player in 128 m chunks on worker threads. Drop a
+`DBDRegionActor` into an empty level (the generated levels live in `Content/Maps/Regions`). Ashen Rise is 3.2 x 3.2 km, Veilwood
+3.2 x 3.2 km, the Cathedral precinct 2.4 x 2.4 km and the Breaking Dawn 4 x 2 km.
 
 Each region is a large, explorable space with landmarks, secrets and multiple routes — see [WORLDS.md](WORLDS.md) for the full map plan and scale targets.
 
@@ -125,12 +130,15 @@ DawnBeyondDeath/
 │   │   └── UI/PostProcess/   # M_LightVignette (screen-edge vignette driven by MPC)
 │   └── Source/DawnBeyondDeath/
 │       ├── Abilities/        # PulseAbility, BeamAbility
+│       ├── Anim/             # Native animation layer (UDBDAnimInstance) - locomotion blending, clips, events, no ABPs
+│       ├── World/            # Procedural regions: mesh builder, region definitions, chunk streamer, gates
 │       ├── Characters/       # AurenCharacter, EnemyCharacterBase, LurkerCharacter, CorruptCharacter
 │       ├── Components/       # DeathSystemComponent, GraceComponent, EchoComponent, RepentanceComponent, DawnLightComponent
 │       └── Interfaces/       # IInteractable (shrines, grace points, echoes)
 ├── Concept/                  # Finished concept renders (used on the website)
 ├── Tools/
-│   ├── anim/                 # Skeleton-aware animation toolkit (pose maths, gaits, previews)
+│   ├── anim/                 # Animation toolkit: pose maths, gaits, key-pose clips for all four characters, bake to UE, previews
+│   ├── world/                # World materials/levels generators and the region fly-through survey tool
 │   └── concept/              # Blender scene scripts, post-processing and caption tools
 ├── GDD.md                    # Full Game Design Document
 ├── STORY.md                  # Narrative document
@@ -148,6 +156,10 @@ DawnBeyondDeath/
 - Unreal Engine 5.8
 - Visual Studio 2022+ (with C++ game development workload)
 - Git with Git LFS installed
+
+### Testing without touching your mouse
+`Tools/world/survey.py` and the `-DBDTest` script runner (`Game/DBDTestHarness`) drive the game headlessly and write screenshots.
+They run with `-RenderOffScreen`, so no window opens and the mouse is left alone.
 
 ### Setup
 ```bash
