@@ -56,6 +56,15 @@ struct FDBDGateSpawn
 	float Radius = 900.0f;
 };
 
+/** Where an ambient Soren line (DIALOGUE.md) fires as Auren walks through. See ADBDDialogueTrigger. */
+struct FDBDDialogueTriggerSpawn
+{
+	FName LineId;
+	FVector2D Pos;
+	float Radius = 500.0f;
+	bool bRearmOnExit = false;
+};
+
 /** Everything the region actor needs to dress the sky, fog and light of a region. */
 struct FDBDAtmosphere
 {
@@ -118,6 +127,7 @@ public:
 	TArray<FDBDNestSpawn> Nests;
 	TArray<FDBDCorruptSpawn> Corrupts;
 	TArray<FDBDGateSpawn> Gates;
+	TArray<FDBDDialogueTriggerSpawn> DialogueTriggers;
 
 	/** Light pacing (fraction of full Light per second): open ground and dark zones. WORLDS.md §0.6 */
 	float AmbientDrain = 0.0012f;

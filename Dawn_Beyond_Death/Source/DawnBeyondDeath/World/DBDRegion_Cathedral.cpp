@@ -45,6 +45,9 @@ namespace
 				{TEXT("BellTowerKeeper"), M2(345, -520), 180.0f, false},
 			};
 			Gates.Add({M2(-1160, 0), 180.0f, TEXT("/Game/Maps/Regions/Lvl_BreakingDawn"), M(26)});
+
+			// DIALOGUE.md 3.4 - fires as Auren reaches the West Gate, well short of the gate's own trigger
+			DialogueTriggers.Add({TEXT("Cath.Soren.06"), M2(-1090, 50), M(15)});
 		}
 
 		float HeightM(float X, float Y) const

@@ -55,6 +55,11 @@ namespace
 				{TEXT("ForkCorrupt"), M2(-95, 1000), 180.0f, true},
 			};
 			Gates.Add({M2(0, 1560), 90.0f, TEXT("/Game/Maps/Regions/Lvl_CathedralOfSilence"), M(30)});
+
+			// DIALOGUE.md 2.2/2.3 - Soren is heard, never seen, between the trees
+			DialogueTriggers.Add({TEXT("Veil.Soren.04"), M2(930, 960), M(12)});          // the Spore Marsh glade (Grace site)
+			DialogueTriggers.Add({TEXT("Veil.Soren.06"), M2(0, 1490), M(18)});           // approaching the gate, low Repentance
+			DialogueTriggers.Add({TEXT("Veil.Soren.07"), M2(0, 1490), M(18)});           // approaching the gate, high Repentance
 		}
 
 		static float RoadX(float Y) { return 55.0f * FMath::Sin(Y / 310.0f) + 22.0f * FMath::Sin(Y / 105.0f + 0.7f); }

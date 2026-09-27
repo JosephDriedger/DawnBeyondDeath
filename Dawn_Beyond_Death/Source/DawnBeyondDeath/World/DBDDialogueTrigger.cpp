@@ -25,6 +25,18 @@ void ADBDDialogueTrigger::BeginPlay()
 	{
 		Trigger->OnComponentEndOverlap.AddDynamic(this, &ADBDDialogueTrigger::OnOverlapEnd);
 	}
+	CheckInside();
+}
+
+void ADBDDialogueTrigger::CheckInside()
+{
+	TArray<AActor*> Inside;
+	Trigger->UpdateOverlaps();
+	Trigger->GetOverlappingActors(Inside, AAurenCharacter::StaticClass());
+	for (AActor* A : Inside)
+	{
+		OnOverlapBegin(Trigger, A, nullptr, 0, false, FHitResult());
+	}
 }
 
 void ADBDDialogueTrigger::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Other, UPrimitiveComponent* OtherComp,

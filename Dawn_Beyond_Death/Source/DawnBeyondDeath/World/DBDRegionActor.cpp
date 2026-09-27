@@ -21,6 +21,7 @@
 #include "ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 #include "World/DBDRegionGate.h"
+#include "World/DBDDialogueTrigger.h"
 
 using namespace DBDWorld;
 
@@ -564,6 +565,20 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 			Chunk.Spawned.Add(Gate);
 			UE_LOG(LogTemp, Display, TEXT("DBDRegion: gate -> %s at (%.0f,%.0f,%.0f)"), *G.NextLevel.ToString(), P.X, P.Y, P.Z);
 		}
+	}
+	for (const FDBDDialogueTriggerSpawn& T : Def->DialogueTriggers)
+	{
+		if (!InChunk(B, T.Pos)) continue;
+		const FVector P = Def->GroundAt(T.Pos.X, T.Pos.Y, 100.0f);
+		const FTransform Xf(FRotator::ZeroRotator, P);
+		ADBDDialogueTrigger* Trigger = World->SpawnActorDeferred<ADBDDialogueTrigger>(
+			ADBDDialogueTrigger::StaticClass(), Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+		if (!Trigger) continue;
+		Trigger->LineId = T.LineId;
+		Trigger->Radius = T.Radius;
+		Trigger->bRearmOnExit = T.bRearmOnExit;
+		Trigger->FinishSpawning(Xf);
+		Chunk.Spawned.Add(Trigger);
 	}
 }
 

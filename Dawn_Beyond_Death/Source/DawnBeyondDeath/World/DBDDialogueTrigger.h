@@ -40,6 +40,9 @@ private:
 
 	bool bFired = false;
 
+	/** Auren may already be standing inside the volume when the chunk streams in around him. */
+	void CheckInside();
+
 	UFUNCTION()
 	void OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Other, UPrimitiveComponent* OtherComp,
 	                     int32 OtherBodyIndex, bool bFromSweep, const FHitResult& Sweep);
