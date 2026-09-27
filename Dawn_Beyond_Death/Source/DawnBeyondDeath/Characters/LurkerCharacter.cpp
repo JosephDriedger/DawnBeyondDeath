@@ -30,7 +30,7 @@ void ALurkerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (!IsAlive()) return;
+	if (!IsAlive() || bFrozen) return;
 
 	AActor* Player = UpdatePlayerDetection();
 

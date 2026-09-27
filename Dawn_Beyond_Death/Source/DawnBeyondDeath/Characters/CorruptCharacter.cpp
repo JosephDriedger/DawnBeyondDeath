@@ -40,7 +40,7 @@ void ACorruptCharacter::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	// Kneeling Corrupts (Veilwood set-pieces) stay put until purified or destroyed - see bStartKneeling.
-	if (!IsAlive() || bStartKneeling) return;
+	if (!IsAlive() || bStartKneeling || bFrozen) return;
 
 	AActor* Player = UpdatePlayerDetection();
 	if (!Player) return;

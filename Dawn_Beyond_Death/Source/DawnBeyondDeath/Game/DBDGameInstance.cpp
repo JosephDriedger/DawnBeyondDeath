@@ -25,6 +25,17 @@ void UDBDGameInstance::ClearShrineProgress()
 	TouchedShrineIds.Empty();
 }
 
+void UDBDGameInstance::RegisterStoryBeatFired(FName BeatId)
+{
+	if (BeatId.IsNone()) return;
+	FiredStoryBeats.Add(BeatId);
+}
+
+bool UDBDGameInstance::HasStoryBeatFired(FName BeatId) const
+{
+	return !BeatId.IsNone() && FiredStoryBeats.Contains(BeatId);
+}
+
 void UDBDGameInstance::SaveSnapshot(int32 DeathCount, float InRepentanceNormalized, float InGraceNormalized)
 {
 	TotalDeathCount      = DeathCount;
@@ -47,4 +58,5 @@ void UDBDGameInstance::ResetForNewGame()
 	GraceNormalized      = 0.0f;
 	bHasSnapshot         = false;
 	ClearShrineProgress();
+	FiredStoryBeats.Empty();
 }

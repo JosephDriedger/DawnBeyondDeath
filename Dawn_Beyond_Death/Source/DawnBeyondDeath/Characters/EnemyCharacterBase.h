@@ -74,6 +74,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dawn|Enemy")
 	void ReactToLight(float LightLevel);
 
+	/** Story-director cutscene hook: a frozen enemy stops hunting, attacking and moving (WORLDS.md: "Lurkers freeze while Soren is visible"). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Enemy")
+	bool bFrozen = false;
+
+	UFUNCTION(BlueprintCallable, Category="Dawn|Enemy")
+	void SetFrozen(bool bInFrozen) { bFrozen = bInFrozen; }
+
 protected:
 	/** Which baked clip set this enemy uses */
 	virtual EDBDAnimCharacter GetAnimKind() const { return EDBDAnimCharacter::Lurker; }

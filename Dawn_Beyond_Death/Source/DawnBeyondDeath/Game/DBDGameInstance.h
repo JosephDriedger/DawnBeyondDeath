@@ -58,6 +58,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dawn|Persistence")
 	void ClearShrineProgress();
 
+	// ── Story beats ───────────────────────────────────────────────────────────
+	/**
+	 * Record that a one-shot story beat has played (e.g. "Ash.SorenWatches").
+	 * Used by UDBDStoryDirector so a cutscene never replays within a playthrough,
+	 * including after a level transition.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Persistence")
+	void RegisterStoryBeatFired(FName BeatId);
+
+	UFUNCTION(BlueprintPure, Category="Dawn|Persistence")
+	bool HasStoryBeatFired(FName BeatId) const;
+
 	// ── Snapshot API ──────────────────────────────────────────────────────────
 	/**
 	 * Snapshot Auren's state before a level transition.
@@ -87,5 +99,6 @@ protected:
 
 private:
 	TSet<FName> TouchedShrineIds;
+	TSet<FName> FiredStoryBeats;
 	bool bHasSnapshot = false;
 };
