@@ -70,6 +70,11 @@ bool AShrineActor::CanInteract_Implementation(AActor* Interactor) const
 	return Interactor != nullptr;
 }
 
+FText AShrineActor::GetInteractPromptText_Implementation() const
+{
+	return NSLOCTEXT("DawnBeyondDeath", "ShrinePrompt", "Kneel");
+}
+
 void AShrineActor::OnInteract_Implementation(AActor* Interactor)
 {
 	if (!Interactor) return;

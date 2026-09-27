@@ -90,6 +90,7 @@ public:
 	// ── IInteractable ─────────────────────────────────────────────────────────
 	virtual void OnInteract_Implementation(AActor* Interactor) override;
 	virtual bool CanInteract_Implementation(AActor* Interactor) const override;
+	virtual FText GetInteractPromptText_Implementation() const override;
 
 protected:
 	virtual void BeginPlay() override;

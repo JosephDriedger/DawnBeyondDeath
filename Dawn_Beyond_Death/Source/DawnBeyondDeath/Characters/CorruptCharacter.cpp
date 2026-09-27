@@ -6,6 +6,7 @@
 #include "Components/DeathSystemComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Anim/DBDAnimInstance.h"
+#include "Game/DBDDialogueSubsystem.h"
 
 ACorruptCharacter::ACorruptCharacter()
 {
@@ -86,6 +87,15 @@ void ACorruptCharacter::ExecutePurification(AActor* DamageCauser)
 		if (UGraceComponent* Grace = Auren->GetGraceSystem())
 		{
 			Grace->AddGrace(GraceOnDefeat);
+		}
+	}
+
+	// DIALOGUE.md 2.3 - the wind-through-wings caption, first purification only
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UDBDDialogueSubsystem* Dialogue = GI->GetSubsystem<UDBDDialogueSubsystem>())
+		{
+			Dialogue->TriggerLine(TEXT("Veil.Restore.01"), -1.0f, this);
 		}
 	}
 

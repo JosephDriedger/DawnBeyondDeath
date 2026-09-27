@@ -1,0 +1,379 @@
+#include "Game/DBDHUD.h"
+#include "Game/DBDDialogueSubsystem.h"
+#include "Characters/AurenCharacter.h"
+#include "Interfaces/Interactable.h"
+#include "Engine/GameViewportClient.h"
+#include "Kismet/GameplayStatics.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/SCompoundWidget.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/SCanvas.h"
+#include "Widgets/Text/STextBlock.h"
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SDBDHUDWidget - pure Slate, no UMG asset. DIALOGUE.md §6: the UI stays out of the way.
+// ─────────────────────────────────────────────────────────────────────────────
+class SDBDHUDWidget : public SCompoundWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SDBDHUDWidget) {}
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& InArgs)
+	{
+		ChildSlot
+		[
+			SNew(SOverlay)
+			.Visibility(EVisibility::SelfHitTestInvisible)
+
+			// World-space caption (DIALOGUE.md 2.3), positioned every frame by ADBDHUD.
+			+ SOverlay::Slot()
+			[
+				SAssignNew(CaptionCanvas, SCanvas)
+				.Visibility(EVisibility::HitTestInvisible)
+				+ SCanvas::Slot()
+				.Position(TAttribute<FVector2D>::Create(TAttribute<FVector2D>::FGetter::CreateSP(this, &SDBDHUDWidget::GetCaptionPos)))
+				.Size(FVector2D(320.0f, 60.0f))
+				[
+					SAssignNew(CaptionText, STextBlock)
+					.Text(FText::GetEmpty())
+					.Justification(ETextJustify::Center)
+					.AutoWrapText(true)
+					.Font(FCoreStyle::GetDefaultFontStyle("Italic", 20))
+					.ColorAndOpacity(TAttribute<FSlateColor>::Create(TAttribute<FSlateColor>::FGetter::CreateSP(this, &SDBDHUDWidget::GetCaptionColor)))
+					.Visibility(TAttribute<EVisibility>::Create(TAttribute<EVisibility>::FGetter::CreateSP(this, &SDBDHUDWidget::GetCaptionVisibility)))
+				]
+			]
+
+			// Interact prompt + Soren subtitle band, lower-third.
+			+ SOverlay::Slot()
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Bottom)
+			.Padding(FMargin(0.0f, 0.0f, 0.0f, 110.0f))
+			[
+				SNew(SVerticalBox)
+				.Visibility(EVisibility::HitTestInvisible)
+
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.HAlign(HAlign_Center)
+				.Padding(FMargin(0.0f, 0.0f, 0.0f, 14.0f))
+				[
+					SAssignNew(InteractPromptText, STextBlock)
+					.Text(FText::GetEmpty())
+					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 20))
+					.ColorAndOpacity(FLinearColor(1.0f, 0.93f, 0.78f))
+					.ShadowOffset(FVector2D(1.0f, 1.0f))
+					.ShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.85f))
+				]
+
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.HAlign(HAlign_Center)
+				[
+					SAssignNew(SubtitleBorder, SBorder)
+					.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+					.BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.78f))
+					.Padding(FMargin(30.0f, 13.0f))
+					.HAlign(HAlign_Center)
+					[
+						SAssignNew(SubtitleText, STextBlock)
+						.Text(FText::GetEmpty())
+						.Justification(ETextJustify::Center)
+						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 24))
+						.ColorAndOpacity(FLinearColor(0.96f, 0.93f, 0.85f))
+					]
+				]
+			]
+
+			// Death screen - a black frame and one line (DIALOGUE.md §5).
+			+ SOverlay::Slot()
+			[
+				SAssignNew(DeathBorder, SBorder)
+				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+				.BorderBackgroundColor(TAttribute<FSlateColor>::Create(TAttribute<FSlateColor>::FGetter::CreateSP(this, &SDBDHUDWidget::GetDeathBackgroundColor)))
+				.Visibility(TAttribute<EVisibility>::Create(TAttribute<EVisibility>::FGetter::CreateSP(this, &SDBDHUDWidget::GetDeathVisibility)))
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				[
+					SAssignNew(DeathLineText, STextBlock)
+					.Text(FText::GetEmpty())
+					.Justification(ETextJustify::Center)
+					.WrapTextAt(700.0f)
+					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 28))
+					.ColorAndOpacity(TAttribute<FSlateColor>::Create(TAttribute<FSlateColor>::FGetter::CreateSP(this, &SDBDHUDWidget::GetDeathTextColor)))
+				]
+			]
+
+			// Pause (DIALOGUE.md §6 - four words, nothing more).
+			+ SOverlay::Slot()
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			[
+				SAssignNew(PauseBox, SVerticalBox)
+				.Visibility(EVisibility::Collapsed)
+
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0, 0, 0, 18))
+				[
+					SNew(STextBlock).Text(FText::FromString(TEXT("Rest")))
+					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 30))
+					.ColorAndOpacity(FLinearColor(0.97f, 0.94f, 0.86f))
+				]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0, 0, 0, 6))
+				[
+					SNew(STextBlock).Text(FText::FromString(TEXT("Resume")))
+					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
+					.ColorAndOpacity(FLinearColor(0.85f, 0.82f, 0.76f))
+				]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0, 0, 0, 6))
+				[
+					SNew(STextBlock).Text(FText::FromString(TEXT("Settings")))
+					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
+					.ColorAndOpacity(FLinearColor(0.6f, 0.58f, 0.54f))
+				]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+				[
+					SNew(STextBlock).Text(FText::FromString(TEXT("Leave")))
+					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
+					.ColorAndOpacity(FLinearColor(0.6f, 0.58f, 0.54f))
+				]
+			]
+		];
+	}
+
+	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override
+	{
+		SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
+
+		if (bDeathActive)
+		{
+			DeathElapsed += InDeltaTime;
+			if (DeathElapsed >= DeathFadeIn + DeathHold + DeathFadeOut)
+			{
+				bDeathActive = false;
+			}
+		}
+	}
+
+	void SetSubtitle(const FText& Text) { SubtitleText->SetText(Text); }
+	void SetInteractPrompt(const FText& Text) { InteractPromptText->SetText(Text); }
+	void SetCaptionText(const FText& Text) { CaptionText->SetText(Text); }
+	void SetCaptionScreenPos(const FVector2D& Pos) { CaptionScreenPos = Pos; }
+
+	void ShowDeathScreen(const FText& Line, bool bFullBeat)
+	{
+		DeathLineText->SetText(Line);
+		bDeathFullBeat = bFullBeat;
+		bDeathActive = true;
+		DeathElapsed = 0.0f;
+	}
+
+	void SetPauseVisible(bool bVisible)
+	{
+		PauseBox->SetVisibility(bVisible ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
+	}
+
+private:
+	float DeathAlpha() const
+	{
+		if (!bDeathActive) return 0.0f;
+		if (DeathElapsed < DeathFadeIn) return DeathElapsed / DeathFadeIn;
+		if (DeathElapsed < DeathFadeIn + DeathHold) return 1.0f;
+		const float T = DeathElapsed - DeathFadeIn - DeathHold;
+		return FMath::Clamp(1.0f - T / DeathFadeOut, 0.0f, 1.0f);
+	}
+
+	FSlateColor GetDeathBackgroundColor() const
+	{
+		const float A = bDeathFullBeat ? DeathAlpha() * 0.92f : 0.0f;
+		return FSlateColor(FLinearColor(0.0f, 0.0f, 0.0f, A));
+	}
+
+	FSlateColor GetDeathTextColor() const
+	{
+		return FSlateColor(FLinearColor(0.95f, 0.9f, 0.82f, DeathAlpha()));
+	}
+
+	EVisibility GetDeathVisibility() const
+	{
+		return bDeathActive ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+	}
+
+	FVector2D GetCaptionPos() const { return CaptionScreenPos - FVector2D(160.0f, 30.0f); }
+
+	FSlateColor GetCaptionColor() const
+	{
+		return FSlateColor(FLinearColor(1.0f, 0.96f, 0.88f, CaptionAlpha));
+	}
+
+	EVisibility GetCaptionVisibility() const
+	{
+		return CaptionAlpha > 0.0f ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+	}
+
+public:
+	/** ADBDHUD drives these from the dialogue subsystem's timers so the fade matches the hold duration. */
+	float CaptionAlpha = 0.0f;
+
+private:
+	TSharedPtr<STextBlock> SubtitleText;
+	TSharedPtr<SBorder> SubtitleBorder;
+	TSharedPtr<STextBlock> InteractPromptText;
+	TSharedPtr<SCanvas> CaptionCanvas;
+	TSharedPtr<STextBlock> CaptionText;
+	TSharedPtr<SBorder> DeathBorder;
+	TSharedPtr<STextBlock> DeathLineText;
+	TSharedPtr<SVerticalBox> PauseBox;
+
+	FVector2D CaptionScreenPos = FVector2D::ZeroVector;
+
+	bool bDeathActive = false;
+	bool bDeathFullBeat = true;
+	float DeathElapsed = 0.0f;
+	static constexpr float DeathFadeIn = 0.4f;
+	static constexpr float DeathHold = 2.6f;
+	static constexpr float DeathFadeOut = 0.8f;
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ADBDHUD
+// ─────────────────────────────────────────────────────────────────────────────
+ADBDHUD::ADBDHUD()
+{
+	PrimaryActorTick.bCanEverTick = true;
+}
+
+void ADBDHUD::BeginPlay()
+{
+	Super::BeginPlay();
+
+	HUDWidget = SNew(SDBDHUDWidget);
+	if (GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->AddViewportWidgetContent(HUDWidget.ToSharedRef(), 100);
+	}
+
+	if (UWorld* World = GetWorld())
+	{
+		if (UGameInstance* GI = World->GetGameInstance())
+		{
+			if (UDBDDialogueSubsystem* Dialogue = GI->GetSubsystem<UDBDDialogueSubsystem>())
+			{
+				Dialogue->OnSubtitleChanged.AddUObject(this, &ADBDHUD::HandleSubtitleChanged);
+				Dialogue->OnCaptionChanged.AddUObject(this, &ADBDHUD::HandleCaptionChanged);
+				Dialogue->OnDeathLine.AddUObject(this, &ADBDHUD::HandleDeathLine);
+			}
+		}
+	}
+}
+
+void ADBDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UWorld* World = GetWorld())
+	{
+		if (UGameInstance* GI = World->GetGameInstance())
+		{
+			if (UDBDDialogueSubsystem* Dialogue = GI->GetSubsystem<UDBDDialogueSubsystem>())
+			{
+				Dialogue->OnSubtitleChanged.RemoveAll(this);
+				Dialogue->OnCaptionChanged.RemoveAll(this);
+				Dialogue->OnDeathLine.RemoveAll(this);
+			}
+		}
+	}
+
+	if (HUDWidget.IsValid() && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(HUDWidget.ToSharedRef());
+	}
+	HUDWidget.Reset();
+
+	Super::EndPlay(EndPlayReason);
+}
+
+void ADBDHUD::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	UpdateInteractPrompt();
+	UpdateCaptionPosition(DeltaTime);
+}
+
+void ADBDHUD::UpdateInteractPrompt()
+{
+	if (!HUDWidget.IsValid()) return;
+
+	AAurenCharacter* Auren = Cast<AAurenCharacter>(GetOwningPawn());
+	if (!Auren)
+	{
+		HUDWidget->SetInteractPrompt(FText::GetEmpty());
+		return;
+	}
+
+	if (AActor* Target = Auren->GetInteractTarget())
+	{
+		HUDWidget->SetInteractPrompt(IInteractable::Execute_GetInteractPromptText(Target));
+	}
+	else
+	{
+		HUDWidget->SetInteractPrompt(FText::GetEmpty());
+	}
+}
+
+void ADBDHUD::UpdateCaptionPosition(float DeltaTime)
+{
+	if (!HUDWidget.IsValid()) return;
+
+	AActor* Anchor = CaptionAnchor.Get();
+	if (!Anchor)
+	{
+		HUDWidget->CaptionAlpha = FMath::Max(0.0f, HUDWidget->CaptionAlpha - DeltaTime);
+		return;
+	}
+
+	APlayerController* PC = GetOwningPlayerController();
+	FVector2D ScreenPos;
+	if (PC && UGameplayStatics::ProjectWorldToScreen(PC, Anchor->GetActorLocation() + FVector(0, 0, 120.0f), ScreenPos))
+	{
+		HUDWidget->SetCaptionScreenPos(ScreenPos);
+	}
+}
+
+void ADBDHUD::HandleSubtitleChanged(const FText& Text)
+{
+	if (HUDWidget.IsValid())
+	{
+		HUDWidget->SetSubtitle(Text);
+	}
+}
+
+void ADBDHUD::HandleCaptionChanged(const FText& Text, AActor* AtActor)
+{
+	if (!HUDWidget.IsValid()) return;
+
+	HUDWidget->SetCaptionText(Text);
+	HUDWidget->CaptionAlpha = Text.IsEmpty() ? 0.0f : 1.0f;
+	CaptionAnchor = AtActor;
+}
+
+void ADBDHUD::HandleDeathLine(const FText& Line, bool bFullBeat)
+{
+	if (HUDWidget.IsValid())
+	{
+		HUDWidget->ShowDeathScreen(Line, bFullBeat);
+	}
+}
+
+void ADBDHUD::TogglePause()
+{
+	APlayerController* PC = GetOwningPlayerController();
+	if (!PC) return;
+
+	bPaused = !bPaused;
+	PC->SetPause(bPaused);
+	if (HUDWidget.IsValid())
+	{
+		HUDWidget->SetPauseVisible(bPaused);
+	}
+}

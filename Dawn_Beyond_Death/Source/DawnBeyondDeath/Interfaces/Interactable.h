@@ -30,4 +30,12 @@ public:
 	/** Return false to suppress the interaction prompt and block the interact call. */
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category="Dawn|Interact")
 	bool CanInteract(AActor* Interactor) const;
+
+	/**
+	 * The HUD prompt shown while this actor is targeted (DIALOGUE.md §6: "Kneel" for shrines,
+	 * "Remember" for echoes). Default empty - a Grace point is never prompted, so it simply
+	 * doesn't override this.
+	 */
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category="Dawn|Interact")
+	FText GetInteractPromptText() const;
 };

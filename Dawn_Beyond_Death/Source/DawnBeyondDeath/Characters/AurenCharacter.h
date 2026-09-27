@@ -85,6 +85,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Input")
 	TObjectPtr<UInputAction> InteractAction; // E key
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Input")
+	TObjectPtr<UInputAction> PauseAction;    // Esc
+
 	// ── Movement config ───────────────────────────────────────────────────────
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Movement")
 	float WalkSpeed = 400.0f;
@@ -139,6 +142,10 @@ public:
 
 	virtual void ApplyDamage(float Amount, AActor* DamageCauser, const FString& DamageCause) override;
 
+	/** The IInteractable actor currently in front of Auren, if any — used by the HUD to show its prompt. */
+	UFUNCTION(BlueprintPure, Category="Dawn|Interact")
+	AActor* GetInteractTarget() const;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
@@ -151,6 +158,8 @@ private:
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void Interact();
+	AActor* FindInteractTarget() const;
+	void TogglePause();
 
 	/** Scale walk speed with light level each tick (GDD: movement slows at low Light) */
 	void UpdateMovementSpeed();

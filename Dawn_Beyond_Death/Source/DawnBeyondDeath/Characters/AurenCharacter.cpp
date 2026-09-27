@@ -9,6 +9,8 @@
 #include "Components/GraceComponent.h"
 #include "Components/RepentanceComponent.h"
 #include "Interfaces/Interactable.h"
+#include "Game/DBDDialogueSubsystem.h"
+#include "Game/DBDHUD.h"
 #include "Camera/CameraComponent.h"
 #include "Components/PointLightComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -187,6 +189,8 @@ void AAurenCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 		}
 		if (InteractAction)
 			EIC->BindAction(InteractAction, ETriggerEvent::Started, this, &AAurenCharacter::Interact);
+		if (PauseAction)
+			EIC->BindAction(PauseAction, ETriggerEvent::Started, this, &AAurenCharacter::TogglePause);
 	}
 }
 
@@ -328,9 +332,9 @@ void AAurenCharacter::RestoreInputAfterWake()
 	EnableInput(Cast<APlayerController>(Controller));
 }
 
-void AAurenCharacter::Interact()
+AActor* AAurenCharacter::FindInteractTarget() const
 {
-	if (!GetWorld()) return;
+	if (!GetWorld()) return nullptr;
 
 	FVector Start = GetActorLocation();
 	FVector End   = Start + GetActorForwardVector() * InteractReach;
@@ -340,14 +344,37 @@ void AAurenCharacter::Interact()
 	Params.AddIgnoredActor(this);
 
 	bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
-	if (!bHit || !Hit.GetActor()) return;
+	if (!bHit || !Hit.GetActor()) return nullptr;
 
 	AActor* Target = Hit.GetActor();
-	if (!Target->Implements<UInteractable>()) return;
+	if (!Target->Implements<UInteractable>()) return nullptr;
+	if (!IInteractable::Execute_CanInteract(Target, const_cast<AAurenCharacter*>(this))) return nullptr;
 
-	if (!IInteractable::Execute_CanInteract(Target, this)) return;
+	return Target;
+}
 
-	IInteractable::Execute_OnInteract(Target, this);
+AActor* AAurenCharacter::GetInteractTarget() const
+{
+	return FindInteractTarget();
+}
+
+void AAurenCharacter::Interact()
+{
+	if (AActor* Target = FindInteractTarget())
+	{
+		IInteractable::Execute_OnInteract(Target, this);
+	}
+}
+
+void AAurenCharacter::TogglePause()
+{
+	if (APlayerController* PC = Cast<APlayerController>(Controller))
+	{
+		if (ADBDHUD* HUD = Cast<ADBDHUD>(PC->GetHUD()))
+		{
+			HUD->TogglePause();
+		}
+	}
 }
 
 // ── Death ─────────────────────────────────────────────────────────────────────
@@ -355,6 +382,14 @@ void AAurenCharacter::Interact()
 void AAurenCharacter::OnDeath_Implementation(AActor* DamageCauser, const FString& Cause)
 {
 	Super::OnDeath_Implementation(DamageCauser, Cause);
+
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UDBDDialogueSubsystem* Dialogue = GI->GetSubsystem<UDBDDialogueSubsystem>())
+		{
+			Dialogue->PlayDeathScreen(Cause, DeathSystem ? DeathSystem->DeathCount : 1);
+		}
+	}
 
 	if (Beam && Beam->bBeamActive)
 	{

@@ -1,0 +1,50 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/HUD.h"
+#include "DBDHUD.generated.h"
+
+class SDBDHUDWidget;
+
+/**
+ * ADBDHUD
+ * The whole visible UI (DIALOGUE.md §6 - "the world is the HUD", kept deliberately minimal):
+ * the Soren subtitle band, the purification caption, the death screen, the pause menu and the
+ * interact prompt. Built as plain Slate (see DBDHUD.cpp) - there is no UMG widget blueprint to
+ * author, so this needs nothing from the editor to work.
+ *
+ * Set as the project HUD class in Project Settings -> Maps & Modes (or on ADBDGameMode).
+ */
+UCLASS()
+class DAWNBEYONDDEATH_API ADBDHUD : public AHUD
+{
+	GENERATED_BODY()
+
+public:
+	ADBDHUD();
+
+	/** Bound to the Pause input action (see AAurenCharacter). No-ops if there is nothing to pause for. */
+	UFUNCTION(BlueprintCallable, Category = "Dawn|HUD")
+	void TogglePause();
+
+	UFUNCTION(BlueprintPure, Category = "Dawn|HUD")
+	bool IsPaused() const { return bPaused; }
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaTime) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+private:
+	TSharedPtr<SDBDHUDWidget> HUDWidget;
+
+	void HandleSubtitleChanged(const FText& Text);
+	void HandleCaptionChanged(const FText& Text, AActor* AtActor);
+	void HandleDeathLine(const FText& Line, bool bFullBeat);
+
+	void UpdateInteractPrompt();
+	void UpdateCaptionPosition(float DeltaTime);
+
+	TWeakObjectPtr<AActor> CaptionAnchor;
+	bool bPaused = false;
+};

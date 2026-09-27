@@ -1,9 +1,13 @@
 #include "Game/DBDGameMode.h"
 #include "Characters/AurenCharacter.h"
+#include "Game/DBDHUD.h"
+#include "Game/DBDPlayerController.h"
 
 ADBDGameMode::ADBDGameMode()
 {
 	DefaultPawnClass = AAurenCharacter::StaticClass();
+	HUDClass = ADBDHUD::StaticClass();
+	PlayerControllerClass = ADBDPlayerController::StaticClass();
 }
 
 void ADBDGameMode::BeginPlay()

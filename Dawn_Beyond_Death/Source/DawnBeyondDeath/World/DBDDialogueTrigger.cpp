@@ -1,0 +1,55 @@
+#include "World/DBDDialogueTrigger.h"
+
+#include "Characters/AurenCharacter.h"
+#include "Components/RepentanceComponent.h"
+#include "Components/SphereComponent.h"
+#include "Game/DBDDialogueSubsystem.h"
+
+ADBDDialogueTrigger::ADBDDialogueTrigger()
+{
+	PrimaryActorTick.bCanEverTick = false;
+	Trigger = CreateDefaultSubobject<USphereComponent>(TEXT("Trigger"));
+	SetRootComponent(Trigger);
+	Trigger->SetSphereRadius(Radius);
+	Trigger->SetCollisionProfileName(TEXT("OverlapAllDynamic"));
+	Trigger->SetGenerateOverlapEvents(true);
+}
+
+void ADBDDialogueTrigger::BeginPlay()
+{
+	Super::BeginPlay();
+
+	Trigger->SetSphereRadius(Radius);
+	Trigger->OnComponentBeginOverlap.AddDynamic(this, &ADBDDialogueTrigger::OnOverlapBegin);
+	if (bRearmOnExit)
+	{
+		Trigger->OnComponentEndOverlap.AddDynamic(this, &ADBDDialogueTrigger::OnOverlapEnd);
+	}
+}
+
+void ADBDDialogueTrigger::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Other, UPrimitiveComponent* OtherComp,
+                                          int32 OtherBodyIndex, bool bFromSweep, const FHitResult& Sweep)
+{
+	if (bFired || LineId.IsNone()) return;
+
+	AAurenCharacter* Auren = Cast<AAurenCharacter>(Other);
+	if (!Auren) return;
+
+	UGameInstance* GI = GetGameInstance();
+	UDBDDialogueSubsystem* Dialogue = GI ? GI->GetSubsystem<UDBDDialogueSubsystem>() : nullptr;
+	if (!Dialogue) return;
+
+	const float Rep = Auren->GetRepentanceSystem() ? Auren->GetRepentanceSystem()->GetRepentanceNormalized() : -1.0f;
+	if (Dialogue->TriggerLine(LineId, Rep, Auren))
+	{
+		bFired = true;
+	}
+}
+
+void ADBDDialogueTrigger::OnOverlapEnd(UPrimitiveComponent* Comp, AActor* Other, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex)
+{
+	if (Cast<AAurenCharacter>(Other))
+	{
+		bFired = false;
+	}
+}
