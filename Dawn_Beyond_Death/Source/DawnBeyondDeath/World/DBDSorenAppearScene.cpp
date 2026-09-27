@@ -1,12 +1,13 @@
-#include "World/DBDSorenWatchScene.h"
+#include "World/DBDSorenAppearScene.h"
 
 #include "Characters/AurenCharacter.h"
 #include "Characters/SorenCharacter.h"
 #include "Components/SphereComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Game/DBDDialogueSubsystem.h"
 #include "Game/DBDStoryDirector.h"
 
-ADBDSorenWatchScene::ADBDSorenWatchScene()
+ADBDSorenAppearScene::ADBDSorenAppearScene()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	Trigger = CreateDefaultSubobject<USphereComponent>(TEXT("Trigger"));
@@ -16,7 +17,7 @@ ADBDSorenWatchScene::ADBDSorenWatchScene()
 	Trigger->SetGenerateOverlapEvents(true);
 }
 
-void ADBDSorenWatchScene::BeginPlay()
+void ADBDSorenAppearScene::BeginPlay()
 {
 	Super::BeginPlay();
 
@@ -34,11 +35,11 @@ void ADBDSorenWatchScene::BeginPlay()
 		}
 	}
 
-	Trigger->OnComponentBeginOverlap.AddDynamic(this, &ADBDSorenWatchScene::OnOverlapBegin);
+	Trigger->OnComponentBeginOverlap.AddDynamic(this, &ADBDSorenAppearScene::OnOverlapBegin);
 	CheckInside();
 }
 
-void ADBDSorenWatchScene::CheckInside()
+void ADBDSorenAppearScene::CheckInside()
 {
 	TArray<AActor*> Inside;
 	Trigger->UpdateOverlaps();
@@ -49,8 +50,8 @@ void ADBDSorenWatchScene::CheckInside()
 	}
 }
 
-void ADBDSorenWatchScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Other, UPrimitiveComponent* OtherComp,
-                                          int32 OtherBodyIndex, bool bFromSweep, const FHitResult& Sweep)
+void ADBDSorenAppearScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Other, UPrimitiveComponent* OtherComp,
+                                           int32 OtherBodyIndex, bool bFromSweep, const FHitResult& Sweep)
 {
 	if (bFired || !Soren || !Cast<AAurenCharacter>(Other)) return;
 
@@ -62,10 +63,26 @@ void ADBDSorenWatchScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Othe
 	Director->SetEnemiesFrozen(true);
 	Director->CutTo(Soren, HoldSeconds);
 
-	GetWorldTimerManager().SetTimer(WalkTimer, this, &ADBDSorenWatchScene::BeginWalkAway, StandSeconds, false);
+	if (!LineId.IsNone())
+	{
+		GetWorldTimerManager().SetTimer(SpeakTimer, this, &ADBDSorenAppearScene::SpeakLine, 0.5f, false);
+	}
+	GetWorldTimerManager().SetTimer(WalkTimer, this, &ADBDSorenAppearScene::BeginWalkAway, StandSeconds, false);
 }
 
-void ADBDSorenWatchScene::BeginWalkAway()
+void ADBDSorenAppearScene::SpeakLine()
+{
+	if (LineId.IsNone()) return;
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UDBDDialogueSubsystem* Dialogue = GI->GetSubsystem<UDBDDialogueSubsystem>())
+		{
+			Dialogue->TriggerLine(LineId, -1.0f, Soren, /*bIgnoreCombatState=*/true);
+		}
+	}
+}
+
+void ADBDSorenAppearScene::BeginWalkAway()
 {
 	if (!Soren)
 	{
@@ -79,10 +96,10 @@ void ADBDSorenWatchScene::BeginWalkAway()
 
 	const float WalkSpeed = FMath::Max(Soren->GetCharacterMovement()->MaxWalkSpeed, 1.0f);
 	const float VanishDelay = FMath::Max(HoldSeconds - StandSeconds, WalkAwayDistance / WalkSpeed);
-	GetWorldTimerManager().SetTimer(VanishTimer, this, &ADBDSorenWatchScene::VanishSoren, VanishDelay, false);
+	GetWorldTimerManager().SetTimer(VanishTimer, this, &ADBDSorenAppearScene::VanishSoren, VanishDelay, false);
 }
 
-void ADBDSorenWatchScene::Tick(float DeltaTime)
+void ADBDSorenAppearScene::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
@@ -92,7 +109,7 @@ void ADBDSorenWatchScene::Tick(float DeltaTime)
 	Soren->AddMovementInput(Dir);
 }
 
-void ADBDSorenWatchScene::VanishSoren()
+void ADBDSorenAppearScene::VanishSoren()
 {
 	bWalking = false;
 

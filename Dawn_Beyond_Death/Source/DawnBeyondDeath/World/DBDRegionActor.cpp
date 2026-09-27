@@ -22,7 +22,7 @@
 #include "UObject/ConstructorHelpers.h"
 #include "World/DBDRegionGate.h"
 #include "World/DBDDialogueTrigger.h"
-#include "World/DBDSorenWatchScene.h"
+#include "World/DBDSorenAppearScene.h"
 #include "World/DBDLightGraceEvent.h"
 
 using namespace DBDWorld;
@@ -588,10 +588,11 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		const FVector TriggerP = Def->GroundAt(S.TriggerPos.X, S.TriggerPos.Y, 100.0f);
 		const FVector SorenP = Def->GroundAt(S.SorenPos.X, S.SorenPos.Y, 100.0f);
 		const FTransform Xf(FRotator::ZeroRotator, TriggerP);
-		ADBDSorenWatchScene* Scene = World->SpawnActorDeferred<ADBDSorenWatchScene>(
-			ADBDSorenWatchScene::StaticClass(), Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+		ADBDSorenAppearScene* Scene = World->SpawnActorDeferred<ADBDSorenAppearScene>(
+			ADBDSorenAppearScene::StaticClass(), Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
 		if (!Scene) continue;
 		Scene->BeatId = S.BeatId;
+		Scene->LineId = S.LineId;
 		Scene->TriggerRadius = S.TriggerRadius;
 		Scene->StandSeconds = S.StandSeconds;
 		Scene->HoldSeconds = S.HoldSeconds;

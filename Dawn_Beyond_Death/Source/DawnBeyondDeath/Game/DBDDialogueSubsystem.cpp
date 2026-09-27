@@ -57,7 +57,7 @@ float UDBDDialogueSubsystem::HoldSeconds(const FText& Text)
 	return FMath::Max(2.0f, 0.35f + 0.055f * static_cast<float>(Text.ToString().Len()));
 }
 
-bool UDBDDialogueSubsystem::TriggerLine(FName Id, float RepentanceNormalized, AActor* AtActor)
+bool UDBDDialogueSubsystem::TriggerLine(FName Id, float RepentanceNormalized, AActor* AtActor, bool bIgnoreCombatState)
 {
 	const FDBDDialogueLine* Line = Lines.Find(Id);
 	if (!Line || Line->Text.IsEmpty())
@@ -86,7 +86,7 @@ bool UDBDDialogueSubsystem::TriggerLine(FName Id, float RepentanceNormalized, AA
 	{
 		// Lines never appear while Auren is in combat, and a held line only yields to a
 		// strictly higher-priority one.
-		if (CombatTimeRemaining > 0.0f) return false;
+		if (!bIgnoreCombatState && CombatTimeRemaining > 0.0f) return false;
 		if (SubtitleTimeRemaining > 0.0f && Line->Priority < CurrentSubtitlePriority) return false;
 
 		SubtitleTimeRemaining = HoldSeconds(Line->Text);

@@ -60,6 +60,12 @@ namespace
 			DialogueTriggers.Add({TEXT("Veil.Soren.04"), M2(930, 960), M(12)});          // the Spore Marsh glade (Grace site)
 			DialogueTriggers.Add({TEXT("Veil.Soren.06"), M2(0, 1490), M(18)});           // approaching the gate, low Repentance
 			DialogueTriggers.Add({TEXT("Veil.Soren.07"), M2(0, 1490), M(18)});           // approaching the gate, high Repentance
+
+			// STORY.md Scene 9 - Soren steps between Auren and the Kneeling Grove Corrupt and speaks
+			// for the first time (DIALOGUE.md 2.1, canon), then steps aside. The Corrupt is untouched -
+			// the player still makes the purify/destroy choice.
+			SorenScenes.Add({TEXT("Veil.SorenIntervenes"), M2(150, 300), M(15), M2(90, 295), 180.0f,
+			                  4.5f, 7.0f, M(6), TEXT("Veil.Soren.01")});
 		}
 
 		static float RoadX(float Y) { return 55.0f * FMath::Sin(Y / 310.0f) + 22.0f * FMath::Sin(Y / 105.0f + 0.7f); }

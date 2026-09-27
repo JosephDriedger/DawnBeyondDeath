@@ -58,11 +58,13 @@ public:
 	/**
 	 * Try to fire a line by Id (e.g. "Veil.Soren.04"). RepentanceNormalized (0-1) checks the line's
 	 * gate; pass -1 if the caller doesn't have it to hand. AtActor is required for caption lines
-	 * (the caption anchors to that actor's world location) and ignored otherwise.
+	 * (the caption anchors to that actor's world location) and ignored otherwise. bIgnoreCombatState
+	 * skips the "never during combat" check (DIALOGUE.md 0.2) - only for scripted cutscene lines
+	 * (e.g. UDBDStoryDirector already has the camera and input locked), never ambient ones.
 	 * Returns true if the line played.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Dawn|Dialogue")
-	bool TriggerLine(FName Id, float RepentanceNormalized = -1.0f, AActor* AtActor = nullptr);
+	bool TriggerLine(FName Id, float RepentanceNormalized = -1.0f, AActor* AtActor = nullptr, bool bIgnoreCombatState = false);
 
 	/** The death-screen line for a death-cause string (DIALOGUE.md 5.1) - loose substring match, see .cpp. */
 	UFUNCTION(BlueprintPure, Category = "Dawn|Dialogue")

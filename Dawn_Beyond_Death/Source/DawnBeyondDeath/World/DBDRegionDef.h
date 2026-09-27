@@ -66,19 +66,21 @@ struct FDBDDialogueTriggerSpawn
 	bool bRearmOnExit = false;
 };
 
-/** A "Soren watches" cinematic (STORY.md Scene 3-style). See ADBDSorenWatchScene. */
+/** A "Soren appears" cinematic (STORY.md Scene 3/9-style). See ADBDSorenAppearScene. */
 struct FDBDSorenSceneSpawn
 {
 	FName BeatId;
 	/** Where the trigger volume sits - the point Auren crosses to sight him. */
 	FVector2D TriggerPos;
 	float TriggerRadius = 1500.0f;
-	/** Where Soren actually stands - the ridge, some distance from the trigger. */
+	/** Where Soren actually stands - not necessarily the trigger position. */
 	FVector2D SorenPos;
 	float SorenYaw = 0.0f;
 	float StandSeconds = 1.5f;
 	float HoldSeconds = 4.0f;
 	float WalkAwayDistance = 1200.0f;
+	/** If set, Soren speaks this UDBDDialogueSubsystem line partway through the hold. NAME_None = silent. */
+	FName LineId = NAME_None;
 };
 
 /** A quiet, unearned Light restore (STORY.md's Grace events). See ADBDLightGraceEvent. */

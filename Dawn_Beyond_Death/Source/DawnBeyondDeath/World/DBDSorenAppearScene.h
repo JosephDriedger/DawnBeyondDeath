@@ -2,30 +2,37 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "DBDSorenWatchScene.generated.h"
+#include "DBDSorenAppearScene.generated.h"
 
 class USphereComponent;
 class ASorenCharacter;
 
 /**
- * ADBDSorenWatchScene
- * STORY.md Scene 3 / DIALOGUE.md §1 - "Soren Watches". Spawns Soren standing still at a
- * ridge landmark (idling in his "Watch" pose by default - see ASorenCharacter::BeginPlay).
+ * ADBDSorenAppearScene
+ * STORY.md's "Soren appears once per region" pattern (WORLDS.md): spawns Soren standing
+ * still at a landmark (idling in his "Watch" pose by default - see ASorenCharacter::BeginPlay).
  * When Auren first crosses the trigger radius: freezes nearby enemies, cuts the camera to
- * Soren, holds, then has him turn and walk off into the dark before vanishing. He says
- * nothing here - the absence is the point (DIALOGUE.md §1).
+ * Soren, optionally speaks a line (LineId, e.g. Veil.Soren.01 - canon), holds, then has him
+ * turn and step/walk off before vanishing.
+ *
+ * Silent for Ashen Rise's Scene 3 (LineId = NAME_None - the absence is the point,
+ * DIALOGUE.md §1); speaks for Veilwood's Scene 9 and beyond.
  */
 UCLASS()
-class DAWNBEYONDDEATH_API ADBDSorenWatchScene : public AActor
+class DAWNBEYONDDEATH_API ADBDSorenAppearScene : public AActor
 {
 	GENERATED_BODY()
 
 public:
-	ADBDSorenWatchScene();
+	ADBDSorenAppearScene();
 
 	/** Passed to UDBDStoryDirector::TryFireBeat - fires once per playthrough. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Story")
 	FName BeatId = TEXT("Ash.SorenWatches");
+
+	/** If set, Soren speaks this UDBDDialogueSubsystem line partway through the hold. NAME_None = silent. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Story")
+	FName LineId = NAME_None;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Story")
 	float TriggerRadius = 1500.0f;
@@ -43,9 +50,9 @@ public:
 	float WalkAwayDistance = 1200.0f;
 
 	/**
-	 * Where Soren actually stands - the ridge, not the trigger volume (Auren sights him from
-	 * a distance, per STORY.md Scene 3 / WORLDS.md). Zero vector = spawn at this actor's own
-	 * location, for a hand-placed, co-located fallback.
+	 * Where Soren actually stands - not necessarily the trigger volume (Auren sights him from
+	 * a distance in Ashen Rise, per STORY.md Scene 3 / WORLDS.md). Zero vector = spawn at this
+	 * actor's own location, for a hand-placed, co-located fallback.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Story")
 	FVector SorenSpawnLocation = FVector::ZeroVector;
@@ -69,6 +76,7 @@ private:
 	FVector WalkTarget = FVector::ZeroVector;
 
 	FTimerHandle WalkTimer;
+	FTimerHandle SpeakTimer;
 	FTimerHandle VanishTimer;
 
 	void CheckInside();
@@ -77,6 +85,7 @@ private:
 	void OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Other, UPrimitiveComponent* OtherComp,
 	                     int32 OtherBodyIndex, bool bFromSweep, const FHitResult& Sweep);
 
+	void SpeakLine();
 	void BeginWalkAway();
 	void VanishSoren();
 };
