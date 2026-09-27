@@ -27,15 +27,16 @@ void UDBDStoryDirector::CutTo(AActor* Focus, float HoldSeconds, float BlendSecon
 	if (!PC) return;
 	APawn* Pawn = PC->GetPawn();
 
-	FVector CamLoc = Focus->GetActorLocation();
-	FRotator CamRot = FRotator::ZeroRotator;
-	if (Pawn)
-	{
-		const FVector ToFocus = Focus->GetActorLocation() - Pawn->GetActorLocation();
-		const FVector Side = FVector::CrossProduct(ToFocus.GetSafeNormal2D(), FVector::UpVector);
-		CamLoc = Pawn->GetActorLocation() + FVector(0.0f, 0.0f, 160.0f) + ToFocus.GetSafeNormal2D() * 250.0f + Side * 180.0f;
-		CamRot = (Focus->GetActorLocation() - CamLoc).Rotation();
-	}
+	// A close establishing shot of Focus - offset back and to the side along HIS OWN
+	// facing, not the player's, so this reads clearly regardless of how far away the
+	// player is standing (STORY.md Scene 3: "the camera catches a figure standing on a
+	// ridge" - Soren can be hundreds of metres from Auren when this fires).
+	const FVector FocusLoc = Focus->GetActorLocation();
+	const FVector FocusFwd = Focus->GetActorForwardVector();
+	const FVector Side = FVector::CrossProduct(FocusFwd, FVector::UpVector);
+	const FVector CamLoc = FocusLoc + FVector(0.0f, 0.0f, 170.0f) - FocusFwd * 380.0f + Side * 160.0f;
+	const FVector LookAt = FocusLoc + FVector(0.0f, 0.0f, 130.0f);
+	const FRotator CamRot = (LookAt - CamLoc).Rotation();
 
 	if (!CutsceneCam)
 	{
