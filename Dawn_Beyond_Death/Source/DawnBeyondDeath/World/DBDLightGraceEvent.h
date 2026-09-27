@@ -1,0 +1,30 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Actors/GraceEventActor.h"
+#include "DBDLightGraceEvent.generated.h"
+
+/**
+ * ADBDLightGraceEvent
+ * The simplest Grace event: restores Light to Auren when it fires, no VFX/UI of its own
+ * (STORY.md's Grace beats are quiet - "no fanfare"). One placed per region landmark via
+ * FDBDRegionDef::GraceEvents / ADBDRegionActor - see e.g. Ashen Rise's Debris Arch
+ * (STORY.md Scene 4/5: the path opens, unearned, after Auren's first death).
+ */
+UCLASS()
+class DAWNBEYONDDEATH_API ADBDLightGraceEvent : public AGraceEventActor
+{
+	GENERATED_BODY()
+
+public:
+	/** Light restored to Auren, normalised 0-1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Grace")
+	float LightRestoreNormalized = 0.25f;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	UFUNCTION()
+	void HandleFired();
+};

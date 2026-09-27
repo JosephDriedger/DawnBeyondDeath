@@ -22,6 +22,8 @@
 #include "UObject/ConstructorHelpers.h"
 #include "World/DBDRegionGate.h"
 #include "World/DBDDialogueTrigger.h"
+#include "World/DBDSorenWatchScene.h"
+#include "World/DBDLightGraceEvent.h"
 
 using namespace DBDWorld;
 
@@ -579,6 +581,39 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		Trigger->bRearmOnExit = T.bRearmOnExit;
 		Trigger->FinishSpawning(Xf);
 		Chunk.Spawned.Add(Trigger);
+	}
+	for (const FDBDSorenSceneSpawn& S : Def->SorenScenes)
+	{
+		if (!InChunk(B, S.TriggerPos)) continue;
+		const FVector TriggerP = Def->GroundAt(S.TriggerPos.X, S.TriggerPos.Y, 100.0f);
+		const FVector SorenP = Def->GroundAt(S.SorenPos.X, S.SorenPos.Y, 100.0f);
+		const FTransform Xf(FRotator::ZeroRotator, TriggerP);
+		ADBDSorenWatchScene* Scene = World->SpawnActorDeferred<ADBDSorenWatchScene>(
+			ADBDSorenWatchScene::StaticClass(), Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+		if (!Scene) continue;
+		Scene->BeatId = S.BeatId;
+		Scene->TriggerRadius = S.TriggerRadius;
+		Scene->StandSeconds = S.StandSeconds;
+		Scene->HoldSeconds = S.HoldSeconds;
+		Scene->WalkAwayDistance = S.WalkAwayDistance;
+		Scene->SorenSpawnLocation = SorenP;
+		Scene->SorenSpawnRotation = FRotator(0.0f, S.SorenYaw, 0.0f);
+		Scene->FinishSpawning(Xf);
+		Chunk.Spawned.Add(Scene);
+	}
+	for (const FDBDGraceSpawn& Gr : Def->GraceEvents)
+	{
+		if (!InChunk(B, Gr.Pos)) continue;
+		const FVector P = Def->GroundAt(Gr.Pos.X, Gr.Pos.Y, 100.0f);
+		const FTransform Xf(FRotator::ZeroRotator, P);
+		ADBDLightGraceEvent* GraceActor = World->SpawnActorDeferred<ADBDLightGraceEvent>(
+			ADBDLightGraceEvent::StaticClass(), Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+		if (!GraceActor) continue;
+		GraceActor->TriggerCondition = Gr.Condition;
+		GraceActor->TriggerThreshold = Gr.Threshold;
+		GraceActor->LightRestoreNormalized = Gr.LightRestore;
+		GraceActor->FinishSpawning(Xf);
+		Chunk.Spawned.Add(GraceActor);
 	}
 }
 

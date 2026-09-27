@@ -58,6 +58,12 @@ namespace
 			Nest(-300, 100, 3); Nest(400, -700, 3); Nest(-900, 700, 3);                          // roaming packs
 
 			Gates.Add({M2(0, 1560), 90.0f, TEXT("/Game/Maps/Regions/Lvl_Veilwood"), M(28)});
+
+			// STORY.md Scene 3 - Soren watches from the ridge as Auren crosses the Cinder Fields' western edge
+			SorenScenes.Add({TEXT("Ash.SorenWatches"), M2(450, 600), M(15), M2(1100, 800), 35.0f});
+
+			// STORY.md Scene 4/5 - the Debris Arch opens, unearned, after Auren's first death
+			GraceEvents.Add({TEXT("Ash.Grace1"), M2(0, 1250), EGraceTriggerCondition::DeathCountThreshold, 1.0f, 0.25f});
 		}
 
 		// ── the road ─────────────────────────────────────────────────────────

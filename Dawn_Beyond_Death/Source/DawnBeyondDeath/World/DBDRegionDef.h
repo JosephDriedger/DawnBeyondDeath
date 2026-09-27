@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Actors/GraceEventActor.h"
 #include "World/DBDMeshBuilder.h"
 #include "DBDRegionDef.generated.h"
 
@@ -63,6 +64,31 @@ struct FDBDDialogueTriggerSpawn
 	FVector2D Pos;
 	float Radius = 500.0f;
 	bool bRearmOnExit = false;
+};
+
+/** A "Soren watches" cinematic (STORY.md Scene 3-style). See ADBDSorenWatchScene. */
+struct FDBDSorenSceneSpawn
+{
+	FName BeatId;
+	/** Where the trigger volume sits - the point Auren crosses to sight him. */
+	FVector2D TriggerPos;
+	float TriggerRadius = 1500.0f;
+	/** Where Soren actually stands - the ridge, some distance from the trigger. */
+	FVector2D SorenPos;
+	float SorenYaw = 0.0f;
+	float StandSeconds = 1.5f;
+	float HoldSeconds = 4.0f;
+	float WalkAwayDistance = 1200.0f;
+};
+
+/** A quiet, unearned Light restore (STORY.md's Grace events). See ADBDLightGraceEvent. */
+struct FDBDGraceSpawn
+{
+	FName Id;
+	FVector2D Pos;
+	EGraceTriggerCondition Condition = EGraceTriggerCondition::DeathCountThreshold;
+	float Threshold = 1.0f;
+	float LightRestore = 0.25f;
 };
 
 /** Everything the region actor needs to dress the sky, fog and light of a region. */
@@ -128,6 +154,8 @@ public:
 	TArray<FDBDCorruptSpawn> Corrupts;
 	TArray<FDBDGateSpawn> Gates;
 	TArray<FDBDDialogueTriggerSpawn> DialogueTriggers;
+	TArray<FDBDSorenSceneSpawn> SorenScenes;
+	TArray<FDBDGraceSpawn> GraceEvents;
 
 	/** Light pacing (fraction of full Light per second): open ground and dark zones. WORLDS.md §0.6 */
 	float AmbientDrain = 0.0012f;
