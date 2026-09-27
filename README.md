@@ -13,7 +13,7 @@ A third-person narrative action game built in Unreal Engine 5.8. You play as Aur
 | **Engine** | Unreal Engine 5.8 |
 | **Platform** | Windows (primary) |
 | **Architecture** | C++ first (systems, characters, worlds, animation layer) · Blueprint only where it is the better tool |
-| **Status** | In development — core systems, native C++ animation layer, all four procedural regions and the dialogue/subtitle/HUD layer are in; story director (Soren appearances, Grace events) and encounter polish next |
+| **Status** | In development — core systems, native C++ animation layer, all four procedural regions, the dialogue/subtitle/HUD layer and the first story-director beats (Ashen Rise) are in; the rest of the story director and encounter polish next |
 
 ---
 

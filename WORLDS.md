@@ -421,5 +421,5 @@ A few remnant Lurkers in the first third, then none. After the Grace event, none
 - [~] Per-region atmosphere (sky dome, fog, sun + fill light, drifting motes). Repentance / Light response still to wire
 - [~] Landmark generators: Ashen Rise (crater, echo alcove, watchtower, colonnade, aqueduct, colossus, ember quarter, obelisks, hollow grove, debris arch, gate, Ember Spire), Veilwood (lantern clearings, chapel, Lantern Titan, standing stones, orchard, root cathedral, canopy walk, marsh), Cathedral (nave, plaza, gates, cloisters, halls, bell tower, library, crypts, choir), Breaking Dawn (terrace, thresholds, lake, stillness, last road, dawn terrace). Undercroft interiors, the Debris Arch rubble and other dynamic set-pieces are still static
 - [x] Encounter spawners: shrines, Lurker nests (never within 40 m of a shrine), Corrupt scenes, exit gates
-- [ ] Story director (Soren appearances, Echo memories, Grace events, region transitions, endings)
-- [ ] UI in C++ (HUD vignette, subtitles, death reflection, title, pause)
+- [~] Story director (`UDBDStoryDirector` + `FDBDRegionDef::SorenScenes`/`GraceEvents`) — Ashen Rise's Soren Watches (Scene 3) and Grace 1 (Scene 4/5) are wired and verified in-game; Veilwood/Cathedral/Breaking Dawn Soren scenes, Echo memory vignettes, region-transition beats, the boss fight and both endings are not
+- [~] UI in C++ (`ADBDHUD` + `UDBDDialogueSubsystem`) — subtitles, death screen, pause and interact prompts are in; HUD vignette and title screen are not
