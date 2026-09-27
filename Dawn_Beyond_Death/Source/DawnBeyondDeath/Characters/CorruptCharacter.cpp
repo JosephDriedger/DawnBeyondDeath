@@ -28,11 +28,75 @@ void ACorruptCharacter::BeginPlay()
 		GetCharacterMovement()->DisableMovement();
 		NativeAnim->PlayClip(TEXT("KneelLoop"));
 	}
+
+	if (NativeAnim)
+	{
+		NativeAnim->OnClipEvent.AddDynamic(this, &ACorruptCharacter::HandleClipEvent);
+	}
+}
+
+void ACorruptCharacter::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	// Kneeling Corrupts (Veilwood set-pieces) stay put until purified or destroyed - see bStartKneeling.
+	if (!IsAlive() || bStartKneeling) return;
+
+	AActor* Player = UpdatePlayerDetection();
+	if (!Player) return;
+
+	const FVector ToPlayer = (Player->GetActorLocation() - GetActorLocation()).GetSafeNormal();
+	const float Dist = FVector::Dist(GetActorLocation(), Player->GetActorLocation());
+
+	if (Dist <= MeleeRange)
+	{
+		SetActorRotation(ToPlayer.Rotation());
+		if (!bAttackOnCooldown && !(NativeAnim && NativeAnim->IsPlaying(TEXT("Attack"))))
+		{
+			StartAttack(Player);
+		}
+	}
+	else
+	{
+		AddMovementInput(ToPlayer);
+	}
 }
 
 float ACorruptCharacter::PlayAttackAnimation()
 {
 	return NativeAnim ? NativeAnim->PlayClip(TEXT("Attack")) : 0.0f;
+}
+
+void ACorruptCharacter::StartAttack(AActor* Player)
+{
+	AttackTarget = Player;
+	bAttackOnCooldown = true;
+
+	const float AnimDuration = PlayAttackAnimation();
+	GetWorld()->GetTimerManager().SetTimer(
+		AttackCooldownTimer, this, &ACorruptCharacter::ResetAttackCooldown,
+		FMath::Max(AttackCooldownSeconds, AnimDuration), false);
+}
+
+void ACorruptCharacter::ResetAttackCooldown()
+{
+	bAttackOnCooldown = false;
+}
+
+void ACorruptCharacter::HandleClipEvent(FName ClipName, FName EventName)
+{
+	if (ClipName != TEXT("Attack") || EventName != TEXT("Strike")) return;
+
+	AActor* Target = AttackTarget.Get();
+	AttackTarget.Reset();
+	if (!Target) return;
+
+	if (FVector::Dist(GetActorLocation(), Target->GetActorLocation()) > MeleeRange * 1.3f) return;
+
+	if (ADBDCharacterBase* PlayerChar = Cast<ADBDCharacterBase>(Target))
+	{
+		PlayerChar->ApplyDamage(AttackDamage, this, TEXT("CorruptClaw"));
+	}
 }
 
 void ACorruptCharacter::SetBeingBeamed(bool bActive)
@@ -90,12 +154,13 @@ void ACorruptCharacter::ExecutePurification(AActor* DamageCauser)
 		}
 	}
 
-	// DIALOGUE.md 2.3 - the wind-through-wings caption, first purification only
+	// DIALOGUE.md 2.2/2.3 - the wind-through-wings caption and Soren's line, first purification only
 	if (UGameInstance* GI = GetGameInstance())
 	{
 		if (UDBDDialogueSubsystem* Dialogue = GI->GetSubsystem<UDBDDialogueSubsystem>())
 		{
 			Dialogue->TriggerLine(TEXT("Veil.Restore.01"), -1.0f, this);
+			Dialogue->TriggerLine(TEXT("Veil.Soren.02"));
 		}
 	}
 

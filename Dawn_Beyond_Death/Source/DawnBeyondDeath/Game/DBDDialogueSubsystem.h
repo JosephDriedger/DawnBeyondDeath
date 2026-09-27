@@ -72,9 +72,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Dawn|Dialogue")
 	void PlayDeathScreen(const FString& Cause, int32 DeathCount);
 
-	/** Ambient Soren lines never interrupt combat (DIALOGUE.md 0.2). Death lines ignore this. */
+	/**
+	 * Call whenever Auren deals or takes a hit (Pulse/Beam fired, damage received ...).
+	 * Ambient Soren lines are suppressed for HoldSeconds after the most recent call
+	 * (DIALOGUE.md 0.2: "Lines never appear while Auren is in combat"). Death lines ignore this.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Dawn|Dialogue")
-	void SetPlayerInCombat(bool bInCombat) { bPlayerInCombat = bInCombat; }
+	void NotifyCombatEvent(float HoldSeconds = 4.0f) { CombatTimeRemaining = FMath::Max(CombatTimeRemaining, HoldSeconds); }
 
 	FDBDOnSubtitleChanged OnSubtitleChanged;
 	FDBDOnCaptionChanged OnCaptionChanged;
@@ -92,5 +96,5 @@ private:
 
 	float CaptionTimeRemaining = 0.0f;
 
-	bool bPlayerInCombat = false;
+	float CombatTimeRemaining = 0.0f;
 };

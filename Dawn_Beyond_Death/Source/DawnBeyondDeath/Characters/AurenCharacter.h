@@ -167,6 +167,8 @@ private:
 	UFUNCTION()
 	void OnHit(float Amount, AActor* DamageCauser);
 
+	void NotifyDialogueOfCombat();
+
 	UFUNCTION()
 	void HandleLightDepleted();
 

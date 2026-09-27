@@ -64,14 +64,32 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dawn|Corrupt")
 	float PlayAttackAnimation();
 
+	/** Distance at which the attack triggers */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Corrupt")
+	float MeleeRange = 220.0f;
+
+	/** How long before another attack can start */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Corrupt")
+	float AttackCooldownSeconds = 2.4f;
+
 protected:
 	virtual EDBDAnimCharacter GetAnimKind() const override { return EDBDAnimCharacter::Corrupt; }
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaTime) override;
 	virtual void OnDeath_Implementation(AActor* DamageCauser, const FString& Cause) override;
 
 private:
 	bool bBeingBeamed = false;
+	bool bAttackOnCooldown = false;
+	TWeakObjectPtr<AActor> AttackTarget;
+	FTimerHandle AttackCooldownTimer;
 
 	void ExecutePurification(AActor* DamageCauser);
 	void ExecuteDestruction(AActor* DamageCauser);
+
+	void StartAttack(AActor* Player);
+	void ResetAttackCooldown();
+
+	UFUNCTION()
+	void HandleClipEvent(FName ClipName, FName EventName);
 };

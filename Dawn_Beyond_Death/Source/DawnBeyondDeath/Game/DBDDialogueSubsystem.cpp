@@ -14,7 +14,7 @@ UWorld* UDBDDialogueSubsystem::GetTickableGameObjectWorld() const
 
 bool UDBDDialogueSubsystem::IsTickable() const
 {
-	return SubtitleTimeRemaining > 0.0f || CaptionTimeRemaining > 0.0f;
+	return SubtitleTimeRemaining > 0.0f || CaptionTimeRemaining > 0.0f || CombatTimeRemaining > 0.0f;
 }
 
 TStatId UDBDDialogueSubsystem::GetStatId() const
@@ -43,6 +43,11 @@ void UDBDDialogueSubsystem::Tick(float DeltaTime)
 			CaptionTimeRemaining = 0.0f;
 			OnCaptionChanged.Broadcast(FText::GetEmpty(), nullptr);
 		}
+	}
+
+	if (CombatTimeRemaining > 0.0f)
+	{
+		CombatTimeRemaining = FMath::Max(0.0f, CombatTimeRemaining - DeltaTime);
 	}
 }
 
@@ -81,7 +86,7 @@ bool UDBDDialogueSubsystem::TriggerLine(FName Id, float RepentanceNormalized, AA
 	{
 		// Lines never appear while Auren is in combat, and a held line only yields to a
 		// strictly higher-priority one.
-		if (bPlayerInCombat) return false;
+		if (CombatTimeRemaining > 0.0f) return false;
 		if (SubtitleTimeRemaining > 0.0f && Line->Priority < CurrentSubtitlePriority) return false;
 
 		SubtitleTimeRemaining = HoldSeconds(Line->Text);
@@ -140,7 +145,7 @@ void UDBDDialogueSubsystem::PopulateLines()
 
 	// ── 2. Veilwood ──────────────────────────────────────────────────────────
 	Add(TEXT("Veil.Soren.01"), TEXT("He can't be reached. Not anymore. Neither could you."), 10, true);
-	Add(TEXT("Veil.Soren.02"), TEXT("You spend your light on them. It doesn't come back."), 0, false);
+	Add(TEXT("Veil.Soren.02"), TEXT("You spend your light on them. It doesn't come back."), 0, true);
 	Add(TEXT("Veil.Soren.03"), TEXT("That one was quicker. Do you feel it?"), 0, false);
 	Add(TEXT("Veil.Soren.04"), TEXT("I used to stand where the light was. It never once asked what it cost."), 0, false);
 	Add(TEXT("Veil.Soren.05"), TEXT("You keep coming back to the same place. So did I."), 5, false);

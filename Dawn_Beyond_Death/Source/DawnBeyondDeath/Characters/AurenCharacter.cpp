@@ -84,8 +84,21 @@ void AAurenCharacter::HandleLightDepleted()
 	OnDeath(Causer, Cause);
 }
 
+void AAurenCharacter::NotifyDialogueOfCombat()
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UDBDDialogueSubsystem* Dialogue = GI->GetSubsystem<UDBDDialogueSubsystem>())
+		{
+			Dialogue->NotifyCombatEvent();
+		}
+	}
+}
+
 void AAurenCharacter::OnHit(float Amount, AActor* DamageCauser)
 {
+	NotifyDialogueOfCombat();
+
 	if (NativeAnim)
 	{
 		// Hit from in front plays the light flinch, from behind the heavier stumble
@@ -259,6 +272,7 @@ void AAurenCharacter::ActivatePulse()
 	if (Pulse && Pulse->ActivatePulse() && NativeAnim)
 	{
 		NativeAnim->PlayClip(TEXT("Pulse"));
+		NotifyDialogueOfCombat();
 	}
 }
 
@@ -271,6 +285,7 @@ void AAurenCharacter::BeamStart()
 		if (NativeAnim && Beam->bBeamActive)
 		{
 			NativeAnim->PlayClip(TEXT("Beam"));
+			NotifyDialogueOfCombat();
 		}
 	}
 }
