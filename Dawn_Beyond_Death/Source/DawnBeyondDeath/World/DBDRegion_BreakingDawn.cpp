@@ -159,7 +159,7 @@ namespace
 		}
 	};
 
-	bool Near(const FBox2D& Bounds, float Xm, float Ym, float Rm)
+	bool NearDawn(const FBox2D& Bounds, float Xm, float Ym, float Rm)
 	{
 		const float X = Xm * 100.0f, Y = Ym * 100.0f, R = Rm * 100.0f;
 		return X + R >= Bounds.Min.X && X - R <= Bounds.Max.X && Y + R >= Bounds.Min.Y && Y - R <= Bounds.Max.Y;
@@ -204,7 +204,7 @@ void FBreakingDawn::BuildChunk(const FIntPoint& Coord, const FBox2D& Bounds, FDB
 	}
 
 	// Watchers' Terrace: a balustraded platform looking back at the Cathedral
-	if (Near(Bounds, -1560, -640, 70))
+	if (NearDawn(Bounds, -1560, -640, 70))
 	{
 		const FVector G(M(-1560.0f), M(-640.0f), M(HeightBase(-1560.0f, -640.0f) + 4.0f));
 		B.Cylinder(DBDSection::Stone, G - FVector(0, 0, 60), M(46.0f), M(44.0f), 60, 28, DBDColor(200, 0, 0), true);
@@ -221,7 +221,7 @@ void FBreakingDawn::BuildChunk(const FIntPoint& Coord, const FBox2D& Bounds, FDB
 		const float Along = 1800.0f + i * 55.0f;
 		float X, Y, Dx, Dy;
 		RoadAt(Along, X, Y, Dx, Dy);
-		if (!Near(Bounds, X, Y, 40)) continue;
+		if (!NearDawn(Bounds, X, Y, 40)) continue;
 		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Dy, Dx)) - 90.0f;
 		const float Z = M(HeightBase(X, Y));
 		const float S = 1.0f + i * 0.04f;
@@ -232,7 +232,7 @@ void FBreakingDawn::BuildChunk(const FIntPoint& Coord, const FBox2D& Bounds, FDB
 		}
 	}
 	// the Stillness: one living tree
-	if (Near(Bounds, 300, -250, 40))
+	if (NearDawn(Bounds, 300, -250, 40))
 	{
 		const FVector G = GroundAt(M(300.0f), M(-250.0f), -30.0f);
 		B.DeadTree(G, 1500.0f, 46.0f, 77, DBDColor(150, 0, 0), 4);
@@ -244,7 +244,7 @@ void FBreakingDawn::BuildChunk(const FIntPoint& Coord, const FBox2D& Bounds, FDB
 		}
 	}
 	// Memory Lake: still ash-water; shore stones where the Echoes will walk
-	if (Near(Bounds, -100, 100, 320))
+	if (NearDawn(Bounds, -100, 100, 320))
 	{
 		const float Zw = HeightM(-100.0f, 100.0f) + 3.2f;
 		B.Cylinder(DBDSection::Water, FVector(M(-100.0f), M(100.0f), M(Zw)), M(175.0f), M(175.0f), 8, 40, DBDColor(255, 0, 0), true);
@@ -256,13 +256,13 @@ void FBreakingDawn::BuildChunk(const FIntPoint& Coord, const FBox2D& Bounds, FDB
 		const float Along = 2400.0f + k * 110.0f;
 		float X, Y, Dx, Dy;
 		RoadAt(Along, X, Y, Dx, Dy);
-		if (!Near(Bounds, X, Y, 20)) continue;
+		if (!NearDawn(Bounds, X, Y, 20)) continue;
 		const float Side = (k & 1) ? 1.0f : -1.0f;
 		const float Px = X - Dy * Side * 9.0f, Py = Y + Dx * Side * 9.0f;
 		B.Statue(FVector(M(Px), M(Py), M(HeightBase(Px, Py))), FMath::RadiansToDegrees(FMath::Atan2(-Dy * Side, Dx * Side)), 380.0f, DBDColor(255, 0, 0), k, false, k % 3, DBDSection::Beam);
 	}
 	// Dawn Terrace: a ring of broken pillars at the cliff edge
-	if (Near(Bounds, 1690, 545, 130))
+	if (NearDawn(Bounds, 1690, 545, 130))
 	{
 		FDBDRng Rt(1, 1, Seed);
 		const float Z = M(HeightBase(1690.0f, 545.0f) + 1.0f);

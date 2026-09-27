@@ -175,7 +175,7 @@ namespace
 		void Scatter(const FIntPoint& Coord, const FBox2D& Bounds, FDBDMeshBuilder& B) const;
 	};
 
-	bool Near(const FBox2D& Bounds, float Xm, float Ym, float Rm)
+	bool NearVeil(const FBox2D& Bounds, float Xm, float Ym, float Rm)
 	{
 		const float X = Xm * 100.0f, Y = Ym * 100.0f, R = Rm * 100.0f;
 		return X + R >= Bounds.Min.X && X - R <= Bounds.Max.X && Y + R >= Bounds.Min.Y && Y - R <= Bounds.Max.Y;
@@ -329,7 +329,7 @@ void FVeilwood::Scatter(const FIntPoint& Coord, const FBox2D& Bounds, FDBDMeshBu
 			const float Ym = k * 24.0f;
 			const float Side = (k & 1) ? 1.0f : -1.0f;
 			const float Xm = RoadX(Ym) + Side * 5.2f;
-			if (!Near(Bounds, Xm, Ym, 1.0f)) continue;
+			if (!NearVeil(Bounds, Xm, Ym, 1.0f)) continue;
 			Lantern(B, GroundAt(M(Xm), M(Ym)), k);
 		}
 	}
@@ -352,7 +352,7 @@ void FVeilwood::Landmarks(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 		}
 	}
 	// Drowned Chapel: half-sunk in the black pool
-	if (Near(Bounds, -900, -200, 100))
+	if (NearVeil(Bounds, -900, -200, 100))
 	{
 		const float PoolZ = HeightM(-900.0f, -200.0f) - 3.5f;
 		B.Cylinder(DBDSection::Water, FVector(M(-900), M(-200), M(PoolZ)), 9500, 9500, 10, 28, DBDColor(255, 0, 0), true);
@@ -366,7 +366,7 @@ void FVeilwood::Landmarks(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 		}
 	}
 	// Lantern Titan: a hollow tree 60 m across with a spiral ramp inside and a pale glowing crown
-	if (Near(Bounds, 300, 0, 100))
+	if (NearVeil(Bounds, 300, 0, 100))
 	{
 		const FVector G = GroundAt(M(300), 0, -100.0f);
 		FDBDRng R(300, 0, Seed);
@@ -404,7 +404,7 @@ void FVeilwood::Landmarks(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 		B.Ellipsoid(DBDSection::Glow, G + FVector(0, 0, 9600), FVector(3600, 3600, 900), FQuat::Identity, 12, 6, DBDColor(255, 255, 0), 0.12f, 7);
 	}
 	// Standing Stones: twelve monoliths carved with angels
-	if (Near(Bounds, -1000, 700, 60))
+	if (NearVeil(Bounds, -1000, 700, 60))
 	{
 		for (int32 i = 0; i < 12; ++i)
 		{
@@ -415,7 +415,7 @@ void FVeilwood::Landmarks(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 		}
 	}
 	// Withered Orchard: rows of dead fruit trees
-	if (Near(Bounds, 700, 1200, 150))
+	if (NearVeil(Bounds, 700, 1200, 150))
 	{
 		for (int32 row = -6; row <= 6; ++row)
 		{
@@ -429,7 +429,7 @@ void FVeilwood::Landmarks(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 		}
 	}
 	// Root Cathedral: a natural nave of trunk-pillars with an arched door of grown wood and stone
-	if (Near(Bounds, 0, 1420, 120))
+	if (NearVeil(Bounds, 0, 1420, 120))
 	{
 		const float Z0 = HeightM(0.0f, 1420.0f);
 		for (int32 row = 0; row < 9; ++row)
@@ -446,12 +446,12 @@ void FVeilwood::Landmarks(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 		B.Arch(FVector(0, M(1530), M(Z0)), 0.0f, 2600, 1600, 2600, 900, 900, 500, DBDColor(120, 0, 210), 3, 0.05f, 30.0f, true, 17, DBDSection::Wood);
 	}
 	// Kneeling Grove: one enormous tree, alone
-	if (Near(Bounds, 150, 300, 60))
+	if (NearVeil(Bounds, 150, 300, 60))
 	{
 		GreatTree(B, GroundAt(M(190), M(320)), 8800.0f, 640.0f, 42, true);
 	}
 	// Canopy Walk: root bridges at 30 m between the great trees
-	if (Near(Bounds, 0, 700, 400))
+	if (NearVeil(Bounds, 0, 700, 400))
 	{
 		for (int32 i = 0; i < 14; ++i)
 		{
@@ -466,7 +466,7 @@ void FVeilwood::Landmarks(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 		}
 	}
 	// Spore Marsh: glowing pools
-	if (Near(Bounds, 900, 900, 260))
+	if (NearVeil(Bounds, 900, 900, 260))
 	{
 		for (int32 i = 0; i < 20; ++i)
 		{

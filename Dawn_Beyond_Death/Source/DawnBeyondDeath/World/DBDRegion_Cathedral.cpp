@@ -144,7 +144,7 @@ namespace
 		void ShrineDressing(FDBDMeshBuilder& B) const;
 	};
 
-	bool Near(const FBox2D& Bounds, float Xm, float Ym, float Rm)
+	bool NearCath(const FBox2D& Bounds, float Xm, float Ym, float Rm)
 	{
 		const float X = Xm * 100.0f, Y = Ym * 100.0f, R = Rm * 100.0f;
 		return X + R >= Bounds.Min.X && X - R <= Bounds.Max.X && Y + R >= Bounds.Min.Y && Y - R <= Bounds.Max.Y;
@@ -154,15 +154,15 @@ namespace
 
 void FCathedral::BuildChunk(const FIntPoint& Coord, const FBox2D& Bounds, FDBDMeshBuilder& B) const
 {
-	if (Near(Bounds, 0, 0, 210)) Nave(B);
-	if (Near(Bounds, 950, 0, 230)) PlazaAndGates(B);
-	if (Near(Bounds, -1150, 0, 40)) PlazaAndGates(B);
+	if (NearCath(Bounds, 0, 0, 210)) Nave(B);
+	if (NearCath(Bounds, 950, 0, 230)) PlazaAndGates(B);
+	if (NearCath(Bounds, -1150, 0, 40)) PlazaAndGates(B);
 	Cloisters(B);
 	Halls(B);
-	if (Near(Bounds, 350, -550, 70)) BellTower(B);
-	if (Near(Bounds, -700, -550, 90)) Library(B);
-	if (Near(Bounds, -100, -250, 110)) Crypts(B);
-	if (Near(Bounds, -600, 0, 90)) ChoirLoft(B);
+	if (NearCath(Bounds, 350, -550, 70)) BellTower(B);
+	if (NearCath(Bounds, -700, -550, 90)) Library(B);
+	if (NearCath(Bounds, -100, -250, 110)) Crypts(B);
+	if (NearCath(Bounds, -600, 0, 90)) ChoirLoft(B);
 	Precinct(B, Bounds);
 	ShrineDressing(B);
 

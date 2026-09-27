@@ -247,7 +247,7 @@ namespace
 		void ShrineDressing(FDBDMeshBuilder& B) const;
 	};
 
-	bool Near(const FBox2D& Bounds, float Xm, float Ym, float Rm)
+	bool NearAsh(const FBox2D& Bounds, float Xm, float Ym, float Rm)
 	{
 		const float X = Xm * 100.0f, Y = Ym * 100.0f, R = Rm * 100.0f;
 		return X + R >= Bounds.Min.X && X - R <= Bounds.Max.X && Y + R >= Bounds.Min.Y && Y - R <= Bounds.Max.Y;
@@ -381,7 +381,7 @@ void FAshenRise::RoadStatues(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 			FDBDRng R(k, Side, Seed + 5);
 			const float Ym = k * 60.0f + R.Range(-4.0f, 4.0f);
 			const float Xm = RoadX(Ym) + Side * (7.0f + R.Range(-0.4f, 0.6f));
-			if (!Near(Bounds, Xm, Ym, 1.0f)) continue;
+			if (!NearAsh(Bounds, Xm, Ym, 1.0f)) continue;
 			if (Ym > 1140.0f && Ym < 1400.0f) continue;         // the pass is choked with rubble
 			const FVector G = GroundAt(Xm * 100, Ym * 100);
 			if (R.Chance(0.12f))
@@ -408,7 +408,7 @@ void FAshenRise::RoadStatues(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 			if (!R.Chance(0.55f)) continue;
 			const float Ym = k * 9.0f + R.Range(-3, 3);
 			const float Xm = RoadX(Ym) + Side * R.Range(4.5f, 5.6f);
-			if (!Near(Bounds, Xm, Ym, 1.0f)) continue;
+			if (!NearAsh(Bounds, Xm, Ym, 1.0f)) continue;
 			const FVector G = GroundAt(Xm * 100, Ym * 100);
 			B.BoxYaw(DBDSection::DarkStone, G + FVector(0, 0, 15), FVector(R.Range(50, 110), R.Range(40, 80), R.Range(15, 40)), R.Range(0, 360), Stone(R), 0.12f, k * 3 + Side);
 		}
@@ -417,17 +417,17 @@ void FAshenRise::RoadStatues(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 
 void FAshenRise::Landmarks(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 {
-	if (Near(Bounds, 0, -1400, 130)) Crater(B);
-	if (Near(Bounds, -700, -950, 45)) EchoAlcove(B);
-	if (Near(Bounds, 650, -900, 40)) Watchtower(B);
-	if (Near(Bounds, 0, -550, 150)) Colonnade(B);
-	if (Near(Bounds, -180, -300, 850)) Aqueduct(B);
-	if (Near(Bounds, 700, -100, 320)) Colossus(B);
-	if (Near(Bounds, -1100, 400, 260)) EmberQuarter(B);
-	if (Near(Bounds, 850, 600, 560)) CinderObelisks(B);
-	if (Near(Bounds, -400, 900, 150)) HollowGrove(B);
-	if (Near(Bounds, 0, 1250, 90)) DebrisArch(B);
-	if (Near(Bounds, 0, 1500, 90)) GateOfAsh(B);
+	if (NearAsh(Bounds, 0, -1400, 130)) Crater(B);
+	if (NearAsh(Bounds, -700, -950, 45)) EchoAlcove(B);
+	if (NearAsh(Bounds, 650, -900, 40)) Watchtower(B);
+	if (NearAsh(Bounds, 0, -550, 150)) Colonnade(B);
+	if (NearAsh(Bounds, -180, -300, 850)) Aqueduct(B);
+	if (NearAsh(Bounds, 700, -100, 320)) Colossus(B);
+	if (NearAsh(Bounds, -1100, 400, 260)) EmberQuarter(B);
+	if (NearAsh(Bounds, 850, 600, 560)) CinderObelisks(B);
+	if (NearAsh(Bounds, -400, 900, 150)) HollowGrove(B);
+	if (NearAsh(Bounds, 0, 1250, 90)) DebrisArch(B);
+	if (NearAsh(Bounds, 0, 1500, 90)) GateOfAsh(B);
 	ShrineDressing(B);
 }
 
