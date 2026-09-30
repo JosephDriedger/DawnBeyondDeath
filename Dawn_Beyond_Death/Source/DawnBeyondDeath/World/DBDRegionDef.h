@@ -81,6 +81,10 @@ struct FDBDSorenSceneSpawn
 	float WalkAwayDistance = 1200.0f;
 	/** If set, Soren speaks this UDBDDialogueSubsystem line partway through the hold. NAME_None = silent. */
 	FName LineId = NAME_None;
+	/** Further lines spoken one after another (LineId, then each of these) - STORY.md Scene 14's four-line revelation. */
+	TArray<FName> ExtraLineIds;
+	/** Seconds between each line in LineId + ExtraLineIds. HoldSeconds must cover the full sequence. */
+	float LineIntervalSeconds = 4.5f;
 };
 
 /** A quiet, unearned Light restore (STORY.md's Grace events). See ADBDLightGraceEvent. */
@@ -91,6 +95,8 @@ struct FDBDGraceSpawn
 	EGraceTriggerCondition Condition = EGraceTriggerCondition::DeathCountThreshold;
 	float Threshold = 1.0f;
 	float LightRestore = 0.25f;
+	/** If set, fires this UDBDDialogueSubsystem line alongside the restore. NAME_None = silent. */
+	FName LineId = NAME_None;
 };
 
 /** A placed Corrupt rises and steps into a Lurker pack blocking the path (STORY.md Scene 10 / WORLDS.md "Grace 3"). See ADBDCorruptGraceScene. */

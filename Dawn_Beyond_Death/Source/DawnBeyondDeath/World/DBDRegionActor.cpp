@@ -594,6 +594,8 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		if (!Scene) continue;
 		Scene->BeatId = S.BeatId;
 		Scene->LineId = S.LineId;
+		Scene->ExtraLineIds = S.ExtraLineIds;
+		Scene->LineIntervalSeconds = S.LineIntervalSeconds;
 		Scene->TriggerRadius = S.TriggerRadius;
 		Scene->StandSeconds = S.StandSeconds;
 		Scene->HoldSeconds = S.HoldSeconds;
@@ -614,6 +616,7 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		GraceActor->TriggerCondition = Gr.Condition;
 		GraceActor->TriggerThreshold = Gr.Threshold;
 		GraceActor->LightRestoreNormalized = Gr.LightRestore;
+		GraceActor->LineId = Gr.LineId;
 		GraceActor->FinishSpawning(Xf);
 		Chunk.Spawned.Add(GraceActor);
 	}

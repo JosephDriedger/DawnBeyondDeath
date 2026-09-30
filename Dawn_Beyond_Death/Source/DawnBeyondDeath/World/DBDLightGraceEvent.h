@@ -21,6 +21,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Grace")
 	float LightRestoreNormalized = 0.25f;
 
+	/** If set, fires this UDBDDialogueSubsystem line alongside the restore (e.g. Cath.Soren.05, DIALOGUE.md 3.4). NAME_None = silent. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Grace")
+	FName LineId = NAME_None;
+
 protected:
 	virtual void BeginPlay() override;
 

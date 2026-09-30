@@ -2,6 +2,7 @@
 
 #include "Characters/AurenCharacter.h"
 #include "Components/DawnLightComponent.h"
+#include "Game/DBDDialogueSubsystem.h"
 #include "GameFramework/PlayerController.h"
 
 void ADBDLightGraceEvent::BeginPlay()
@@ -20,6 +21,17 @@ void ADBDLightGraceEvent::HandleFired()
 		{
 			Auren->DawnLight->RestoreLight(LightRestoreNormalized);
 			UE_LOG(LogTemp, Display, TEXT("DBDGrace: %s fired, restored %.2f light"), *GetName(), LightRestoreNormalized);
+		}
+	}
+
+	if (!LineId.IsNone())
+	{
+		if (UGameInstance* GI = GetGameInstance())
+		{
+			if (UDBDDialogueSubsystem* Dialogue = GI->GetSubsystem<UDBDDialogueSubsystem>())
+			{
+				Dialogue->TriggerLine(LineId, -1.0f, this, /*bIgnoreCombatState=*/true);
+			}
 		}
 	}
 }

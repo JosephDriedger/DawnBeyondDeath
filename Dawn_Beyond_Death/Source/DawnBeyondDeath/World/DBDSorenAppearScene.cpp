@@ -63,22 +63,33 @@ void ADBDSorenAppearScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Oth
 	Director->SetEnemiesFrozen(true);
 	Director->CutTo(Soren, HoldSeconds);
 
-	if (!LineId.IsNone())
+	LineSequence.Reset();
+	if (!LineId.IsNone()) LineSequence.Add(LineId);
+	LineSequence.Append(ExtraLineIds);
+	LineSeqIndex = 0;
+	if (LineSequence.Num() > 0)
 	{
-		GetWorldTimerManager().SetTimer(SpeakTimer, this, &ADBDSorenAppearScene::SpeakLine, 0.5f, false);
+		GetWorldTimerManager().SetTimer(SpeakTimer, this, &ADBDSorenAppearScene::SpeakNextLine, 0.5f, false);
 	}
 	GetWorldTimerManager().SetTimer(WalkTimer, this, &ADBDSorenAppearScene::BeginWalkAway, StandSeconds, false);
 }
 
-void ADBDSorenAppearScene::SpeakLine()
+void ADBDSorenAppearScene::SpeakNextLine()
 {
-	if (LineId.IsNone()) return;
+	if (!LineSequence.IsValidIndex(LineSeqIndex)) return;
+
 	if (UGameInstance* GI = GetGameInstance())
 	{
 		if (UDBDDialogueSubsystem* Dialogue = GI->GetSubsystem<UDBDDialogueSubsystem>())
 		{
-			Dialogue->TriggerLine(LineId, -1.0f, Soren, /*bIgnoreCombatState=*/true);
+			Dialogue->TriggerLine(LineSequence[LineSeqIndex], -1.0f, Soren, /*bIgnoreCombatState=*/true);
 		}
+	}
+
+	++LineSeqIndex;
+	if (LineSequence.IsValidIndex(LineSeqIndex))
+	{
+		GetWorldTimerManager().SetTimer(SpeakTimer, this, &ADBDSorenAppearScene::SpeakNextLine, LineIntervalSeconds, false);
 	}
 }
 

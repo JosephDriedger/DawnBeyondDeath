@@ -34,6 +34,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Story")
 	FName LineId = NAME_None;
 
+	/** Further lines spoken one after another (LineId, then each of these) - STORY.md Scene 14's four-line revelation. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Story")
+	TArray<FName> ExtraLineIds;
+
+	/** Seconds between each line in LineId + ExtraLineIds. HoldSeconds must cover the full sequence. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Story")
+	float LineIntervalSeconds = 4.5f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Story")
 	float TriggerRadius = 1500.0f;
 
@@ -79,13 +87,16 @@ private:
 	FTimerHandle SpeakTimer;
 	FTimerHandle VanishTimer;
 
+	TArray<FName> LineSequence;
+	int32 LineSeqIndex = 0;
+
 	void CheckInside();
 
 	UFUNCTION()
 	void OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Other, UPrimitiveComponent* OtherComp,
 	                     int32 OtherBodyIndex, bool bFromSweep, const FHitResult& Sweep);
 
-	void SpeakLine();
+	void SpeakNextLine();
 	void BeginWalkAway();
 	void VanishSoren();
 };

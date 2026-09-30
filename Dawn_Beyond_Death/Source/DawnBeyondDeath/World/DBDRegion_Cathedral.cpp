@@ -48,6 +48,20 @@ namespace
 
 			// DIALOGUE.md 3.4 - fires as Auren reaches the West Gate, well short of the gate's own trigger
 			DialogueTriggers.Add({TEXT("Cath.Soren.06"), M2(-1090, 50), M(15)});
+
+			// STORY.md Scene 14 - Soren's Revelation, all four lines canon (DIALOGUE.md 3.3). Soren is
+			// already standing at the Altar (the AltarSteps Corrupt's landmark) when Auren arrives.
+			// DIALOGUE.md notes this should fire "after Echo 3" - it currently fires on reaching the
+			// Altar directly; the Echo-3 gate will apply once Echo memory vignettes are wired (see
+			// WORLDS.md's implementation checklist).
+			SorenScenes.Add({TEXT("Cath.SorenRevelation"), M2(140, 8), M(20), M2(185, 0), 90.0f,
+			                  17.0f, 23.0f, M(10), TEXT("Cath.Soren.01"),
+			                  {TEXT("Cath.Soren.02"), TEXT("Cath.Soren.03"), TEXT("Cath.Soren.04")}, 4.5f});
+
+			// STORY.md Scene 15 - Grace 4: the frozen forms illuminate and the Lurkers scatter, restoring
+			// Light, when Auren is deep in the Library of Names (heaviest Lurker density in the region).
+			// Cath.Soren.05 (DIALOGUE.md 3.4) fires alongside it.
+			GraceEvents.Add({TEXT("Cath.Grace4"), M2(-700, -550), EGraceTriggerCondition::PlayerProximity, M(10), 0.3f, TEXT("Cath.Soren.05")});
 		}
 
 		float HeightM(float X, float Y) const
