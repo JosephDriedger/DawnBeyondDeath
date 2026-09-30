@@ -68,6 +68,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Story")
 	FRotator SorenSpawnRotation = FRotator::ZeroRotator;
 
+	/**
+	 * STORY.md Scene 18: instead of turning and walking off after the line sequence, Soren stays
+	 * and ASorenCharacter::BeginBossFight() is called - the camera and input return to the player
+	 * with Soren standing there, Engaged. Soren is never destroyed in this mode.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Story")
+	bool bBeginBossFightAfterLines = false;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
@@ -99,4 +107,5 @@ private:
 	void SpeakNextLine();
 	void BeginWalkAway();
 	void VanishSoren();
+	void BeginCombat();
 };

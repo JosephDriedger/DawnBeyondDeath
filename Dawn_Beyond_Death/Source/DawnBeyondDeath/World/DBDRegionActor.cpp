@@ -596,6 +596,7 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		Scene->LineId = S.LineId;
 		Scene->ExtraLineIds = S.ExtraLineIds;
 		Scene->LineIntervalSeconds = S.LineIntervalSeconds;
+		Scene->bBeginBossFightAfterLines = S.bBeginBossFightAfterLines;
 		Scene->TriggerRadius = S.TriggerRadius;
 		Scene->StandSeconds = S.StandSeconds;
 		Scene->HoldSeconds = S.HoldSeconds;

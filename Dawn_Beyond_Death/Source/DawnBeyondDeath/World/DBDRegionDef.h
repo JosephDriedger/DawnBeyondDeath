@@ -85,6 +85,8 @@ struct FDBDSorenSceneSpawn
 	TArray<FName> ExtraLineIds;
 	/** Seconds between each line in LineId + ExtraLineIds. HoldSeconds must cover the full sequence. */
 	float LineIntervalSeconds = 4.5f;
+	/** STORY.md Scene 18: Soren stays and ASorenCharacter::BeginBossFight() fires instead of him walking off. */
+	bool bBeginBossFightAfterLines = false;
 };
 
 /** A quiet, unearned Light restore (STORY.md's Grace events). See ADBDLightGraceEvent. */

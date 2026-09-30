@@ -32,6 +32,15 @@ namespace
 			auto Nest = [this](float X, float Y, int32 N) { Nests.Add({M2(X, Y), N}); };
 			Nest(-1200, -420, 3); Nest(-1000, -600, 3); Nest(-1350, -150, 2); Nest(-900, -100, 2);     // remnants in the first third
 			Corrupts.Reset();
+
+			// STORY.md Scene 18 - Soren is already waiting at the Dawn Terrace (the pillar ring at
+			// the cliff edge) when Auren arrives on the road. He speaks the canon opening line
+			// (DIALOGUE.md 4.1) and ASorenCharacter::BeginBossFight() fires instead of him walking
+			// off - the fight itself (Blueprint attack AI, the scripted-loss reaction, the
+			// finishing move's Auren-side hookup), Grace 5/the dawn (Scene 19) and both endings
+			// (Scene 20a/20b) are not wired yet - see WORLDS.md's implementation checklist.
+			SorenScenes.Add({TEXT("Dawn.Confrontation"), M2(1600, 500), M(15), M2(1690, 545), 210.0f,
+			                  5.0f, 5.0f, M(12), TEXT("Dawn.Soren.01"), {}, 4.5f, true});
 		}
 
 		// ── the road: a polyline that straightens into the Last Road ─────────

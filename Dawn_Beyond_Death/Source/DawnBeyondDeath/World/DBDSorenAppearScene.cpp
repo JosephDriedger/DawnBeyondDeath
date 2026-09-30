@@ -71,7 +71,14 @@ void ADBDSorenAppearScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Oth
 	{
 		GetWorldTimerManager().SetTimer(SpeakTimer, this, &ADBDSorenAppearScene::SpeakNextLine, 0.5f, false);
 	}
-	GetWorldTimerManager().SetTimer(WalkTimer, this, &ADBDSorenAppearScene::BeginWalkAway, StandSeconds, false);
+	if (bBeginBossFightAfterLines)
+	{
+		GetWorldTimerManager().SetTimer(WalkTimer, this, &ADBDSorenAppearScene::BeginCombat, StandSeconds, false);
+	}
+	else
+	{
+		GetWorldTimerManager().SetTimer(WalkTimer, this, &ADBDSorenAppearScene::BeginWalkAway, StandSeconds, false);
+	}
 }
 
 void ADBDSorenAppearScene::SpeakNextLine()
@@ -118,6 +125,23 @@ void ADBDSorenAppearScene::Tick(float DeltaTime)
 
 	const FVector Dir = (WalkTarget - Soren->GetActorLocation()).GetSafeNormal();
 	Soren->AddMovementInput(Dir);
+}
+
+void ADBDSorenAppearScene::BeginCombat()
+{
+	if (Soren)
+	{
+		Soren->BeginBossFight();
+	}
+
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UDBDStoryDirector* Director = GI->GetSubsystem<UDBDStoryDirector>())
+		{
+			Director->SetEnemiesFrozen(false);
+			Director->ReturnToPlayer();
+		}
+	}
 }
 
 void ADBDSorenAppearScene::VanishSoren()
