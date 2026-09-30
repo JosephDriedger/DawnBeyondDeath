@@ -93,6 +93,22 @@ struct FDBDGraceSpawn
 	float LightRestore = 0.25f;
 };
 
+/** A placed Corrupt rises and steps into a Lurker pack blocking the path (STORY.md Scene 10 / WORLDS.md "Grace 3"). See ADBDCorruptGraceScene. */
+struct FDBDCorruptGraceSceneSpawn
+{
+	FName BeatId;
+	/** Where Auren crosses to trigger the scene. */
+	FVector2D TriggerPos;
+	float TriggerRadius = 700.0f;
+	/** Search radius (from TriggerPos) for the region's already-placed Corrupt this scene moves. */
+	float CorruptSearchRadius = 800.0f;
+	/** Where the Corrupt steps to, blocking the Lurkers' path to Auren. */
+	FVector2D StepToPos;
+	/** Lurkers within this radius of StepToPos are frozen when the scene fires - the path clears. */
+	float FreezeLurkerRadius = 900.0f;
+	float HoldSeconds = 4.0f;
+};
+
 /** Everything the region actor needs to dress the sky, fog and light of a region. */
 struct FDBDAtmosphere
 {
@@ -158,6 +174,7 @@ public:
 	TArray<FDBDDialogueTriggerSpawn> DialogueTriggers;
 	TArray<FDBDSorenSceneSpawn> SorenScenes;
 	TArray<FDBDGraceSpawn> GraceEvents;
+	TArray<FDBDCorruptGraceSceneSpawn> CorruptGraceScenes;
 
 	/** Light pacing (fraction of full Light per second): open ground and dark zones. WORLDS.md §0.6 */
 	float AmbientDrain = 0.0012f;

@@ -66,6 +66,12 @@ namespace
 			// the player still makes the purify/destroy choice.
 			SorenScenes.Add({TEXT("Veil.SorenIntervenes"), M2(150, 300), M(15), M2(90, 295), 180.0f,
 			                  4.5f, 7.0f, M(6), TEXT("Veil.Soren.01")});
+
+			// STORY.md Scene 10 / WORLDS.md "Grace 3: The Fork" - the ForkCorrupt rises and steps
+			// into the Lurkers blocking the false-road fork, clearing the path. Unearned - the
+			// player did nothing to cause it, and what happens to the Corrupt afterwards is left
+			// to the player's imagination (no destroy/purify sequence fires here).
+			CorruptGraceScenes.Add({TEXT("Veil.Grace3"), M2(-95, 1000), M(15), M(8), M2(-70, 1040), M(10), 4.0f});
 		}
 
 		static float RoadX(float Y) { return 55.0f * FMath::Sin(Y / 310.0f) + 22.0f * FMath::Sin(Y / 105.0f + 0.7f); }

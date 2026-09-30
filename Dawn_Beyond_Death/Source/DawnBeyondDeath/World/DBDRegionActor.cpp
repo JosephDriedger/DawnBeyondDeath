@@ -24,6 +24,7 @@
 #include "World/DBDDialogueTrigger.h"
 #include "World/DBDSorenAppearScene.h"
 #include "World/DBDLightGraceEvent.h"
+#include "World/DBDCorruptGraceScene.h"
 
 using namespace DBDWorld;
 
@@ -615,6 +616,24 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		GraceActor->LightRestoreNormalized = Gr.LightRestore;
 		GraceActor->FinishSpawning(Xf);
 		Chunk.Spawned.Add(GraceActor);
+	}
+	for (const FDBDCorruptGraceSceneSpawn& C : Def->CorruptGraceScenes)
+	{
+		if (!InChunk(B, C.TriggerPos)) continue;
+		const FVector TriggerP = Def->GroundAt(C.TriggerPos.X, C.TriggerPos.Y, 100.0f);
+		const FVector StepP = Def->GroundAt(C.StepToPos.X, C.StepToPos.Y, 100.0f);
+		const FTransform Xf(FRotator::ZeroRotator, TriggerP);
+		ADBDCorruptGraceScene* Scene = World->SpawnActorDeferred<ADBDCorruptGraceScene>(
+			ADBDCorruptGraceScene::StaticClass(), Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+		if (!Scene) continue;
+		Scene->BeatId = C.BeatId;
+		Scene->TriggerRadius = C.TriggerRadius;
+		Scene->CorruptSearchRadius = C.CorruptSearchRadius;
+		Scene->StepToLocation = StepP;
+		Scene->FreezeLurkerRadius = C.FreezeLurkerRadius;
+		Scene->HoldSeconds = C.HoldSeconds;
+		Scene->FinishSpawning(Xf);
+		Chunk.Spawned.Add(Scene);
 	}
 }
 
