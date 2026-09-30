@@ -67,6 +67,11 @@ namespace
 			SorenScenes.Add({TEXT("Veil.SorenIntervenes"), M2(150, 300), M(15), M2(90, 295), 180.0f,
 			                  4.5f, 7.0f, M(6), TEXT("Veil.Soren.01")});
 
+			// STORY.md Scene 8 - Echo Memory: Before the Fall, at the Drowned Chapel (WORLDS.md 2.3:
+			// "Echo memory of Auren & Soren as companions, lighting a lantern together"). Silent - no
+			// subtitles (DIALOGUE.md 3.2's rule for memory Echoes applies here too).
+			MemoryEchoScenes.Add({TEXT("Veil.EchoBeforeTheFall"), M2(-900, -200), M(15), M2(-910, -210), M2(-890, -190), 90.0f, 6.0f, 2.0f});
+
 			// STORY.md Scene 10 / WORLDS.md "Grace 3: The Fork" - the ForkCorrupt rises and steps
 			// into the Lurkers blocking the false-road fork, clearing the path. Unearned - the
 			// player did nothing to cause it, and what happens to the Corrupt afterwards is left

@@ -25,6 +25,7 @@
 #include "World/DBDSorenAppearScene.h"
 #include "World/DBDLightGraceEvent.h"
 #include "World/DBDCorruptGraceScene.h"
+#include "World/DBDMemoryEchoScene.h"
 
 using namespace DBDWorld;
 
@@ -636,6 +637,26 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		Scene->StepToLocation = StepP;
 		Scene->FreezeLurkerRadius = C.FreezeLurkerRadius;
 		Scene->HoldSeconds = C.HoldSeconds;
+		Scene->FinishSpawning(Xf);
+		Chunk.Spawned.Add(Scene);
+	}
+	for (const FDBDMemoryEchoSceneSpawn& Mem : Def->MemoryEchoScenes)
+	{
+		if (!InChunk(B, Mem.TriggerPos)) continue;
+		const FVector TriggerP = Def->GroundAt(Mem.TriggerPos.X, Mem.TriggerPos.Y, 100.0f);
+		const FVector StartP = Def->GroundAt(Mem.StartPos.X, Mem.StartPos.Y, 100.0f);
+		const FVector EndP = Def->GroundAt(Mem.EndPos.X, Mem.EndPos.Y, 100.0f);
+		const FTransform Xf(FRotator::ZeroRotator, TriggerP);
+		ADBDMemoryEchoScene* Scene = World->SpawnActorDeferred<ADBDMemoryEchoScene>(
+			ADBDMemoryEchoScene::StaticClass(), Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+		if (!Scene) continue;
+		Scene->BeatId = Mem.BeatId;
+		Scene->TriggerRadius = Mem.TriggerRadius;
+		Scene->StartLocation = StartP;
+		Scene->EndLocation = EndP;
+		Scene->SorenSideOffset = Mem.SorenSideOffset;
+		Scene->WalkSeconds = Mem.WalkSeconds;
+		Scene->LingerSeconds = Mem.LingerSeconds;
 		Scene->FinishSpawning(Xf);
 		Chunk.Spawned.Add(Scene);
 	}

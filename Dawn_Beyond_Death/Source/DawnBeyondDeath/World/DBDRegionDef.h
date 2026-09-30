@@ -57,6 +57,19 @@ struct FDBDGateSpawn
 	float Radius = 900.0f;
 };
 
+/** A silent two-figure memory vignette (STORY.md Scene 8 / Scene 13). See ADBDMemoryEchoScene. */
+struct FDBDMemoryEchoSceneSpawn
+{
+	FName BeatId;
+	FVector2D TriggerPos;
+	float TriggerRadius = 800.0f;
+	FVector2D StartPos;
+	FVector2D EndPos;
+	float SorenSideOffset = 120.0f;
+	float WalkSeconds = 6.0f;
+	float LingerSeconds = 1.5f;
+};
+
 /** Where an ambient Soren line (DIALOGUE.md) fires as Auren walks through. See ADBDDialogueTrigger. */
 struct FDBDDialogueTriggerSpawn
 {
@@ -183,6 +196,7 @@ public:
 	TArray<FDBDSorenSceneSpawn> SorenScenes;
 	TArray<FDBDGraceSpawn> GraceEvents;
 	TArray<FDBDCorruptGraceSceneSpawn> CorruptGraceScenes;
+	TArray<FDBDMemoryEchoSceneSpawn> MemoryEchoScenes;
 
 	/** Light pacing (fraction of full Light per second): open ground and dark zones. WORLDS.md §0.6 */
 	float AmbientDrain = 0.0012f;

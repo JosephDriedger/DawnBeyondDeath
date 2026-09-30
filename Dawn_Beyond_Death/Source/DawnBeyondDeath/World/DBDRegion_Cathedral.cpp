@@ -49,11 +49,20 @@ namespace
 			// DIALOGUE.md 3.4 - fires as Auren reaches the West Gate, well short of the gate's own trigger
 			DialogueTriggers.Add({TEXT("Cath.Soren.06"), M2(-1090, 50), M(15)});
 
+			// STORY.md Scene 13 - the Cathedral's three Echoes, silent (DIALOGUE.md 3.2: "no subtitles").
+			// Approximate readings of each beat, not full choreography - these are ambient ghost-walk
+			// vignettes, not authored animation. Positioned so a player entering from the east Plaza
+			// (the PlayerStart) meets them roughly in story order (Vigil, Refusal, Fall) before reaching
+			// the Altar; a player approaching from elsewhere may see them in a different order - true
+			// sequencing (e.g. gating the Fall on the first two having fired) isn't wired yet.
+			MemoryEchoScenes.Add({TEXT("Cath.EchoVigil"), M2(400, 550), M(15), M2(400, 550), M2(400, 550), 100.0f, 0.1f, 4.0f});      // Echo 1: The Vigil, Chapter House
+			MemoryEchoScenes.Add({TEXT("Cath.EchoRefusal"), M2(0, -250), M(12), M2(10, -250), M2(-10, -250), 90.0f, 3.0f, 2.0f});      // Echo 2: The Refusal, the Passing Door
+			MemoryEchoScenes.Add({TEXT("Cath.EchoFall"), M2(200, 8), M(12), M2(210, 20), M2(195, 8), 60.0f, 3.0f, 2.5f});              // Echo 3: The Fall, approaching the Altar
+
 			// STORY.md Scene 14 - Soren's Revelation, all four lines canon (DIALOGUE.md 3.3). Soren is
 			// already standing at the Altar (the AltarSteps Corrupt's landmark) when Auren arrives.
-			// DIALOGUE.md notes this should fire "after Echo 3" - it currently fires on reaching the
-			// Altar directly; the Echo-3 gate will apply once Echo memory vignettes are wired (see
-			// WORLDS.md's implementation checklist).
+			// DIALOGUE.md notes this should fire "after Echo 3" - not strictly enforced (see the Echoes'
+			// own comment above); it currently fires whenever Auren reaches the Altar.
 			SorenScenes.Add({TEXT("Cath.SorenRevelation"), M2(140, 8), M(20), M2(185, 0), 90.0f,
 			                  17.0f, 23.0f, M(10), TEXT("Cath.Soren.01"),
 			                  {TEXT("Cath.Soren.02"), TEXT("Cath.Soren.03"), TEXT("Cath.Soren.04")}, 4.5f});
