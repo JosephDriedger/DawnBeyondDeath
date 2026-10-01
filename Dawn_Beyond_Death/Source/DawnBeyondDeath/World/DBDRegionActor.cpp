@@ -198,14 +198,19 @@ void ADBDRegionActor::BuildAtmosphere()
 	Sun->SetIntensity(A.SunIntensity);
 	Sun->SetWorldRotation(A.SunRotation);
 	Sun->SetCastShadows(true);
+	// Two directional lights: the sun is the one forward shading (translucency, fog, water) uses.
+	Sun->SetForwardShadingPriority(1);
 
 	Fill->SetLightColor(A.FillColor);
 	Fill->SetIntensity(A.FillIntensity);
 	Fill->SetWorldRotation(A.FillRotation);
 	Fill->SetCastShadows(false);
+	Fill->SetForwardShadingPriority(0);
 	SkyLight->SetLightColor(A.SkyLightColor);
 	SkyLight->SetIntensity(A.SkyLightIntensity);
-	SkyLight->SetRealTimeCaptureEnabled(true);
+	// Real-time capture only works with a SkyAtmosphere or an IsSky material, and the sky dome has
+	// neither - so it captured black. Capture the scene instead; the dome is past the capture distance.
+	SkyLight->SetRealTimeCaptureEnabled(false);
 	SkyLight->RecaptureSky();
 
 	// exposure pinned so the world reads the same whatever the light does
