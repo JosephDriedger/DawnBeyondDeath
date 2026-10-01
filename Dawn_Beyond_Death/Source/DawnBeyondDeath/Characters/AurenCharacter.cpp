@@ -411,9 +411,16 @@ void AAurenCharacter::HandleClipFinished(FName ClipName)
 
 void AAurenCharacter::RestoreInputAfterWake()
 {
+	EnableInput(Cast<APlayerController>(Controller));
+}
+
+void AAurenCharacter::GetUpAfterDeath()
+{
 	if (NativeAnim)
 	{
-		// He wakes where he fell: the Resurrect clip at speed, input returns as he gets to his feet
+		// He wakes where he fell: the Resurrect clip at speed, input returns as he gets to his feet.
+		// (Not RestoreInputAfterWake itself - that is the timer that ends this, and replaying the
+		// clip from it restarted it every time, so input never came back.)
 		NativeAnim->ClearLatch();
 		const float Length = NativeAnim->PlayClip(TEXT("Resurrect"), 2.4f);
 		if (Length > 0.0f)
@@ -422,8 +429,7 @@ void AAurenCharacter::RestoreInputAfterWake()
 			return;
 		}
 	}
-
-	EnableInput(Cast<APlayerController>(Controller));
+	RestoreInputAfterWake();
 }
 
 AActor* AAurenCharacter::FindInteractTarget() const
@@ -543,5 +549,5 @@ void AAurenCharacter::ExecuteRespawn()
 
 	// Death latched the animation: without this he came back standing in his death pose. Get up
 	// the way he does at the start of the game (Resurrect, sped up); input returns as he stands.
-	RestoreInputAfterWake();
+	GetUpAfterDeath();
 }

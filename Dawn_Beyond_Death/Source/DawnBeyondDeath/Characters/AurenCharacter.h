@@ -204,6 +204,7 @@ private:
 	FTimerHandle InputRestoreTimer;
 	bool bKneeling = false;
 	void RestoreInputAfterWake();
+	void GetUpAfterDeath();
 	UFUNCTION()
 	void HandleClipFinished(FName ClipName);
 	float PendingLightRestore = 0.20f;
