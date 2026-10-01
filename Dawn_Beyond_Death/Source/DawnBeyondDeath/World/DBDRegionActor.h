@@ -42,6 +42,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Region", meta=(ClampMin=2, ClampMax=12))
 	int32 LoadRadiusChunks = 6;
 
+	/**
+	 * Only chunks within this many chunks of the player cast shadows. The chunk meshes are
+	 * non-Nanite, and every loaded chunk casting into the sun's virtual shadow map overflows its
+	 * non-Nanite marking queue. Overridable at runtime with the dbd.ShadowRadiusChunks cvar.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Region", meta=(ClampMin=1, ClampMax=12))
+	int32 ShadowRadiusChunks = 4;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Region")
 	bool bMovePlayerToStart = true;
 
@@ -151,6 +159,13 @@ private:
 	static FIntPoint ChunkOf(const FVector& P);
 	static FBox2D ChunkBounds(const FIntPoint& C);
 	bool ChunkInRegion(const FIntPoint& C) const;
+
+	/** Re-evaluates which loaded chunks cast shadows when the player's chunk or the radius changes. */
+	void UpdateShadowCasters(const FIntPoint& Mid);
+	bool ChunkCastsShadow(const FIntPoint& C) const;
+	int32 EffectiveShadowRadius() const;
+	FIntPoint ShadowCentre = FIntPoint(MAX_int32, MAX_int32);
+	int32 ShadowRadiusApplied = -1;
 
 	void StreamChunks(const FVector& Centre, bool bBlocking);
 	void StartChunkBuild(const FIntPoint& Coord);

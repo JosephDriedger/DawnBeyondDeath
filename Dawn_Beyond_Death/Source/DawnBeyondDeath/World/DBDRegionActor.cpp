@@ -27,8 +27,14 @@
 #include "World/DBDCorruptGraceScene.h"
 #include "World/DBDMemoryEchoScene.h"
 #include "Game/DBDGameInstance.h"
+#include "HAL/IConsoleManager.h"
 
 using namespace DBDWorld;
+
+static TAutoConsoleVariable<int32> CVarDBDShadowRadiusChunks(
+	TEXT("dbd.ShadowRadiusChunks"), -1,
+	TEXT("Override ADBDRegionActor::ShadowRadiusChunks (chunks around the player that cast shadows). -1 uses the actor's value."),
+	ECVF_Default);
 
 namespace
 {
@@ -385,13 +391,47 @@ void ADBDRegionActor::CommitChunk(TSharedPtr<FChunkResult> Result, bool bSyncCol
 	Mesh->bUseAsyncCooking = !bSyncCollision;
 	Mesh->bUseComplexAsSimpleCollision = true;
 	Mesh->SetCollisionProfileName(TEXT("BlockAll"));
-	Mesh->SetCastShadow(true);
+	Mesh->SetCastShadow(ChunkCastsShadow(Coord));
 	Mesh->RegisterComponent();
 	ApplyBuilder(Mesh, Result->Builder, true, bSyncCollision);
 
 	FLoadedChunk& C = Loaded.Add(Coord);
 	C.Mesh = Mesh;
 	C.PendingSpawnTimer = bSyncCollision ? 0.2f : 1.0f;      // let collision cook before anything stands on it
+}
+
+int32 ADBDRegionActor::EffectiveShadowRadius() const
+{
+	const int32 Override = CVarDBDShadowRadiusChunks.GetValueOnGameThread();
+	return Override >= 0 ? Override : ShadowRadiusChunks;
+}
+
+bool ADBDRegionActor::ChunkCastsShadow(const FIntPoint& C) const
+{
+	// Before the first tick there is no centre yet: the blocking start-up ring (radius 2) all casts.
+	if (ShadowCentre.X == MAX_int32)
+	{
+		return true;
+	}
+	return FMath::Max(FMath::Abs(C.X - ShadowCentre.X), FMath::Abs(C.Y - ShadowCentre.Y)) <= ShadowRadiusApplied;
+}
+
+void ADBDRegionActor::UpdateShadowCasters(const FIntPoint& Mid)
+{
+	const int32 Radius = EffectiveShadowRadius();
+	if (Mid == ShadowCentre && Radius == ShadowRadiusApplied)
+	{
+		return;
+	}
+	ShadowCentre = Mid;
+	ShadowRadiusApplied = Radius;
+	for (TPair<FIntPoint, FLoadedChunk>& P : Loaded)
+	{
+		if (P.Value.Mesh)
+		{
+			P.Value.Mesh->SetCastShadow(ChunkCastsShadow(P.Key));   // no-op unless it changed
+		}
+	}
 }
 
 void ADBDRegionActor::UnloadChunk(const FIntPoint& Coord)
@@ -500,6 +540,7 @@ void ADBDRegionActor::Tick(float DeltaSeconds)
 		UnloadChunk(ToUnload[i]);
 	}
 
+	UpdateShadowCasters(Mid);
 	StreamChunks(PlayerPos, false);
 
 	// delayed encounter spawns
