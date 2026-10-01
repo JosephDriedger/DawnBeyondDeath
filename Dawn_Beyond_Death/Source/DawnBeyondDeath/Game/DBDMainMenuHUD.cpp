@@ -1,6 +1,8 @@
 #include "Game/DBDMainMenuHUD.h"
 #include "Game/DBDGameInstance.h"
+#include "Game/DBDSettingsWidget.h"
 #include "Engine/GameViewportClient.h"
+#include "Widgets/Layout/SWidgetSwitcher.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -47,6 +49,11 @@ public:
 			];
 		}
 
+		Buttons->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 0.0f, 0.0f, 18.0f))
+		[
+			MakeMenuButton(TEXT("Settings"), FOnClicked::CreateLambda([this]() { ShowSettings(true); return FReply::Handled(); }))
+		];
+
 		Buttons->AddSlot().AutoHeight().HAlign(HAlign_Center)
 		[
 			MakeMenuButton(TEXT("Quit"), FOnClicked::CreateSP(this, &SDBDMainMenuWidget::HandleQuitClicked))
@@ -66,23 +73,51 @@ public:
 			.HAlign(HAlign_Center)
 			.VAlign(VAlign_Center)
 			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 0.0f, 0.0f, 70.0f))
+				SAssignNew(Switcher, SWidgetSwitcher)
+				+ SWidgetSwitcher::Slot()
 				[
-					SNew(STextBlock)
-					.Text(FText::FromString(TEXT("Dawn Beyond Death")))
-					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 42))
-					.ColorAndOpacity(FLinearColor(0.96f, 0.92f, 0.82f))
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 0.0f, 0.0f, 70.0f))
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(TEXT("Dawn Beyond Death")))
+						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 42))
+						.ColorAndOpacity(FLinearColor(0.96f, 0.92f, 0.82f))
+					]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					[
+						Buttons
+					]
 				]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+				+ SWidgetSwitcher::Slot()
 				[
-					Buttons
+					SNew(SDBDSettingsWidget)
+					.OnBack(FDBDSettingsBack::CreateLambda([this]() { ShowSettings(false); }))
 				]
 			]
 		];
 	}
 
 	virtual bool SupportsKeyboardFocus() const override { return true; }
+
+	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override
+	{
+		if (Switcher.IsValid() && Switcher->GetActiveWidgetIndex() == 1 &&
+		    (InKeyEvent.GetKey() == EKeys::Escape || InKeyEvent.GetKey() == EKeys::Gamepad_FaceButton_Right))
+		{
+			ShowSettings(false);
+			return FReply::Handled();
+		}
+		return SCompoundWidget::OnKeyDown(MyGeometry, InKeyEvent);
+	}
+
+	void ShowSettings(bool bShow)
+	{
+		if (Switcher.IsValid())
+		{
+			Switcher->SetActiveWidgetIndex(bShow ? 1 : 0);
+		}
+	}
 
 private:
 	TSharedRef<SWidget> MakeMenuButton(const TCHAR* Label, FOnClicked OnClicked)
@@ -108,6 +143,7 @@ private:
 	FDBDMainMenuAction OnNewGame;
 	FDBDMainMenuAction OnContinue;
 	FDBDMainMenuAction OnQuit;
+	TSharedPtr<SWidgetSwitcher> Switcher;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

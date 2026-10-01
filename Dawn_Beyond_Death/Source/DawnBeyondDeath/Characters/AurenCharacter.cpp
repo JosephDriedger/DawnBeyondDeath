@@ -11,6 +11,7 @@
 #include "Interfaces/Interactable.h"
 #include "Game/DBDDialogueSubsystem.h"
 #include "Game/DBDGameInstance.h"
+#include "Game/DBDGameUserSettings.h"
 #include "Game/DBDHUD.h"
 #include "Camera/CameraComponent.h"
 #include "Components/PointLightComponent.h"
@@ -254,6 +255,14 @@ void AAurenCharacter::Move(const FInputActionValue& Value)
 void AAurenCharacter::Look(const FInputActionValue& Value)
 {
 	FVector2D LookAxisVector = Value.Get<FVector2D>();
+	if (const UDBDGameUserSettings* Settings = UDBDGameUserSettings::Get())
+	{
+		LookAxisVector *= Settings->LookSensitivity;
+		if (Settings->bInvertLook)
+		{
+			LookAxisVector.Y = -LookAxisVector.Y;
+		}
+	}
 	AddControllerYawInput(LookAxisVector.X);
 	AddControllerPitchInput(LookAxisVector.Y);
 }

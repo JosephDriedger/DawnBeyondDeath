@@ -1,6 +1,8 @@
 #include "Game/DBDHUD.h"
 #include "Game/DBDDialogueSubsystem.h"
 #include "Game/DBDGameInstance.h"
+#include "Game/DBDSettingsWidget.h"
+#include "Widgets/Layout/SWidgetSwitcher.h"
 #include "Characters/AurenCharacter.h"
 #include "Interfaces/Interactable.h"
 #include "Engine/GameViewportClient.h"
@@ -123,8 +125,11 @@ public:
 			.HAlign(HAlign_Center)
 			.VAlign(VAlign_Center)
 			[
-				SAssignNew(PauseBox, SVerticalBox)
+				SAssignNew(PauseRoot, SWidgetSwitcher)
 				.Visibility(EVisibility::Collapsed)
+				+ SWidgetSwitcher::Slot()
+				[
+				SAssignNew(PauseBox, SVerticalBox)
 
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0, 0, 0, 18))
 				[
@@ -146,9 +151,15 @@ public:
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0, 0, 0, 6))
 				[
-					SNew(STextBlock).Text(FText::FromString(TEXT("Settings")))
-					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
-					.ColorAndOpacity(FLinearColor(0.6f, 0.58f, 0.54f))
+					SNew(SButton)
+					.ButtonStyle(FCoreStyle::Get(), "NoBorder")
+					.ContentPadding(FMargin(6.0f, 2.0f))
+					.OnClicked_Lambda([this]() { PauseRoot->SetActiveWidgetIndex(1); return FReply::Handled(); })
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("Settings")))
+						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
+						.ColorAndOpacity(FLinearColor(0.85f, 0.82f, 0.76f))
+					]
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
@@ -161,6 +172,12 @@ public:
 						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
 						.ColorAndOpacity(FLinearColor(0.75f, 0.72f, 0.66f))
 					]
+				]
+				]
+				+ SWidgetSwitcher::Slot()
+				[
+					SNew(SDBDSettingsWidget)
+					.OnBack(FDBDSettingsBack::CreateLambda([this]() { PauseRoot->SetActiveWidgetIndex(0); }))
 				]
 			]
 		];
@@ -200,19 +217,30 @@ public:
 
 	void SetPauseVisible(bool bVisible)
 	{
-		// Visible (not HitTestInvisible) so the Resume/Leave buttons can receive clicks.
-		PauseBox->SetVisibility(bVisible ? EVisibility::Visible : EVisibility::Collapsed);
+		// Visible (not HitTestInvisible) so the menu buttons can receive clicks.
+		PauseRoot->SetVisibility(bVisible ? EVisibility::Visible : EVisibility::Collapsed);
+		PauseRoot->SetActiveWidgetIndex(0);
 		bPauseOpen = bVisible;
 	}
+
+	void ShowPauseSettings() { PauseRoot->SetActiveWidgetIndex(1); }
 
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 
 	// While paused, input is UI-only, so Escape never reaches Auren's Enhanced Input binding.
+	// Escape backs out of Settings first, then resumes.
 	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override
 	{
 		if (bPauseOpen && (InKeyEvent.GetKey() == EKeys::Escape || InKeyEvent.GetKey() == EKeys::Gamepad_Special_Right))
 		{
-			OnResumeClicked.ExecuteIfBound();
+			if (PauseRoot->GetActiveWidgetIndex() == 1)
+			{
+				PauseRoot->SetActiveWidgetIndex(0);
+			}
+			else
+			{
+				OnResumeClicked.ExecuteIfBound();
+			}
 			return FReply::Handled();
 		}
 		return SCompoundWidget::OnKeyDown(MyGeometry, InKeyEvent);
@@ -269,6 +297,7 @@ private:
 	TSharedPtr<SBorder> DeathBorder;
 	TSharedPtr<STextBlock> DeathLineText;
 	TSharedPtr<SVerticalBox> PauseBox;
+	TSharedPtr<SWidgetSwitcher> PauseRoot;
 
 	FDBDPauseMenuAction OnResumeClicked;
 	FDBDPauseMenuAction OnLeaveClicked;
@@ -441,6 +470,18 @@ void ADBDHUD::TogglePause()
 	if (HUDWidget.IsValid())
 	{
 		HUDWidget->SetPauseVisible(bPaused);
+	}
+}
+
+void ADBDHUD::OpenSettings()
+{
+	if (!bPaused)
+	{
+		TogglePause();
+	}
+	if (HUDWidget.IsValid())
+	{
+		HUDWidget->ShowPauseSettings();
 	}
 }
 

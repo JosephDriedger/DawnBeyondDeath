@@ -30,6 +30,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Dawn|HUD")
 	bool IsPaused() const { return bPaused; }
 
+	/** Pauses (if not already) and shows the Settings panel. */
+	UFUNCTION(BlueprintCallable, Category = "Dawn|HUD")
+	void OpenSettings();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
