@@ -80,6 +80,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dawn|Repentance")
 	void FullResolution();
 
+	/** Restore a normalised value (0-1) after a level load / save load, bypassing the per-event deltas. */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Repentance")
+	void SetRepentanceNormalized(float Normalized);
+
 protected:
 	virtual void BeginPlay() override;
 

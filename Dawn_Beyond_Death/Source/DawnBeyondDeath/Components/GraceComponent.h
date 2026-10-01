@@ -64,6 +64,10 @@ public:
 	UFUNCTION(BlueprintPure, Category="Dawn|Grace")
 	bool CanResurrect() const { return CurrentGrace >= GraceCostForReturn; }
 
+	/** Restore a normalised value (0-1) after a level load / save load, bypassing the per-event deltas. */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Grace")
+	void SetGraceNormalized(float Normalized);
+
 protected:
 	virtual void BeginPlay() override;
 };

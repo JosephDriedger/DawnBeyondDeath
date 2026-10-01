@@ -10,6 +10,7 @@
 #include "Components/RepentanceComponent.h"
 #include "Interfaces/Interactable.h"
 #include "Game/DBDDialogueSubsystem.h"
+#include "Game/DBDGameInstance.h"
 #include "Game/DBDHUD.h"
 #include "Camera/CameraComponent.h"
 #include "Components/PointLightComponent.h"
@@ -135,6 +136,31 @@ void AAurenCharacter::BeginPlay()
 	if (DawnLight)
 	{
 		DawnLight->OnLightDepleted.AddDynamic(this, &AAurenCharacter::HandleLightDepleted);
+	}
+
+	// Carry Repentance/Grace/DeathCount across a level transition or a loaded save
+	// (UDBDGameInstance's own doc comment: "After load: ... Auren's BeginPlay calls GetSnapshot()").
+	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
+	{
+		if (GI->HasSnapshot())
+		{
+			int32 Deaths = 0;
+			float RepNorm = 0.0f, GraceNorm = 0.0f;
+			GI->GetSnapshot(Deaths, RepNorm, GraceNorm);
+
+			if (UDeathSystemComponent* Death = GetDeathSystem())
+			{
+				Death->DeathCount = Deaths;
+			}
+			if (URepentanceComponent* Rep = GetRepentanceSystem())
+			{
+				Rep->SetRepentanceNormalized(RepNorm);
+			}
+			if (UGraceComponent* GraceComp = GetGraceSystem())
+			{
+				GraceComp->SetGraceNormalized(GraceNorm);
+			}
+		}
 	}
 
 	if (APlayerController* PC = Cast<APlayerController>(Controller))

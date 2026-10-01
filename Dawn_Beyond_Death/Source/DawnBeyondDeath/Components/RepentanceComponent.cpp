@@ -45,6 +45,12 @@ void URepentanceComponent::FullResolution()
 	OnRepentanceResolved.Broadcast();
 }
 
+void URepentanceComponent::SetRepentanceNormalized(float Normalized)
+{
+	CurrentRepentance = FMath::Clamp(Normalized, 0.0f, 1.0f) * MaxRepentance;
+	RecalculateLevel();
+}
+
 void URepentanceComponent::RecalculateLevel()
 {
 	float N = GetRepentanceNormalized();

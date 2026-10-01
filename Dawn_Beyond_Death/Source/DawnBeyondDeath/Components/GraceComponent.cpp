@@ -41,3 +41,9 @@ bool UGraceComponent::AttemptResurrection()
 {
 	return SpendGrace(GraceCostForReturn);
 }
+
+void UGraceComponent::SetGraceNormalized(float Normalized)
+{
+	CurrentGrace = FMath::Clamp(Normalized, 0.0f, 1.0f) * MaxGrace;
+	OnGraceChanged.Broadcast(CurrentGrace);
+}
