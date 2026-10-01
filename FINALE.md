@@ -1,0 +1,153 @@
+# Dawn Beyond Death — Finale Plan (Act Four rework)
+
+**Status:** Agreed 2026-09-30 (decisions in §8); not yet implemented. Replaces STORY.md Scenes 18–20b and DIALOGUE.md §4.
+Companion to [STORY.md](STORY.md), [DIALOGUE.md](DIALOGUE.md), [WORLDS.md](WORLDS.md).
+
+---
+
+## 0. What changes, and why
+
+| | Current STORY.md | This plan |
+|---|---|---|
+| The fight | Unwinnable. Auren's Light drains to zero; the dawn ends it. | **Winnable, in phases.** Each phase harder. Auren beats Soren. |
+| Who decides the ending | The dawn (Grace), coloured by Repentance. | **Auren's choices across the whole game**, resolved after the final phase. |
+| Endings | The Passing (Soren dissolves into the dawn) / The Destruction (the light consumes him). | **Purification** — Soren is restored, the brotherhood with him. **Elimination** — Auren ends him, and it is a loss. |
+| The past | Echo glimpses in Veilwood and the Cathedral. | Those stay, **plus a memory cutscene between every phase**: who Soren was, in order, until he falls. |
+
+Pillar 3 (*You Cannot Perfect Yourself*) moves from "the fight can't be won" to "the win costs something":
+in Elimination, winning is the loss; in Purification, Auren can only reach Soren because of mercy he spent all game.
+The dawn still breaks in both endings — it just no longer decides anything.
+
+---
+
+## 1. Shape of the finale
+
+```
+Enter the Breaking Dawn (Scene 17, unchanged) ── the Last Road ── Dawn Terrace
+   │
+   ├─ CUTSCENE  Confrontation        Soren waiting. Canon line (Dawn.Soren.01).
+   ├─ PHASE 1   The Hollow           ─┐
+   ├─ MEMORY 1  The Vigil Before      │  each memory plays as Soren breaks,
+   ├─ PHASE 2   The Wrath             │  then the next phase begins
+   ├─ MEMORY 2  The Shield            │  (no reloading; checkpoint at each
+   ├─ PHASE 3   The Eclipse           │   phase start if Auren dies)
+   ├─ MEMORY 3  The Refusal          ─┘
+   ├─ FINAL     Soren on his knees    the last exchange
+   └─ ENDING    Purification  or  Elimination   (decided by the run, §4)
+```
+
+---
+
+## 2. Ability progression — what Auren earns on the way
+
+Today Auren has Pulse and Beam from the first minute and nothing is ever earned. Instead, each region gives him one
+ability, and that region's combat is built to teach it. The Soren fight then asks for all four.
+
+Abilities are **given at Grace moments**, not bought — no XP, no skill points (GDD §8: "no numbers, no pick-ups").
+Something helps Auren that he didn't earn, and what it gives him is a new way to fight. Optional
+**strengthenings** come from purifying Corrupts (§8), so mercy also makes Auren stronger.
+
+| Region | Ability | What it does | Given at | Combat that teaches it |
+|---|---|---|---|---|
+| Ashen Rise | **Pulse** | Radial burst — damages and repels everything near. Short cooldown. | Start (the resurrection) | Ash Steps and the Colonnade arena: Lurker packs |
+| Ashen Rise → Veilwood | **Beam** | Held directed beam; drains Light. On a Corrupt, purifies. | Grace at the Debris Arch (Scene 5) — just before the first Corrupt | Veilwood Corrupt scenes: the purify/destroy choice |
+| Veilwood | **Light Step** | A short dash through enemies, briefly untouchable. Costs a little Light. | Grace 3, the Fork | The Tangle and the Canopy Walk Guardian: Lurkers that lunge, a Corrupt that cuts off the path |
+| Cathedral | **Sanctum** | Plants a pillar of light for a few seconds: holds darkness back, restores Light to Auren inside it. | Grace 4, the frozen forms waking | Library of Names / crypts: dark rooms, Light starvation, swarms |
+
+## 3. The fight
+
+Arena: the Dawn Terrace (already built — the 200 m ring of broken pillars at the cliff edge, WORLDS.md §4.3).
+Light is the shared resource — Soren's attacks drain it, and Light low enough locks Beam (existing rule).
+Each phase leans on one more of Auren's abilities.
+
+| Phase | Soren | What it asks of the player | Tests |
+|---|---|---|---|
+| **1 · The Hollow** | Walks Auren down. Telegraphed **Strike** (wind-up glow, then a cut). | Keep distance, Pulse him back, punish after his strike with Beam. | Pulse, Beam |
+| **2 · The Wrath** | Faster. Adds **Wrath** — an area burst with a growing dark ring — and calls **Lurkers** from the cliff edge. | Light Step out of the ring and through the Lurker line; Pulse to clear them. | + Light Step |
+| **3 · The Eclipse** | The sky darkens; his presence drains Light continuously. He **extinguishes the pillar-lights** around the ring one by one. | Survive on Sanctum: plant light to stand in, relight pillars with Beam, fight from the light. | + Sanctum |
+
+- Each phase ends at a health threshold (Soren cannot die mid-phase — he staggers, the memory plays, he rises).
+- Auren dying mid-fight restarts **the current phase**, not the whole fight.
+- Difficulty steps: Soren's speed, strike cadence and drain rate rise per phase; tuned after playtesting.
+
+---
+
+## 4. Memories — who Soren was
+
+Three new memory cutscenes play between phases, plus the existing Echoes earlier in the game set them up.
+Same visual language as the Echoes (translucent figures, desaturated), but these are full cutscenes with camera cuts.
+Soren speaks in them; Auren stays silent (DIALOGUE.md §0.1).
+
+| # | Title | What we see | Soren (as he was) — draft |
+|---|---|---|---|
+| 1 | **The Vigil Before** | Two Angels on a wall at night, keeping watch over a lit city. Soren hands Auren the lantern. | *"Your turn. I'll stay, though. I always stay."* |
+| 2 | **The Shield** | A battle in the light. Soren steps in front of a blow meant for Auren and takes it. | *"Get up. I've got you. I've always got you."* |
+| 3 | **The Refusal** | Soren, dying, at the Passing Door (Cathedral M2). Auren reaches for him; he steps back from the door. | *"Not yet. I'm not done keeping you safe."* |
+
+The point of the order: he was good, he was Auren's protector, and **he refused death out of love, not malice** — which is what makes both endings land.
+
+---
+
+## 5. Which ending — "the choices the player made"
+
+**Problem found while planning:** the game's Repentance value doesn't measure mercy today. It goes **up** when you
+purify a Corrupt, **up** when you die, **up** in dark zones, and **down** when you destroy a Corrupt or pray at a shrine.
+High Repentance currently means the *good* ending — so dying a lot pushes toward it, and praying pushes away from it.
+
+**Decided:** track mercy directly — count Corrupts **purified** vs **destroyed** (saved with the run). The ending is
+Purification if Auren purified more than he destroyed. Repentance keeps its job as the world-state "weight"
+(fog, canopy, MPC) and stops deciding the ending.
+
+---
+
+## 6. Endings
+
+Both begin the same way: Soren on his knees in the ring, the last exchange, the first light at the cliff.
+
+### Purification — *the brotherhood restored*
+Auren raises the Beam. It does not cut — it reaches. The darkness burns off Soren from the chest outward, his armour
+bleeding from violet to white-gold (the same restoration every purified Corrupt shows). He looks up and *knows* him.
+- Soren: *"…Auren. You came back for me. Even after all of it."*
+- The dawn breaks over both of them. The freed Corrupts along the Last Road stand in the light.
+- Final image: **two figures** at the cliff edge — the image from Memory 1, made real.
+
+### Elimination — *the cost of winning*
+Auren raises Pulse. Soren doesn't fight it.
+- Soren: *"I kept you safe as long as I could."*
+- He comes apart into dark particles. For one beat, as he goes, the translucent Soren from the memories stands where he was, then is gone.
+- The dawn breaks. Auren stands alone, holding the lantern from the Vigil.
+- Final image: **one figure** at the cliff edge — the same framing as Purification, half of it empty.
+
+---
+
+## 7. What has to be built
+
+| Area | Work | Exists today |
+|---|---|---|
+| Abilities | Unlock state saved with the run; Beam locked until the Debris Arch Grace; new **Light Step** (dash) and **Sanctum** (light pillar) abilities, input actions and VFX; Grace events grant them | Pulse + Beam, always available; Grace events restore Light only |
+| Combat | Region encounters rebuilt around each new ability (Tangle, Canopy Walk Guardian, Library/crypts) | Lurker nests and Corrupt scenes, placed but not tuned to an ability |
+| Boss AI | Phase state machine, telegraphed Strike/Wrath, Lurker calls, pillar extinguishing, Light drain aura, per-phase tuning | `ASorenCharacter` has phases, HP threshold, Strike/Wrath anims and damage hooks — no movement/attack AI |
+| Arena | Light pillars (shrine-like, can be put out / relit), phase checkpoints | Dawn Terrace geometry |
+| Cutscenes | A small sequence player: camera shots, actor poses/moves, subtitle lines, timings — authored in C++ data like the region defs | `UDBDStoryDirector::CutTo` (one fixed shot) |
+| Memories | Two-figure scenes with real poses and a past setting | `ADBDMemoryEchoScene` (walk-and-fade only) |
+| Animation | New Soren/Auren clips via `Tools/anim`: hand off lantern, shield/take a blow, step back, kneel-and-look-up, embrace/stand together | Soren: idle, walk, run, watch, strike, wrath, kneel, finishing |
+| Restoration | In-game violet → white-gold material blend (Soren, and finally Corrupts too) | Concept-art only (Blender) |
+| Choices | Purified/destroyed counts in the save; ending selection | Repentance only (see §5) |
+| Writing | New DIALOGUE.md lines for phases, memories, endings | DIALOGUE.md §4 |
+| Boss health | Light cracking through Soren's darkness as he weakens (material parameter driven by health) | — |
+
+Suggested order: (1) ability unlock system + Light Step and Sanctum, (2) choices tracking + ending selection,
+(3) boss AI + arena, playable without cutscenes, (4) cutscene player, (5) memories + endings,
+(6) region combat retuned around the abilities, (7) restoration material + animation polish.
+
+---
+
+## 8. Decisions (2026-09-30)
+
+1. **Combat and progression:** abilities are unlocked over the game, and each region's combat teaches its ability (§2).
+2. **How abilities are earned:** given at Grace moments. No XP or points — GDD §8 stands.
+3. **Strengthening:** mercy strengthens them — each purified Corrupt makes Auren a little stronger (exact effects tuned in build).
+4. **Ending:** automatic from the run — purified more than destroyed → Purification, otherwise Elimination. No final button.
+5. **Boss health:** shown on Soren himself — light cracks through his darkness as he weakens. No health bar.
+
+Still open: the drafted lines in §4 and §6 are placeholders for tone, and concept art of the memories and the two final images can be rendered before those scenes are built.
