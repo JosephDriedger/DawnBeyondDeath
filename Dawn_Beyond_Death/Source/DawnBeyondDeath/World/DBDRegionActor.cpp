@@ -26,6 +26,7 @@
 #include "World/DBDLightGraceEvent.h"
 #include "World/DBDCorruptGraceScene.h"
 #include "World/DBDMemoryEchoScene.h"
+#include "Game/DBDGameInstance.h"
 
 using namespace DBDWorld;
 
@@ -128,6 +129,29 @@ void ADBDRegionActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 void ADBDRegionActor::StartRegion()
 {
 	Def = DBDCreateRegion(Region);
+
+	// Resume at the last touched shrine (Auren's resurrection anchor) if a save was just loaded
+	// and asked for it - set once by UDBDGameInstance::LoadSaveGameAndTravel, consumed here either
+	// way so ordinary in-session region-to-region travel through a gate is never affected.
+	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
+	{
+		if (GI->bShouldResumeAtLastShrine)
+		{
+			if (!GI->LastShrineId.IsNone())
+			{
+				for (const FDBDShrineSpawn& S : Def->Shrines)
+				{
+					if (S.Id == GI->LastShrineId)
+					{
+						StartOverride = S.Pos;
+						break;
+					}
+				}
+			}
+			GI->bShouldResumeAtLastShrine = false;
+		}
+	}
+
 	BuildMaterials();
 	BuildAtmosphere();
 	BuildFarTerrain();

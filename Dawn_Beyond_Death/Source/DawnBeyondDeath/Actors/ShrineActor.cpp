@@ -112,6 +112,8 @@ void AShrineActor::OnInteract_Implementation(AActor* Interactor)
 		if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
 		{
 			GI->RegisterShrineTouched(ShrineId);
+			// Shrines are already "a resurrection anchor" in the fiction - a natural, quiet checkpoint.
+			GI->WriteSaveGame();
 		}
 
 		OnShrineActivated.Broadcast();

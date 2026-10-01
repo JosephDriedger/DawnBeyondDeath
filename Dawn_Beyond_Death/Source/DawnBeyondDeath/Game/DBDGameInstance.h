@@ -94,6 +94,41 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dawn|Persistence")
 	void ResetForNewGame();
 
+	// ── Disk save/load (UDBDSaveGame) ────────────────────────────────────────
+	/**
+	 * Writes the current run to disk (one slot - this is a single-playthrough game, not multiple
+	 * save files). Reads live Repentance/Grace/DeathCount from the current player pawn if one
+	 * exists, so it's safe to call mid-region, not just at a level transition.
+	 * Call at natural checkpoints: a shrine touch (see AShrineActor), or leaving via the pause menu.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Persistence")
+	void WriteSaveGame();
+
+	/** True if a save file exists on disk. */
+	UFUNCTION(BlueprintPure, Category="Dawn|Persistence")
+	bool HasSaveGame() const;
+
+	/**
+	 * Loads the save file's state into this GameInstance and opens its level. Sets
+	 * bShouldResumeAtLastShrine so ADBDRegionActor::StartRegion can spawn Auren at the saved
+	 * shrine instead of the region's usual entrance. Returns false if there is no save.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Persistence")
+	bool LoadSaveGameAndTravel();
+
+	/** The last shrine touched this playthrough (NAME_None if none yet). Written by RegisterShrineTouched. */
+	UPROPERTY(BlueprintReadOnly, Category="Dawn|Persistence")
+	FName LastShrineId = NAME_None;
+
+	/**
+	 * True for exactly one region load right after LoadSaveGameAndTravel - consumed by
+	 * ADBDRegionActor::StartRegion, which clears it whether or not a matching shrine was found.
+	 * Left false for ordinary in-session region-to-region travel through a gate, so that never
+	 * gets redirected to an old shrine.
+	 */
+	UPROPERTY(BlueprintReadWrite, Category="Dawn|Persistence")
+	bool bShouldResumeAtLastShrine = false;
+
 protected:
 	virtual void Init() override;
 

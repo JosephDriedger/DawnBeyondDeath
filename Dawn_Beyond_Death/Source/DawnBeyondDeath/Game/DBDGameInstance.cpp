@@ -1,5 +1,18 @@
 #include "Game/DBDGameInstance.h"
 
+#include "Characters/DBDCharacterBase.h"
+#include "Components/DeathSystemComponent.h"
+#include "Components/GraceComponent.h"
+#include "Components/RepentanceComponent.h"
+#include "Game/DBDSaveGame.h"
+#include "Kismet/GameplayStatics.h"
+
+namespace
+{
+	const FString DBDSaveSlotName = TEXT("DawnBeyondDeath");
+	constexpr int32 DBDSaveUserIndex = 0;
+}
+
 UDBDGameInstance::UDBDGameInstance()
 {
 }
@@ -13,6 +26,7 @@ void UDBDGameInstance::RegisterShrineTouched(FName ShrineId)
 {
 	if (ShrineId.IsNone()) return;
 	TouchedShrineIds.Add(ShrineId);
+	LastShrineId = ShrineId;
 }
 
 bool UDBDGameInstance::WasShrineAlreadyTouched(FName ShrineId) const
@@ -57,6 +71,80 @@ void UDBDGameInstance::ResetForNewGame()
 	RepentanceNormalized = 0.0f;
 	GraceNormalized      = 0.0f;
 	bHasSnapshot         = false;
+	LastShrineId         = NAME_None;
+	bShouldResumeAtLastShrine = false;
 	ClearShrineProgress();
 	FiredStoryBeats.Empty();
+}
+
+void UDBDGameInstance::WriteSaveGame()
+{
+	UDBDSaveGame* Save = Cast<UDBDSaveGame>(UGameplayStatics::CreateSaveGameObject(UDBDSaveGame::StaticClass()));
+	if (!Save) return;
+
+	UWorld* World = GetWorld();
+
+	// Read live values off the current pawn when there is one, so this is safe to call mid-region
+	// (a shrine touch) and not just at a region-transition gate, where the GameInstance's own
+	// RepentanceNormalized/GraceNormalized/TotalDeathCount were last written.
+	int32 Deaths = TotalDeathCount;
+	float Rep = RepentanceNormalized;
+	float Grace = GraceNormalized;
+	if (APawn* Pawn = World ? UGameplayStatics::GetPlayerPawn(World, 0) : nullptr)
+	{
+		if (ADBDCharacterBase* Char = Cast<ADBDCharacterBase>(Pawn))
+		{
+			if (UDeathSystemComponent* Death = Char->GetDeathSystem()) Deaths = Death->DeathCount;
+			if (URepentanceComponent* RepComp = Char->GetRepentanceSystem()) Rep = RepComp->GetRepentanceNormalized();
+			if (UGraceComponent* GraceComp = Char->GetGraceSystem()) Grace = GraceComp->GetGraceNormalized();
+		}
+	}
+
+	if (World)
+	{
+		// All region maps live under /Game/Maps/Regions/ (see each FDBDRegionDef's Gates); storing
+		// the full path avoids any ambiguity with the project's older, unused map copies that share
+		// the same short names.
+		Save->LastLevelName = TEXT("/Game/Maps/Regions/") + UGameplayStatics::GetCurrentLevelName(World, true);
+	}
+	Save->LastShrineId = LastShrineId;
+	Save->TotalDeathCount = Deaths;
+	Save->RepentanceNormalized = Rep;
+	Save->GraceNormalized = Grace;
+	Save->TouchedShrineIds = TouchedShrineIds.Array();
+	Save->FiredStoryBeats = FiredStoryBeats.Array();
+
+	UGameplayStatics::SaveGameToSlot(Save, DBDSaveSlotName, DBDSaveUserIndex);
+
+	// Keep the in-memory snapshot current too, in case a region gate reads it before anything
+	// else triggers another write.
+	TotalDeathCount = Deaths;
+	RepentanceNormalized = Rep;
+	GraceNormalized = Grace;
+	bHasSnapshot = true;
+}
+
+bool UDBDGameInstance::HasSaveGame() const
+{
+	return UGameplayStatics::DoesSaveGameExist(DBDSaveSlotName, DBDSaveUserIndex);
+}
+
+bool UDBDGameInstance::LoadSaveGameAndTravel()
+{
+	if (!HasSaveGame()) return false;
+
+	UDBDSaveGame* Save = Cast<UDBDSaveGame>(UGameplayStatics::LoadGameFromSlot(DBDSaveSlotName, DBDSaveUserIndex));
+	if (!Save || Save->LastLevelName.IsEmpty()) return false;
+
+	TotalDeathCount      = Save->TotalDeathCount;
+	RepentanceNormalized = Save->RepentanceNormalized;
+	GraceNormalized      = Save->GraceNormalized;
+	TouchedShrineIds     = TSet<FName>(Save->TouchedShrineIds);
+	FiredStoryBeats      = TSet<FName>(Save->FiredStoryBeats);
+	LastShrineId         = Save->LastShrineId;
+	bHasSnapshot         = true;
+	bShouldResumeAtLastShrine = true;
+
+	UGameplayStatics::OpenLevel(this, FName(*Save->LastLevelName));
+	return true;
 }
