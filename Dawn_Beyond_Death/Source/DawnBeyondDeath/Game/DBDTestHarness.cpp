@@ -9,7 +9,10 @@
 #include "Camera/CameraComponent.h"
 #include "Engine/Engine.h"
 #include "EngineUtils.h"
+#include "Abilities/BeamAbility.h"
+#include "Abilities/LightStepAbility.h"
 #include "Actors/ShrineActor.h"
+#include "Components/DawnLightComponent.h"
 #include "Game/DBDGameInstance.h"
 #include "Game/DBDHUD.h"
 #include "Interfaces/Interactable.h"
@@ -136,6 +139,21 @@ void UDBDTestHarness::Run(const FStep& Step)
 	else if (V == TEXT("quit"))
 	{
 		FPlatformMisc::RequestExit(false);
+	}
+	else if (Auren && V == TEXT("lightstep")) { Auren->ActivateLightStep(); }
+	else if (Auren && V == TEXT("sanctum")) { Auren->ActivateSanctum(); }
+	else if (V == TEXT("abilities") && Auren)
+	{
+		const UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetWorld()->GetGameInstance());
+		FString Have;
+		for (EDBDAbility A : {EDBDAbility::Pulse, EDBDAbility::Beam, EDBDAbility::LightStep, EDBDAbility::Sanctum})
+		{
+			if (Auren->HasAbility(A)) Have += DBDAbility::DisplayName(A).ToString() + TEXT(" ");
+		}
+		UE_LOG(LogTemp, Display, TEXT("DBDTest ABILITIES %s: [%s] beamActive=%d stepping=%d atShrine=%d light=%.2f purified=%d destroyed=%d"),
+		       *Step.Args, *Have, Auren->Beam && Auren->Beam->bBeamActive, Auren->LightStep && Auren->LightStep->IsStepping(),
+		       Auren->DawnLight && Auren->DawnLight->bIsAtShrine, Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f,
+		       GI ? GI->GetPurifiedCount() : -1, GI ? GI->GetDestroyedCount() : -1);
 	}
 	else if (V == TEXT("shrine") && Auren)
 	{
