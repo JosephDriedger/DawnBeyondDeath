@@ -71,6 +71,7 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Light")
 	int32 DarkRegionCount = 0;
 
+	/** True at a shrine, sanctuary or inside Auren's own Sanctum - darkness cannot enter, Light recharges. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Light")
 	bool bIsAtShrine = false;
 
@@ -95,11 +96,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dawn|Light")
 	void SetAtShrine(bool bAtShrine);
 
+	/** Call when entering/leaving Auren's Sanctum. Kept apart from SetAtShrine so neither clears the other. */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Light")
+	void SetInSanctum(bool bInSanctum);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
+	bool bShrineFlag = false;
+	bool bSanctumFlag = false;
+
 	bool bWasDepleted = false;
 
 	void BroadcastToMPC();

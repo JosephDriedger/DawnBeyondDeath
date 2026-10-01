@@ -2,11 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "Characters/DBDCharacterBase.h"
+#include "Abilities/DBDAbilityTypes.h"
 #include "AurenCharacter.generated.h"
 
 class UDawnLightComponent;
 class UPulseAbility;
 class UBeamAbility;
+class ULightStepAbility;
+class USanctumAbility;
 class USpringArmComponent;
 class UCameraComponent;
 class UPointLightComponent;
@@ -60,6 +63,12 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Abilities")
 	TObjectPtr<UBeamAbility> Beam;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Abilities")
+	TObjectPtr<ULightStepAbility> LightStep;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Abilities")
+	TObjectPtr<USanctumAbility> Sanctum;
+
 	// ── Input Actions ─────────────────────────────────────────────────────────
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Input")
 	TObjectPtr<UInputMappingContext> DefaultMappingContext;
@@ -87,6 +96,14 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Input")
 	TObjectPtr<UInputAction> PauseAction;    // Esc
+
+	/** Defaults to /Game/Input/Actions/IA_LightStep (Q / B) - no BP_Auren edit needed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Input")
+	TObjectPtr<UInputAction> LightStepAction;
+
+	/** Defaults to /Game/Input/Actions/IA_Sanctum (F / Y). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Input")
+	TObjectPtr<UInputAction> SanctumAction;
 
 	// ── Movement config ───────────────────────────────────────────────────────
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Movement")
@@ -120,6 +137,14 @@ public:
 	void BeamStart();
 	UFUNCTION(BlueprintCallable, Category="Dawn|Abilities")
 	void BeamStop();
+	UFUNCTION(BlueprintCallable, Category="Dawn|Abilities")
+	void ActivateLightStep();
+	UFUNCTION(BlueprintCallable, Category="Dawn|Abilities")
+	void ActivateSanctum();
+
+	/** Whether this run has unlocked Ability yet (UDBDGameInstance; FINALE.md §2). */
+	UFUNCTION(BlueprintPure, Category="Dawn|Abilities")
+	bool HasAbility(EDBDAbility Ability) const;
 
 	// ── Animation ─────────────────────────────────────────────────────────────
 	/** Drive the skeleton from the native animation layer (Anim/DBDAnimInstance) instead of ABP_Auren + montages */

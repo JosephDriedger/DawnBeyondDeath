@@ -7,6 +7,7 @@
 #include "Components/SphereComponent.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Game/DBDGameInstance.h"
 #include "Game/DBDStoryDirector.h"
 
 ADBDCorruptGraceScene::ADBDCorruptGraceScene()
@@ -82,6 +83,11 @@ void ADBDCorruptGraceScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Ot
 
 	bFired = true;
 	Corrupt = Found;
+
+	if (UDBDGameInstance* DBDGI = Cast<UDBDGameInstance>(GI))
+	{
+		DBDGI->UnlockAbility(GrantsAbility);
+	}
 
 	// The Corrupt rises: stop its own AI so this scene alone drives it, undo the kneel-pose
 	// movement lock (bStartKneeling set GetCharacterMovement()->DisableMovement() in BeginPlay),

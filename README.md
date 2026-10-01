@@ -86,10 +86,15 @@ Auren's defining mechanic. Light drains passively and from enemy proximity. Dete
 Visualised as a screen-edge vignette (post-process material driven by `MPC_WorldState`). Auren also emits world light via Lumen — the world literally darkens as his Light drops.
 
 ### Abilities
-| Input | Ability | Description |
-|---|---|---|
-| Left Mouse / RT | **Pulse** | Radial burst of light. Damages and repels all nearby enemies. Short cooldown. |
-| Right Mouse (hold) / LT | **Beam** | Sustained directed beam. Damages targeted enemy. Drains Light while active. Holding on a Corrupt triggers purification instead of destruction. |
+Auren starts with Pulse and is given one more ability per region at a Grace moment ([FINALE.md](FINALE.md) §2).
+Each Corrupt he purifies makes Pulse and Beam 5% stronger (up to +50%).
+
+| Input | Ability | Given at | Description |
+|---|---|---|---|
+| Left Mouse / RB | **Pulse** | Start | Radial burst of light. Damages and repels all nearby enemies. Short cooldown. |
+| Right Mouse (hold) / RT | **Beam** | Ashen Rise, the Debris Arch | Sustained directed beam. Damages targeted enemy. Drains Light while active. Holding on a Corrupt triggers purification instead of destruction. |
+| Q / B | **Light Step** | Veilwood, the Fork | A short dash; Auren can't be hurt while it lasts. Costs a little Light. |
+| F / X | **Sanctum** | Cathedral, the frozen forms | Plants a pillar of light for a few seconds: holy ground, like a shrine — darkness keeps away and Light recharges. |
 
 ### Death System
 Every death changes the world state. Cause of death is recorded. An Echo spawns replaying Auren's prior behavior. Death is not punishment — it is revelation.
@@ -104,15 +109,19 @@ A behaviour float tracking how Auren has played — destroy vs. purify, reckless
 
 ## Controls
 
+As mapped in `Content/Input/IMC_Default`.
+
 | Action | Keyboard | Controller |
 |---|---|---|
 | Move | WASD | Left Stick |
 | Look | Mouse | Right Stick |
 | Jump | Space | A / Cross |
-| Sprint | Left Shift | Left Shoulder |
-| Pulse | Left Mouse | Right Trigger |
-| Beam (hold) | Right Mouse | Left Trigger |
-| Interact | E | Right Shoulder |
+| Sprint | Left Shift | Left Stick (click) |
+| Pulse | Left Mouse | Right Shoulder |
+| Beam (hold) | Right Mouse | Right Trigger |
+| Light Step | Q | B / Circle |
+| Sanctum | F | X / Square |
+| Interact | E | Y / Triangle |
 | Pause | Escape | Menu |
 
 ---

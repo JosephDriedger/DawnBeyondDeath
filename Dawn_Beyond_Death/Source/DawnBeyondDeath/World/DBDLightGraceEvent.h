@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Abilities/DBDAbilityTypes.h"
 #include "Actors/GraceEventActor.h"
 #include "DBDLightGraceEvent.generated.h"
 
@@ -24,6 +25,10 @@ public:
 	/** If set, fires this UDBDDialogueSubsystem line alongside the restore (e.g. Cath.Soren.05, DIALOGUE.md 3.4). NAME_None = silent. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Grace")
 	FName LineId = NAME_None;
+
+	/** Ability this Grace gives Auren (FINALE.md §2). None = Light only. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Grace")
+	EDBDAbility GrantsAbility = EDBDAbility::None;
 
 protected:
 	virtual void BeginPlay() override;

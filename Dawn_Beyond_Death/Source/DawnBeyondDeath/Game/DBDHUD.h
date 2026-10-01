@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
+#include "Abilities/DBDAbilityTypes.h"
 #include "DBDHUD.generated.h"
 
 class SDBDHUDWidget;
@@ -48,6 +49,8 @@ private:
 
 	/** Pause menu's "Leave" - saves (same checkpoint behaviour as a shrine) and returns to the Main Menu. */
 	void HandleLeaveToMainMenu();
+
+	void HandleAbilityUnlocked(EDBDAbility Ability);
 
 	void UpdateInteractPrompt();
 	void UpdateCaptionPosition(float DeltaTime);

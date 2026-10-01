@@ -1,6 +1,10 @@
 #include "Characters/AurenCharacter.h"
 #include "Abilities/PulseAbility.h"
 #include "Abilities/BeamAbility.h"
+#include "Abilities/LightStepAbility.h"
+#include "Abilities/SanctumAbility.h"
+#include "InputAction.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Components/DawnLightComponent.h"
 #include "Components/DeathSystemComponent.h"
 #include "Animation/AnimMontage.h"
@@ -38,6 +42,14 @@ AAurenCharacter::AAurenCharacter()
 	// ── Abilities ─────────────────────────────────────────────────────────────
 	Pulse = CreateDefaultSubobject<UPulseAbility>(TEXT("PulseAbility"));
 	Beam  = CreateDefaultSubobject<UBeamAbility>(TEXT("BeamAbility"));
+	LightStep = CreateDefaultSubobject<ULightStepAbility>(TEXT("LightStepAbility"));
+	Sanctum   = CreateDefaultSubobject<USanctumAbility>(TEXT("SanctumAbility"));
+
+	// Created by Tools/input/make_ability_inputs.py; BP_Auren inherits these defaults.
+	static ConstructorHelpers::FObjectFinder<UInputAction> LightStepIA(TEXT("/Game/Input/Actions/IA_LightStep.IA_LightStep"));
+	static ConstructorHelpers::FObjectFinder<UInputAction> SanctumIA(TEXT("/Game/Input/Actions/IA_Sanctum.IA_Sanctum"));
+	if (LightStepIA.Succeeded()) LightStepAction = LightStepIA.Object;
+	if (SanctumIA.Succeeded()) SanctumAction = SanctumIA.Object;
 
 	// ── Divine Light ──────────────────────────────────────────────────────────
 	DawnLight = CreateDefaultSubobject<UDawnLightComponent>(TEXT("DawnLight"));
@@ -61,6 +73,7 @@ void AAurenCharacter::ApplyDamage(float Amount, AActor* DamageCauser, const FStr
 {
 	if (!DeathSystem || !DeathSystem->IsAlive()) return;
 	if (!DawnLight) return;
+	if (LightStep && LightStep->IsStepping()) return;   // untouchable mid-step
 
 	PendingDeathCauser = DamageCauser;
 	PendingDeathCause  = DamageCause;
@@ -193,7 +206,10 @@ void AAurenCharacter::BeginPlay()
 void AAurenCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	UpdateMovementSpeed();
+	if (!(LightStep && LightStep->IsStepping()))   // the step drives speed itself
+	{
+		UpdateMovementSpeed();
+	}
 
 	if (DawnLight && AurenPointLight)
 	{
@@ -231,6 +247,10 @@ void AAurenCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 			EIC->BindAction(InteractAction, ETriggerEvent::Started, this, &AAurenCharacter::Interact);
 		if (PauseAction)
 			EIC->BindAction(PauseAction, ETriggerEvent::Started, this, &AAurenCharacter::TogglePause);
+		if (LightStepAction)
+			EIC->BindAction(LightStepAction, ETriggerEvent::Started, this, &AAurenCharacter::ActivateLightStep);
+		if (SanctumAction)
+			EIC->BindAction(SanctumAction, ETriggerEvent::Started, this, &AAurenCharacter::ActivateSanctum);
 	}
 }
 
@@ -311,9 +331,33 @@ void AAurenCharacter::ActivatePulse()
 	}
 }
 
+bool AAurenCharacter::HasAbility(EDBDAbility Ability) const
+{
+	const UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance());
+	return !GI || GI->HasAbility(Ability);
+}
+
+void AAurenCharacter::ActivateLightStep()
+{
+	if (bKneeling || !DeathSystem || !DeathSystem->IsAlive() || !HasAbility(EDBDAbility::LightStep)) return;
+	if (LightStep && LightStep->TryStep())
+	{
+		NotifyDialogueOfCombat();
+	}
+}
+
+void AAurenCharacter::ActivateSanctum()
+{
+	if (bKneeling || !DeathSystem || !DeathSystem->IsAlive() || !HasAbility(EDBDAbility::Sanctum)) return;
+	if (Sanctum && Sanctum->TryPlant() && NativeAnim)
+	{
+		NativeAnim->PlayClip(TEXT("Pulse"));   // the same raised-hands release reads as planting light
+	}
+}
+
 void AAurenCharacter::BeamStart()
 {
-	if (bKneeling) return;
+	if (bKneeling || !HasAbility(EDBDAbility::Beam)) return;
 	if (Beam)
 	{
 		Beam->StartBeam();

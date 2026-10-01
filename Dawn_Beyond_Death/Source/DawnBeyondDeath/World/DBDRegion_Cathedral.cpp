@@ -70,7 +70,8 @@ namespace
 			// STORY.md Scene 15 - Grace 4: the frozen forms illuminate and the Lurkers scatter, restoring
 			// Light, when Auren is deep in the Library of Names (heaviest Lurker density in the region).
 			// Cath.Soren.05 (DIALOGUE.md 3.4) fires alongside it.
-			GraceEvents.Add({TEXT("Cath.Grace4"), M2(-700, -550), EGraceTriggerCondition::PlayerProximity, M(10), 0.3f, TEXT("Cath.Soren.05")});
+			GraceEvents.Add({TEXT("Cath.Grace4"), M2(-700, -550), EGraceTriggerCondition::PlayerProximity, M(10), 0.3f, TEXT("Cath.Soren.05"),
+			                 EDBDAbility::Sanctum});      // FINALE.md §2: the frozen forms give Sanctum
 		}
 
 		float HeightM(float X, float Y) const

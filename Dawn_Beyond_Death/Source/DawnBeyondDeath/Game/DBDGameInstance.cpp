@@ -73,8 +73,27 @@ void UDBDGameInstance::ResetForNewGame()
 	bHasSnapshot         = false;
 	LastShrineId         = NAME_None;
 	bShouldResumeAtLastShrine = false;
+	UnlockedAbilityMask  = 1 << int32(EDBDAbility::Pulse);
+	PurifiedCount        = 0;
+	DestroyedCount       = 0;
 	ClearShrineProgress();
 	FiredStoryBeats.Empty();
+}
+
+bool UDBDGameInstance::HasAbility(EDBDAbility Ability) const
+{
+	return Ability != EDBDAbility::None && (UnlockedAbilityMask & (1 << int32(Ability))) != 0;
+}
+
+void UDBDGameInstance::UnlockAbility(EDBDAbility Ability, bool bAnnounce)
+{
+	if (Ability == EDBDAbility::None || HasAbility(Ability)) return;
+	UnlockedAbilityMask |= 1 << int32(Ability);
+	UE_LOG(LogTemp, Display, TEXT("DBDAbility: unlocked %s"), *DBDAbility::DisplayName(Ability).ToString());
+	if (bAnnounce)
+	{
+		OnAbilityUnlocked.Broadcast(Ability);
+	}
 }
 
 void UDBDGameInstance::WriteSaveGame()
@@ -113,6 +132,9 @@ void UDBDGameInstance::WriteSaveGame()
 	Save->GraceNormalized = Grace;
 	Save->TouchedShrineIds = TouchedShrineIds.Array();
 	Save->FiredStoryBeats = FiredStoryBeats.Array();
+	Save->UnlockedAbilityMask = UnlockedAbilityMask;
+	Save->PurifiedCount = PurifiedCount;
+	Save->DestroyedCount = DestroyedCount;
 
 	UGameplayStatics::SaveGameToSlot(Save, DBDSaveSlotName, DBDSaveUserIndex);
 
@@ -142,6 +164,9 @@ bool UDBDGameInstance::LoadSaveGameAndTravel()
 	TouchedShrineIds     = TSet<FName>(Save->TouchedShrineIds);
 	FiredStoryBeats      = TSet<FName>(Save->FiredStoryBeats);
 	LastShrineId         = Save->LastShrineId;
+	UnlockedAbilityMask  = Save->UnlockedAbilityMask | (1 << int32(EDBDAbility::Pulse));
+	PurifiedCount        = Save->PurifiedCount;
+	DestroyedCount       = Save->DestroyedCount;
 	bHasSnapshot         = true;
 	bShouldResumeAtLastShrine = true;
 

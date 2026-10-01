@@ -1,6 +1,7 @@
 #include "Abilities/PulseAbility.h"
 #include "Characters/EnemyCharacterBase.h"
 #include "Components/DawnLightComponent.h"
+#include "Game/DBDGameInstance.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "NiagaraFunctionLibrary.h"
@@ -52,7 +53,8 @@ bool UPulseAbility::ActivatePulse()
 		if (!Enemy || !Enemy->IsAlive()) continue;
 
 		// Apply scaled damage
-		Enemy->ApplyDamage(BaseDamage * LightScale, Owner, TEXT("Pulse"));
+		const UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetWorld()->GetGameInstance());
+		Enemy->ApplyDamage(BaseDamage * LightScale * (GI ? GI->GetMercyMultiplier() : 1.0f), Owner, TEXT("Pulse"));
 
 		// Radial repel
 		FVector Dir = (Enemy->GetActorLocation() - Owner->GetActorLocation()).GetSafeNormal();

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Abilities/DBDAbilityTypes.h"
 #include "DBDCorruptGraceScene.generated.h"
 
 class USphereComponent;
@@ -47,6 +48,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Story")
 	float HoldSeconds = 4.0f;
+
+	/** Ability this Grace gives Auren (FINALE.md §2). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Story")
+	EDBDAbility GrantsAbility = EDBDAbility::None;
 
 protected:
 	virtual void BeginPlay() override;

@@ -1,8 +1,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Abilities/DBDAbilityTypes.h"
 #include "Engine/GameInstance.h"
 #include "DBDGameInstance.generated.h"
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FDBDOnAbilityUnlocked, EDBDAbility /*Ability*/);
 
 /**
  * UDBDGameInstance
@@ -129,6 +132,40 @@ public:
 	UPROPERTY(BlueprintReadWrite, Category="Dawn|Persistence")
 	bool bShouldResumeAtLastShrine = false;
 
+	// ── Abilities (FINALE.md §2) ─────────────────────────────────────────────
+	UFUNCTION(BlueprintPure, Category="Dawn|Abilities")
+	bool HasAbility(EDBDAbility Ability) const;
+
+	/**
+	 * Unlocks an ability for the rest of the run. bAnnounce broadcasts OnAbilityUnlocked so the
+	 * HUD names it and its controls; the region safety net (ADBDRegionActor) unlocks silently.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Abilities")
+	void UnlockAbility(EDBDAbility Ability, bool bAnnounce = true);
+
+	FDBDOnAbilityUnlocked OnAbilityUnlocked;
+
+	// ── Mercy (FINALE.md §5) - decides the ending and strengthens Auren ─────────
+	UFUNCTION(BlueprintCallable, Category="Dawn|Mercy")
+	void RegisterCorruptPurified() { ++PurifiedCount; }
+
+	UFUNCTION(BlueprintCallable, Category="Dawn|Mercy")
+	void RegisterCorruptDestroyed() { ++DestroyedCount; }
+
+	UFUNCTION(BlueprintPure, Category="Dawn|Mercy")
+	int32 GetPurifiedCount() const { return PurifiedCount; }
+
+	UFUNCTION(BlueprintPure, Category="Dawn|Mercy")
+	int32 GetDestroyedCount() const { return DestroyedCount; }
+
+	/** True if this run ends in Purification: more Corrupts purified than destroyed. */
+	UFUNCTION(BlueprintPure, Category="Dawn|Mercy")
+	bool IsMercifulRun() const { return PurifiedCount > DestroyedCount; }
+
+	/** Damage multiplier for Pulse and Beam: +5% per purified Corrupt, up to +50%. */
+	UFUNCTION(BlueprintPure, Category="Dawn|Mercy")
+	float GetMercyMultiplier() const { return 1.0f + 0.05f * FMath::Min(PurifiedCount, 10); }
+
 protected:
 	virtual void Init() override;
 
@@ -136,4 +173,9 @@ private:
 	TSet<FName> TouchedShrineIds;
 	TSet<FName> FiredStoryBeats;
 	bool bHasSnapshot = false;
+
+	/** Bit per EDBDAbility. A new run starts with Pulse only. */
+	int32 UnlockedAbilityMask = 1 << int32(EDBDAbility::Pulse);
+	int32 PurifiedCount = 0;
+	int32 DestroyedCount = 0;
 };

@@ -156,6 +156,16 @@ void ADBDRegionActor::StartRegion()
 			}
 			GI->bShouldResumeAtLastShrine = false;
 		}
+
+		// Safety net (FINALE.md §2): entering a region always has the earlier regions' abilities,
+		// even if their Grace moment was missed or the region was entered directly (tests, debug).
+		switch (Region)
+		{
+		case EDBDRegion::BreakingDawn: GI->UnlockAbility(EDBDAbility::Sanctum, false); [[fallthrough]];
+		case EDBDRegion::Cathedral:    GI->UnlockAbility(EDBDAbility::LightStep, false); [[fallthrough]];
+		case EDBDRegion::Veilwood:     GI->UnlockAbility(EDBDAbility::Beam, false); break;
+		default: break;
+		}
 	}
 
 	BuildMaterials();
@@ -689,6 +699,7 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		GraceActor->TriggerThreshold = Gr.Threshold;
 		GraceActor->LightRestoreNormalized = Gr.LightRestore;
 		GraceActor->LineId = Gr.LineId;
+		GraceActor->GrantsAbility = Gr.GrantsAbility;
 		GraceActor->FinishSpawning(Xf);
 		Chunk.Spawned.Add(GraceActor);
 	}
@@ -707,6 +718,7 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		Scene->StepToLocation = StepP;
 		Scene->FreezeLurkerRadius = C.FreezeLurkerRadius;
 		Scene->HoldSeconds = C.HoldSeconds;
+		Scene->GrantsAbility = C.GrantsAbility;
 		Scene->FinishSpawning(Xf);
 		Chunk.Spawned.Add(Scene);
 	}

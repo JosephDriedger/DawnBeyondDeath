@@ -40,4 +40,15 @@ public:
 
 	UPROPERTY()
 	TArray<FName> FiredStoryBeats;
+
+	/** Bit per EDBDAbility (FINALE.md §2). */
+	UPROPERTY()
+	int32 UnlockedAbilityMask = 0;
+
+	/** Corrupts purified / destroyed this run - decides the ending (FINALE.md §5). */
+	UPROPERTY()
+	int32 PurifiedCount = 0;
+
+	UPROPERTY()
+	int32 DestroyedCount = 0;
 };

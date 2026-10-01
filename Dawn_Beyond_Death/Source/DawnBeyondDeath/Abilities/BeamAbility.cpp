@@ -2,6 +2,7 @@
 #include "Characters/EnemyCharacterBase.h"
 #include "Characters/CorruptCharacter.h"
 #include "Components/DawnLightComponent.h"
+#include "Game/DBDGameInstance.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/Character.h"
 #include "NiagaraFunctionLibrary.h"
@@ -97,7 +98,8 @@ void UBeamAbility::TickComponent(float DeltaTime, ELevelTick TickType,
 	// Apply damage to current target
 	if (NewTarget && NewTarget->IsAlive())
 	{
-		NewTarget->ApplyDamage(DamagePerSecond * DeltaTime, Owner, TEXT("Beam"));
+		const UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetWorld()->GetGameInstance());
+		NewTarget->ApplyDamage(DamagePerSecond * DeltaTime * (GI ? GI->GetMercyMultiplier() : 1.0f), Owner, TEXT("Beam"));
 	}
 
 	// Beam endpoint: target location if we have one, otherwise max-range point ahead

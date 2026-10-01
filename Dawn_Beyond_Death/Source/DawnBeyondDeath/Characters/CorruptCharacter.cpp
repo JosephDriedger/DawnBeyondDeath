@@ -7,6 +7,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Anim/DBDAnimInstance.h"
 #include "Game/DBDDialogueSubsystem.h"
+#include "Game/DBDGameInstance.h"
 
 ACorruptCharacter::ACorruptCharacter()
 {
@@ -129,6 +130,11 @@ void ACorruptCharacter::ExecutePurification(AActor* DamageCauser)
 		PurifyLength = NativeAnim->PlayClip(TEXT("Purify"));
 	}
 
+	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
+	{
+		GI->RegisterCorruptPurified();
+	}
+
 	// Restore light to Auren
 	if (AAurenCharacter* Auren = Cast<AAurenCharacter>(DamageCauser))
 	{
@@ -173,6 +179,11 @@ void ACorruptCharacter::ExecutePurification(AActor* DamageCauser)
 void ACorruptCharacter::ExecuteDestruction(AActor* DamageCauser)
 {
 	OnCorruptDestroyed.Broadcast();
+
+	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
+	{
+		GI->RegisterCorruptDestroyed();
+	}
 
 	// Decrease Repentance — threat removed
 	if (AAurenCharacter* Auren = Cast<AAurenCharacter>(DamageCauser))

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Abilities/DBDAbilityTypes.h"
 #include "Actors/GraceEventActor.h"
 #include "World/DBDMeshBuilder.h"
 #include "DBDRegionDef.generated.h"
@@ -112,6 +113,8 @@ struct FDBDGraceSpawn
 	float LightRestore = 0.25f;
 	/** If set, fires this UDBDDialogueSubsystem line alongside the restore. NAME_None = silent. */
 	FName LineId = NAME_None;
+	/** Ability this Grace gives Auren (FINALE.md §2). None = Light only. */
+	EDBDAbility GrantsAbility = EDBDAbility::None;
 };
 
 /** A placed Corrupt rises and steps into a Lurker pack blocking the path (STORY.md Scene 10 / WORLDS.md "Grace 3"). See ADBDCorruptGraceScene. */
@@ -128,6 +131,8 @@ struct FDBDCorruptGraceSceneSpawn
 	/** Lurkers within this radius of StepToPos are frozen when the scene fires - the path clears. */
 	float FreezeLurkerRadius = 900.0f;
 	float HoldSeconds = 4.0f;
+	/** Ability this Grace gives Auren (FINALE.md §2). */
+	EDBDAbility GrantsAbility = EDBDAbility::None;
 };
 
 /** Everything the region actor needs to dress the sky, fog and light of a region. */

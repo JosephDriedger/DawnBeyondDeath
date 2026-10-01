@@ -136,6 +136,9 @@ Auren raises Pulse. Soren doesn't fight it.
 | Writing | New DIALOGUE.md lines for phases, memories, endings | DIALOGUE.md §4 |
 | Boss health | Light cracking through Soren's darkness as he weakens (material parameter driven by health) | — |
 
+**Progress:** (1) is done, and the purified/destroyed counts from (2) are tracked and saved
+(`UDBDGameInstance::IsMercifulRun`) — nothing reads them for the ending yet. Region combat (6) is untouched.
+
 Suggested order: (1) ability unlock system + Light Step and Sanctum, (2) choices tracking + ending selection,
 (3) boss AI + arena, playable without cutscenes, (4) cutscene player, (5) memories + endings,
 (6) region combat retuned around the abilities, (7) restoration material + animation polish.

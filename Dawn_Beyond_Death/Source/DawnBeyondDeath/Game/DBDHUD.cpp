@@ -120,6 +120,32 @@ public:
 				]
 			]
 
+			// A new ability - its name and controls (FINALE.md §2), upper third, fades on its own.
+			+ SOverlay::Slot()
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Top)
+			.Padding(FMargin(0.0f, 150.0f, 0.0f, 0.0f))
+			[
+				SNew(SVerticalBox)
+				.Visibility_Lambda([this]() { return AbilityAlpha() > 0.0f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 0.0f, 0.0f, 6.0f))
+				[
+					SAssignNew(AbilityNameText, STextBlock)
+					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 30))
+					.ColorAndOpacity_Lambda([this]() { return FSlateColor(FLinearColor(1.0f, 0.93f, 0.74f, AbilityAlpha())); })
+					.ShadowOffset(FVector2D(1.0f, 1.0f))
+					.ShadowColorAndOpacity_Lambda([this]() { return FLinearColor(0.0f, 0.0f, 0.0f, 0.85f * AbilityAlpha()); })
+				]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+				[
+					SAssignNew(AbilityHintText, STextBlock)
+					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 18))
+					.ColorAndOpacity_Lambda([this]() { return FSlateColor(FLinearColor(0.85f, 0.82f, 0.76f, AbilityAlpha())); })
+					.ShadowOffset(FVector2D(1.0f, 1.0f))
+					.ShadowColorAndOpacity_Lambda([this]() { return FLinearColor(0.0f, 0.0f, 0.0f, 0.85f * AbilityAlpha()); })
+				]
+			]
+
 			// Pause (DIALOGUE.md §6 - four words, nothing more).
 			+ SOverlay::Slot()
 			.HAlign(HAlign_Center)
@@ -195,6 +221,22 @@ public:
 				bDeathActive = false;
 			}
 		}
+
+		if (AbilityElapsed >= 0.0f)
+		{
+			AbilityElapsed += InDeltaTime;
+			if (AbilityElapsed >= AbilityFadeIn + AbilityHold + AbilityFadeOut)
+			{
+				AbilityElapsed = -1.0f;
+			}
+		}
+	}
+
+	void ShowAbilityNotice(const FText& Name, const FText& Hint)
+	{
+		AbilityNameText->SetText(Name);
+		AbilityHintText->SetText(Hint);
+		AbilityElapsed = 0.0f;
 	}
 
 	void SetSubtitle(const FText& Text)
@@ -247,6 +289,14 @@ public:
 	}
 
 private:
+	float AbilityAlpha() const
+	{
+		if (AbilityElapsed < 0.0f) return 0.0f;
+		if (AbilityElapsed < AbilityFadeIn) return AbilityElapsed / AbilityFadeIn;
+		if (AbilityElapsed < AbilityFadeIn + AbilityHold) return 1.0f;
+		return FMath::Clamp(1.0f - (AbilityElapsed - AbilityFadeIn - AbilityHold) / AbilityFadeOut, 0.0f, 1.0f);
+	}
+
 	float DeathAlpha() const
 	{
 		if (!bDeathActive) return 0.0f;
@@ -305,6 +355,13 @@ private:
 
 	FVector2D CaptionScreenPos = FVector2D::ZeroVector;
 
+	TSharedPtr<STextBlock> AbilityNameText;
+	TSharedPtr<STextBlock> AbilityHintText;
+	float AbilityElapsed = -1.0f;
+	static constexpr float AbilityFadeIn = 0.6f;
+	static constexpr float AbilityHold = 4.0f;
+	static constexpr float AbilityFadeOut = 1.2f;
+
 	bool bDeathActive = false;
 	bool bDeathFullBeat = true;
 	float DeathElapsed = 0.0f;
@@ -343,7 +400,19 @@ void ADBDHUD::BeginPlay()
 				Dialogue->OnCaptionChanged.AddUObject(this, &ADBDHUD::HandleCaptionChanged);
 				Dialogue->OnDeathLine.AddUObject(this, &ADBDHUD::HandleDeathLine);
 			}
+			if (UDBDGameInstance* DBDGI = Cast<UDBDGameInstance>(GI))
+			{
+				DBDGI->OnAbilityUnlocked.AddUObject(this, &ADBDHUD::HandleAbilityUnlocked);
+			}
 		}
+	}
+}
+
+void ADBDHUD::HandleAbilityUnlocked(EDBDAbility Ability)
+{
+	if (HUDWidget.IsValid())
+	{
+		HUDWidget->ShowAbilityNotice(DBDAbility::DisplayName(Ability), DBDAbility::ControlHint(Ability));
 	}
 }
 
@@ -358,6 +427,10 @@ void ADBDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 				Dialogue->OnSubtitleChanged.RemoveAll(this);
 				Dialogue->OnCaptionChanged.RemoveAll(this);
 				Dialogue->OnDeathLine.RemoveAll(this);
+			}
+			if (UDBDGameInstance* DBDGI = Cast<UDBDGameInstance>(GI))
+			{
+				DBDGI->OnAbilityUnlocked.RemoveAll(this);
 			}
 		}
 	}
