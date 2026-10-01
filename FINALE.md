@@ -1,6 +1,6 @@
 # Dawn Beyond Death — Finale Plan (Act Four rework)
 
-**Status:** Agreed 2026-09-30 (decisions in §8); not yet implemented. Replaces STORY.md Scenes 18–20b and DIALOGUE.md §4.
+**Status:** Agreed 2026-09-30 (decisions in §8); implemented 2026-10-01 except region combat (6) and the restoration material (7). Replaces STORY.md Scenes 18–20b and DIALOGUE.md §4.
 Companion to [STORY.md](STORY.md), [DIALOGUE.md](DIALOGUE.md), [WORLDS.md](WORLDS.md).
 
 ---
@@ -136,11 +136,20 @@ Auren raises Pulse. Soren doesn't fight it.
 | Writing | New DIALOGUE.md lines for phases, memories, endings | DIALOGUE.md §4 |
 | Boss health | Light cracking through Soren's darkness as he weakens (material parameter driven by health) | — |
 
-**Progress:** (1) is done, and the purified/destroyed counts from (2) are tracked and saved
-(`UDBDGameInstance::IsMercifulRun`) — nothing reads them for the ending yet. (3) is playable: three phases with
-breaks, Strike / Wrath ring / Lurker calls / drain / arena pillars, the death checkpoint and the health glow, all
-in `ASorenCharacter` (`OnPhaseBroken` and `OnSorenDefeated` are where (5) hooks in). Untuned, and the glow reads
-as mottled texture rather than light cracking through. Region combat (6) is untouched.
+**Progress:** (1) abilities, (2) choices tracking, (3) the boss fight, (4) the cutscene player and (5) the memories and
+both endings are done and have been played through headlessly (screenshots of every act). Still open: (6) region combat
+retuned around the abilities, (7) the violet-to-gold restoration material (Soren turns white, not gold, in Purification;
+the glow reads as mottled texture, not light cracking through) and the clips below.
+
+Where it lives: `ASorenCharacter` runs the fight; `ADBDFinaleDirector` (Game/DBDFinale.cpp) holds the scripts for
+the three memories, the break scenes and both endings, and listens to `OnPhaseBroken` / `OnSorenDefeated`;
+`ADBDCutscenePlayer` (Game/DBDCutscene.cpp) plays any `FDBDCutsceneDef` (acts of shots, figures, props, timed actions,
+lines, grade, fades). Memories play on a stage 600 m above the terrace with translucent figures. The ending is
+`UDBDGameInstance::IsMercifulRun()`, then the end card, then the Main Menu.
+
+Animation: no new clips were authored. The memories reuse Soren Watch/Strike/Kneel and Auren Pulse/Beam/Death/Kneel;
+the lantern hand-off, the shield, Soren stepping back, the embrace and standing together are staged with walking, facing,
+a held lantern prop and camera cuts. Real clips for those (Tools/anim) would lift the memories most.
 
 Suggested order: (1) ability unlock system + Light Step and Sanctum, (2) choices tracking + ending selection,
 (3) boss AI + arena, playable without cutscenes, (4) cutscene player, (5) memories + endings,

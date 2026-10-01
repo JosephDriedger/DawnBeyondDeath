@@ -420,6 +420,12 @@ The path is clear. The stillness has weight.
 
 ---
 
+> **Scenes 18–20b are superseded by [FINALE.md](FINALE.md) (2026-09-30), and the game now plays that version.**
+> The fight is winnable, in three phases, with a memory of Soren and Auren before the fall between each phase.
+> The ending is chosen by the run's mercy (Corrupts purified vs destroyed, not Repentance): **Purification** restores
+> Soren and the brotherhood; **Elimination** ends him, and it is a loss. The scenes below are kept as the original
+> draft; Scene 19 (Grace) is not used. The dawn still breaks in both endings.
+
 ### Scene 18 — The Final Confrontation
 **[CUTSCENE → GAMEPLAY → CUTSCENE]**
 
@@ -559,7 +565,7 @@ Fade to black.
 | 15. Grace Event | CUTSCENE | Cathedral | Grace from the Cathedral itself |
 | 16. Exit Cathedral | GAMEPLAY | Cathedral | You Cannot Perfect Yourself; choices locked in |
 | 17. Enter Breaking Dawn | GAMEPLAY | Breaking Dawn | Space before the ending |
-| 18. Final Confrontation | CUTSCENE → GAMEPLAY → CUTSCENE | Breaking Dawn | Unwinnable fight; You Cannot Perfect Yourself |
-| 19. The Grace Event | CUTSCENE | Breaking Dawn | The dawn — unearned, final, largest Grace |
-| 20a. The Passing | CUTSCENE | Breaking Dawn | High Repentance ending — Soren transformed |
-| 20b. The Destruction | CUTSCENE | Breaking Dawn | Low Repentance ending — Soren destroyed |
+| 18. Final Confrontation | CUTSCENE → GAMEPLAY → CUTSCENE | Breaking Dawn | *(see FINALE.md)* Winnable three-phase fight; a memory of who Soren was after each phase |
+| 19. The Grace Event | CUTSCENE | Breaking Dawn | *(not used - FINALE.md)* |
+| 20a. Purification | CUTSCENE | Breaking Dawn | *(FINALE.md)* More Corrupts purified than destroyed - Soren restored, the brotherhood with him |
+| 20b. Elimination | CUTSCENE | Breaking Dawn | *(FINALE.md)* Otherwise - Auren ends Soren; the cost of winning |

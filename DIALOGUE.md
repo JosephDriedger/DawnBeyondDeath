@@ -117,29 +117,42 @@ Delivery: measured, unsettled — for the first time he does not have the answer
 
 ## 4. THE BREAKING DAWN
 
-### 4.1 The final confrontation (Scene 18)
+Rewritten for the finale in [FINALE.md](FINALE.md): a winnable three-phase fight, a memory between phases, two endings.
+Soren speaks in the memories as he *was* (§0.1 still holds: Auren never speaks). Memory lines are part of full cutscenes
+with the camera locked; everything else is a normal subtitle.
+
+### 4.1 The fight
 | Id | Trigger | Text |
 |---|---|---|
 | `Dawn.Soren.01` **(canon)** | The confrontation begins | "Whatever sent you back — it won't matter. Nothing here passes through." |
-| `Dawn.Soren.02` | First time Auren's Light falls below 25 % in the fight | "There it is. The part of you that can't hold." |
-| `Dawn.Soren.03` | Auren purifies a Corrupt in the middle of the fight | "Still. After all of this." |
-| `Dawn.Soren.04` | Grace 5 (the dawn begins) | "That isn't mine." |
+| `Dawn.Break.1` | Soren breaks after phase 1, on his knees | "You still fight the way I taught you." |
+| `Dawn.Break.2` | Soren breaks after phase 2 | "I took every blow meant for you. Every one." |
+| `Dawn.Break.3` | Soren is defeated | "I couldn't go. Not while you were still out here." |
 
-### 4.2 The endings (Scenes 20a / 20b)
-Both endings close on **the same image**: Auren, alone, standing in the dawn. Neither ends on a line of text.
+*(Dawn.Soren.02-04 from the old script are kept in code but no longer fire.)*
 
-**The Passing — high Repentance (Scene 20a)**
-| Id | Text |
-|---|---|
-| `End.Pass.01` **(canon)** | "I don't know what this is." |
-| `End.Pass.02` | "It's warm." |
-| `End.Pass.03` | "Auren — go on. I'll follow." |
+### 4.2 The memories — Soren before the fall
+| # | Memory | Id | Text |
+|---|---|---|---|
+| 1 | **The Vigil Before** (night, two Angels on a wall above a lit city) | `Mem.Vigil.01` | "Look at them. Every light down there is someone who gets to sleep." |
+| | | `Mem.Vigil.02` *(as he hands Auren the lantern)* | "Your turn. I'll stay, though. I always stay." |
+| 2 | **The Shield** (a battle in the light; Soren steps between Auren and the blow) | `Mem.Shield.01` | "Behind me." |
+| | | `Mem.Shield.02` | "Get up. I've got you. I've always got you." |
+| 3 | **The Refusal** (Soren, dying, before the Passing Door) | `Mem.Refusal.01` | "It's all right. It doesn't hurt." |
+| | | `Mem.Refusal.02` *(he stands and walks away from the door)* | "Not yet. I'm not done keeping you safe." |
 
-**The Destruction — low Repentance (Scene 20b)**
-| Id | Text |
-|---|---|
-| `End.Dest.01` | "You could have stopped." |
-| `End.Dest.02` | "…so could I." |
+### 4.3 The endings
+Chosen by the run: Corrupts purified more than destroyed -> **Purification**, otherwise **Elimination**.
+Both open on Soren on his knees (`Dawn.Soren.05`: "I'm tired, Auren. I've kept watch so long.") and close on the same
+framing at the cliff edge, facing the sunrise: two figures, or one and the space beside him. Then the title card.
+
+| Ending | Id | Text |
+|---|---|---|
+| **Purification** | `End.Pure.01` | "I don't know what this is." |
+| | `End.Pure.02` | "It's warm." |
+| | `End.Pure.03` | "…Auren. You came back for me. Even after all of it." |
+| **Elimination** | `End.Elim.01` | "I kept you safe as long as I could." |
+| | `End.Elim.02` *(the Soren of the memories, for one beat)* | "Keep the lantern lit." |
 
 ---
 
