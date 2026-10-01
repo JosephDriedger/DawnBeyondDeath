@@ -170,7 +170,7 @@ void UDBDTestHarness::Run(const FStep& Step)
 		APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
 		if (ADBDHUD* HUD = PC ? Cast<ADBDHUD>(PC->GetHUD()) : nullptr)
 		{
-			HUD->TogglePause();
+			if (Step.Args == TEXT("settings")) { HUD->OpenSettings(); } else { HUD->TogglePause(); }
 		}
 	}
 	else if (V == TEXT("look") && Auren)
