@@ -79,6 +79,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dawn|Region")
 	void SetBeaconVisible(bool bVisible);
 
+	/** A cutscene's sky - a memory happens at another time of day. GlowScale/SunScale multiply the region's own. */
+	void SetSkyOverride(const FLinearColor& Zenith, const FLinearColor& Horizon, float GlowScale, float SunScale);
+	void ClearSkyOverride();
+
+	/** Horizontal direction of the sky's glow (the Breaking Dawn: where the sun comes up). */
+	FVector GetSunriseDirection() const;
+
+	float GetExposureBias() const;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;

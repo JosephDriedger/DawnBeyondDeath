@@ -798,3 +798,43 @@ void ADBDRegionActor::SetBeaconVisible(bool bVisible)
 		Beacon->SetVisibility(bVisible);
 	}
 }
+
+void ADBDRegionActor::SetSkyOverride(const FLinearColor& Zenith, const FLinearColor& Horizon, float GlowScale, float SunScale)
+{
+	if (!Def) return;
+	const FDBDAtmosphere A = Def->Atmosphere();
+	if (SkyMID)
+	{
+		SkyMID->SetVectorParameterValue(TEXT("ZenithColor"), Zenith);
+		SkyMID->SetVectorParameterValue(TEXT("HorizonColor"), Horizon);
+		SkyMID->SetScalarParameterValue(TEXT("GlowStrength"), A.GlowStrength * GlowScale);
+	}
+	if (Sun) Sun->SetIntensity(A.SunIntensity * SunScale);
+	if (Fill) Fill->SetIntensity(A.FillIntensity * SunScale);
+}
+
+void ADBDRegionActor::ClearSkyOverride()
+{
+	if (!Def) return;
+	const FDBDAtmosphere A = Def->Atmosphere();
+	if (SkyMID)
+	{
+		SkyMID->SetVectorParameterValue(TEXT("ZenithColor"), A.SkyZenith);
+		SkyMID->SetVectorParameterValue(TEXT("HorizonColor"), A.SkyHorizon);
+		SkyMID->SetScalarParameterValue(TEXT("GlowStrength"), A.GlowStrength);
+	}
+	if (Sun) Sun->SetIntensity(A.SunIntensity);
+	if (Fill) Fill->SetIntensity(A.FillIntensity);
+}
+
+FVector ADBDRegionActor::GetSunriseDirection() const
+{
+	const FVector G = Def ? Def->Atmosphere().GlowDirection : FVector::ForwardVector;
+	const FVector Flat(G.X, G.Y, 0.0f);
+	return Flat.IsNearlyZero() ? FVector::ForwardVector : Flat.GetSafeNormal();
+}
+
+float ADBDRegionActor::GetExposureBias() const
+{
+	return Def ? Def->Atmosphere().ExposureBias : 0.0f;
+}
