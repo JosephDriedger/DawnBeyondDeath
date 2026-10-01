@@ -35,6 +35,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Dawn|HUD")
 	void OpenSettings();
 
+	/** The game's last screen: a title over a full-screen fade (light after Purification, dark after Elimination). */
+	void ShowEndCard(const FText& Title, const FText& Line, bool bLight);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;

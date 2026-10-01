@@ -146,6 +146,36 @@ public:
 				]
 			]
 
+			// The end card, over whatever the ending faded to (FINALE.md §6).
+			+ SOverlay::Slot()
+			[
+				SNew(SBorder)
+				.Visibility_Lambda([this]() { return EndCardElapsed >= 0.0f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+				.BorderBackgroundColor_Lambda([this]()
+				{
+					const FLinearColor Bg = bEndCardLight ? FLinearColor(0.97f, 0.95f, 0.9f) : FLinearColor::Black;
+					return FSlateColor(FLinearColor(Bg.R, Bg.G, Bg.B, EndCardAlpha(0.0f, 1.5f)));
+				})
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 0.0f, 0.0f, 22.0f))
+					[
+						SAssignNew(EndTitleText, STextBlock)
+						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 46))
+						.ColorAndOpacity_Lambda([this]() { return FSlateColor(EndCardInk(EndCardAlpha(1.5f, 2.5f))); })
+					]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					[
+						SAssignNew(EndLineText, STextBlock)
+						.Font(FCoreStyle::GetDefaultFontStyle("Italic", 20))
+						.ColorAndOpacity_Lambda([this]() { return FSlateColor(EndCardInk(0.8f * EndCardAlpha(3.5f, 2.0f))); })
+					]
+				]
+			]
+
 			// Pause (DIALOGUE.md §6 - four words, nothing more).
 			+ SOverlay::Slot()
 			.HAlign(HAlign_Center)
@@ -222,6 +252,11 @@ public:
 			}
 		}
 
+		if (EndCardElapsed >= 0.0f)
+		{
+			EndCardElapsed += InDeltaTime;
+		}
+
 		if (AbilityElapsed >= 0.0f)
 		{
 			AbilityElapsed += InDeltaTime;
@@ -237,6 +272,14 @@ public:
 		AbilityNameText->SetText(Name);
 		AbilityHintText->SetText(Hint);
 		AbilityElapsed = 0.0f;
+	}
+
+	void ShowEndCard(const FText& Title, const FText& Line, bool bLight)
+	{
+		EndTitleText->SetText(Title);
+		EndLineText->SetText(Line);
+		bEndCardLight = bLight;
+		EndCardElapsed = 0.0f;
 	}
 
 	void SetSubtitle(const FText& Text)
@@ -289,6 +332,19 @@ public:
 	}
 
 private:
+	/** 0 -> 1 between Start and Start+Fade seconds into the end card. */
+	float EndCardAlpha(float Start, float Fade) const
+	{
+		if (EndCardElapsed < 0.0f) return 0.0f;
+		return FMath::Clamp((EndCardElapsed - Start) / Fade, 0.0f, 1.0f);
+	}
+
+	FLinearColor EndCardInk(float Alpha) const
+	{
+		const FLinearColor Ink = bEndCardLight ? FLinearColor(0.22f, 0.18f, 0.13f) : FLinearColor(0.96f, 0.92f, 0.84f);
+		return FLinearColor(Ink.R, Ink.G, Ink.B, Alpha);
+	}
+
 	float AbilityAlpha() const
 	{
 		if (AbilityElapsed < 0.0f) return 0.0f;
@@ -354,6 +410,11 @@ private:
 	bool bPauseOpen = false;
 
 	FVector2D CaptionScreenPos = FVector2D::ZeroVector;
+
+	TSharedPtr<STextBlock> EndTitleText;
+	TSharedPtr<STextBlock> EndLineText;
+	float EndCardElapsed = -1.0f;
+	bool bEndCardLight = false;
 
 	TSharedPtr<STextBlock> AbilityNameText;
 	TSharedPtr<STextBlock> AbilityHintText;
@@ -543,6 +604,14 @@ void ADBDHUD::TogglePause()
 	if (HUDWidget.IsValid())
 	{
 		HUDWidget->SetPauseVisible(bPaused);
+	}
+}
+
+void ADBDHUD::ShowEndCard(const FText& Title, const FText& Line, bool bLight)
+{
+	if (HUDWidget.IsValid())
+	{
+		HUDWidget->ShowEndCard(Title, Line, bLight);
 	}
 }
 

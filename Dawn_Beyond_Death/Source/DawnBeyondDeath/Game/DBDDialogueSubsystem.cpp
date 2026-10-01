@@ -167,11 +167,27 @@ void UDBDDialogueSubsystem::PopulateLines()
 	Add(TEXT("Dawn.Soren.03"), TEXT("Still. After all of this."), 15, false);
 	Add(TEXT("Dawn.Soren.04"), TEXT("That isn't mine."), 25, true);
 
-	Add(TEXT("End.Pass.01"), TEXT("I don't know what this is."), 30, true);
-	Add(TEXT("End.Pass.02"), TEXT("It's warm."), 30, true);
-	Add(TEXT("End.Pass.03"), TEXT("Auren - go on. I'll follow."), 30, true);
-	Add(TEXT("End.Dest.01"), TEXT("You could have stopped."), 30, true);
-	Add(TEXT("End.Dest.02"), TEXT("...so could I."), 30, true);
+	Add(TEXT("Dawn.Soren.05"), TEXT("I'm tired, Auren. I've kept watch so long."), 30, false);
+
+	// Soren on his knees between phases, just before each memory (FINALE.md §4).
+	Add(TEXT("Dawn.Break.1"), TEXT("You still fight the way I taught you."), 30, false);
+	Add(TEXT("Dawn.Break.2"), TEXT("I took every blow meant for you. Every one."), 30, false);
+	Add(TEXT("Dawn.Break.3"), TEXT("I couldn't go. Not while you were still out here."), 30, false);
+
+	// The memories - Soren as he was.
+	Add(TEXT("Mem.Vigil.01"), TEXT("Look at them. Every light down there is someone who gets to sleep."), 30, false);
+	Add(TEXT("Mem.Vigil.02"), TEXT("Your turn. I'll stay, though. I always stay."), 30, false);
+	Add(TEXT("Mem.Shield.01"), TEXT("Behind me."), 30, false);
+	Add(TEXT("Mem.Shield.02"), TEXT("Get up. I've got you. I've always got you."), 30, false);
+	Add(TEXT("Mem.Refusal.01"), TEXT("It's all right. It doesn't hurt."), 30, false);
+	Add(TEXT("Mem.Refusal.02"), TEXT("Not yet. I'm not done keeping you safe."), 30, false);
+
+	// The endings (FINALE.md §6).
+	Add(TEXT("End.Pure.01"), TEXT("I don't know what this is."), 30, false);
+	Add(TEXT("End.Pure.02"), TEXT("It's warm."), 30, false);
+	Add(TEXT("End.Pure.03"), TEXT("...Auren. You came back for me. Even after all of it."), 30, false);
+	Add(TEXT("End.Elim.01"), TEXT("I kept you safe as long as I could."), 30, false);
+	Add(TEXT("End.Elim.02"), TEXT("Keep the lantern lit."), 30, false);
 
 	// ── 5.1 Death screen ─────────────────────────────────────────────────────
 	Add(TEXT("Death.Lurker"), TEXT("The dark was hungry, and he was the only light left."), 0, false);

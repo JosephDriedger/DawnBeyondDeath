@@ -5,6 +5,7 @@
 #include "Components/SphereComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Game/DBDDialogueSubsystem.h"
+#include "Game/DBDFinale.h"
 #include "Game/DBDStoryDirector.h"
 
 ADBDSorenAppearScene::ADBDSorenAppearScene()
@@ -57,7 +58,10 @@ void ADBDSorenAppearScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Oth
 
 	UGameInstance* GI = GetGameInstance();
 	UDBDStoryDirector* Director = GI ? GI->GetSubsystem<UDBDStoryDirector>() : nullptr;
-	if (!Director || !Director->TryFireBeat(BeatId)) return;
+	if (!Director) return;
+	// The confrontation must play every time Auren arrives: once fired, the beat is written into the
+	// save, and a run saved mid-fight would come back to a Soren who never fights.
+	if (!bBeginBossFightAfterLines && !Director->TryFireBeat(BeatId)) return;
 
 	bFired = true;
 	Director->SetEnemiesFrozen(true);
@@ -131,6 +135,11 @@ void ADBDSorenAppearScene::BeginCombat()
 {
 	if (Soren)
 	{
+		// The memories between phases and the ending (FINALE.md §4-6).
+		if (ADBDFinaleDirector* Finale = GetWorld()->SpawnActor<ADBDFinaleDirector>(ADBDFinaleDirector::StaticClass(), Soren->GetActorTransform()))
+		{
+			Finale->Begin(Soren);
+		}
 		Soren->BeginBossFight();
 	}
 
