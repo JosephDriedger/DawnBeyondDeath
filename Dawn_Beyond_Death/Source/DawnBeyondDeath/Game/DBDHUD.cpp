@@ -84,6 +84,7 @@ public:
 				.HAlign(HAlign_Center)
 				[
 					SAssignNew(SubtitleBorder, SBorder)
+					.Visibility(EVisibility::Collapsed)
 					.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
 					.BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.78f))
 					.Padding(FMargin(30.0f, 13.0f))
@@ -179,7 +180,12 @@ public:
 		}
 	}
 
-	void SetSubtitle(const FText& Text) { SubtitleText->SetText(Text); }
+	void SetSubtitle(const FText& Text)
+	{
+		SubtitleText->SetText(Text);
+		// The band's background would otherwise sit on screen as an empty box between lines.
+		SubtitleBorder->SetVisibility(Text.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible);
+	}
 	void SetInteractPrompt(const FText& Text) { InteractPromptText->SetText(Text); }
 	void SetCaptionText(const FText& Text) { CaptionText->SetText(Text); }
 	void SetCaptionScreenPos(const FVector2D& Pos) { CaptionScreenPos = Pos; }
