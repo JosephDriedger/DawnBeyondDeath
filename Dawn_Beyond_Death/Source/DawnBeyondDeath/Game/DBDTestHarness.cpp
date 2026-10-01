@@ -9,7 +9,10 @@
 #include "Camera/CameraComponent.h"
 #include "Engine/Engine.h"
 #include "EngineUtils.h"
+#include "Actors/ShrineActor.h"
+#include "Game/DBDGameInstance.h"
 #include "Game/DBDHUD.h"
+#include "Interfaces/Interactable.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "World/DBDRegionActor.h"
@@ -133,6 +136,33 @@ void UDBDTestHarness::Run(const FStep& Step)
 	else if (V == TEXT("quit"))
 	{
 		FPlatformMisc::RequestExit(false);
+	}
+	else if (V == TEXT("shrine") && Auren)
+	{
+		// Interact with the nearest shrine, exactly as pressing E in front of it would.
+		AShrineActor* Nearest = nullptr;
+		float Best = TNumericLimits<float>::Max();
+		for (TActorIterator<AShrineActor> It(GetWorld()); It; ++It)
+		{
+			const float D = FVector::Dist(It->GetActorLocation(), Auren->GetActorLocation());
+			if (D < Best) { Best = D; Nearest = *It; }
+		}
+		if (Nearest)
+		{
+			UE_LOG(LogTemp, Display, TEXT("DBDTest: touching shrine %s at %.0f cm"), *Nearest->ShrineId.ToString(), Best);
+			IInteractable::Execute_OnInteract(Nearest, Auren);
+		}
+	}
+	else if (V == TEXT("continue"))
+	{
+		// The main menu's Continue button. Only on the pawnless menu map, so it doesn't re-fire
+		// when the harness re-runs the same steps in the level Continue travels to.
+		const AGameModeBase* GM = GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr;
+		UDBDGameInstance* GI = GM ? Cast<UDBDGameInstance>(GetWorld()->GetGameInstance()) : nullptr;
+		if (GM && !GM->DefaultPawnClass && GI)
+		{
+			UE_LOG(LogTemp, Display, TEXT("DBDTest: continue -> %s"), GI->LoadSaveGameAndTravel() ? TEXT("travelling") : TEXT("no save"));
+		}
 	}
 	else if (V == TEXT("pause"))
 	{
