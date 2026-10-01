@@ -353,6 +353,19 @@ def _resurrect():
     ])
 
 
+def _take_lantern():
+    """Both hands open and low to receive the lantern, a held beat, then it is drawn in to the chest."""
+    CUP = armv(V(fwd=0.55, left=0.20, up=-0.70), V(fwd=0.95, left=-0.15, up=-0.15))
+    CHEST = armv(V(fwd=0.25, left=0.15, up=-0.90), V(fwd=0.70, left=-0.55, up=0.05))
+    return keys(BASE, [
+        (0.00, dict()),
+        (0.60, dict(hips=(0, 1, -2), sp=(5, 0, 0), hd=(5, 0, 0), la=CUP, ra=CUP)),
+        (1.50, dict(hips=(0, 1, -2), sp=(5, 0, 0), hd=(8, 0, 0), la=CUP, ra=CUP)),
+        (2.10, dict(hips=(0, 0, -1.6), sp=(2, 0, 0), hd=(4, 0, 0), la=CHEST, ra=CHEST)),
+        (2.80, dict(hips=(0, 0, -1.6), sp=(-1.5, 0, 0), hd=(2.5, 0, 0), la=arm(3, 0.16, 22), ra=arm(2, 0.16, 20))),
+    ])
+
+
 # ---------------------------------------------------------------------------
 # registry
 # ---------------------------------------------------------------------------
@@ -393,5 +406,6 @@ def build_table():
     add("kneel_loop", "Auren_Kneel_Loop", kneel_loop, 4.0, loop=True, keyed_=False)
     add("kneel_end", "Auren_Kneel_End", _kneel_end, 1.20)
     add("resurrect", "Auren_Resurrect", _resurrect, 7.0, events=[(3.0, "SitUp"), (5.9, "Stand")])
+    add("take_lantern", "Auren_TakeLantern", _take_lantern, 2.80)
     return T
 

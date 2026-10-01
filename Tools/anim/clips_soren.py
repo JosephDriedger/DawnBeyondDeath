@@ -151,6 +151,66 @@ def kneel_loop(rig, t, clip):
     return build(rig, p)
 
 
+# ---------------------------------------------------------------------------
+# the memories (SOREN.md): Soren as he was - open, warm, still upright
+# ---------------------------------------------------------------------------
+_BELLY = armv(V(fwd=0.30, left=0.10, up=-0.90), V(fwd=0.60, left=-0.75, up=-0.20))
+
+
+def _laugh():
+    """Head thrown back, a hand to his belly, shoulders shaking - the only time he is not composed."""
+    ks = [(0.00, dict()),
+          (0.30, dict(hips=(0, 0, -2.2), sp=(-6, 0, 0), hd=(-15, 0, 0), ra=_BELLY, la=_BELLY, sh=(2, 2)))]
+    t = 0.30
+    for i in range(10):
+        t += 0.17
+        up = i % 2 == 0
+        ks.append((round(t, 3), dict(hips=(0, 0, -2.2 if up else -1.2), sp=(-9 if up else -3, 0, 0),
+                                      hd=(-19 if up else -11, 0, 0), sh=(3.2, 3.2) if up else (0.8, 0.8))))
+    ks.append((2.45, dict(hips=(0, 0, -1.4), sp=(-3, 0, 0), hd=(-6, 4, 0), sh=(1, 1))))
+    ks.append((2.90, dict(POISE, lf=foot(x=1), rf=foot(x=1))))
+    return keys(poised(), ks)
+
+
+def _hand_over():
+    """He holds the lantern out to Auren with his right hand, a small bow of the head, and lets go."""
+    OUT = armv(V(fwd=0.75, left=0.12, up=-0.35), V(fwd=1.0, left=-0.10, up=0.05))
+    return keys(poised(), [
+        (0.00, dict()),
+        (0.70, dict(hips=(0, 3, -2), sp=(5, 0, 0), hd=(4, 0, 0), ra=OUT, la=BEHIND)),
+        (1.50, dict(hips=(0, 3, -2), sp=(5, 0, 0), hd=(6, 0, 0), ra=OUT)),
+        (1.90, dict(hips=(0, 2, -1.5), sp=(3, 0, 0), hd=(2, 0, 0),
+                    ra=armv(V(fwd=0.55, left=0.12, up=-0.65), V(fwd=0.85, left=-0.10, up=-0.15)))),
+        (2.50, dict(POISE, lf=foot(x=1), rf=foot(x=1))),
+    ])
+
+
+def _hide_hand():
+    """The sickness: he turns a trembling hand into his sleeve and straightens as if nothing were wrong."""
+    ks = [(0.00, dict()),
+          (0.60, dict(hips=(0, 0, -2), sp=(4, 0, 0), hd=(12, -8, 0), sh=(2.5, 2.5), ra=_BELLY))]
+    t = 0.60
+    for i in range(8):
+        t += 0.16
+        ks.append((round(t, 3), dict(ra=armv(V(fwd=0.30 + 0.03 * (i % 2), left=0.10, up=-0.90),
+                                              V(fwd=0.60, left=-0.75 + 0.06 * (i % 2), up=-0.20 + 0.05 * (i % 2))))))
+    ks.append((2.40, dict(hips=(0, 0, -1), sp=(-1, 0, 0), hd=(0, 0, 0), sh=(0, 0), ra=BEHIND)))
+    ks.append((3.00, dict(POISE, lf=foot(x=1), rf=foot(x=1))))
+    return keys(poised(), ks)
+
+
+def _step_back():
+    """The Refusal: one step back from the door, a hand lifted, palm out - not yet."""
+    PALM = armv(V(fwd=0.45, left=0.35, up=0.15), V(fwd=0.90, left=0.15, up=0.40))
+    return keys(poised(), [
+        (0.00, dict()),
+        (0.45, dict(hips=(0, -6, -2), pel=(-5, 0, 0), sp=(-5, 0, 0), hd=(-4, 0, 0), ra=PALM, la=BEHIND,
+                    lf=foot(y=-8), rf=foot(y=-14))),
+        (1.10, dict(hips=(0, -6, -2), pel=(-5, 0, 0), sp=(-5, 0, 0), hd=(-2, 0, 0), ra=PALM)),
+        (1.70, dict(POISE, lf=foot(x=1), rf=foot(x=1))),
+    ])
+
+
 def build_table():
     T = OrderedDict()
     register(T, "idle", "Soren_Idle", idle, 6.0, loop=True, keyed=False)
@@ -163,4 +223,8 @@ def build_table():
     register(T, "finishing", "Soren_Finishing", _finishing, 3.50, events=[(2.30, "FinishingStart"), (2.75, "FinishingHit")])
     register(T, "kneel", "Soren_Kneel", _kneel, 2.60)
     register(T, "kneel_loop", "Soren_Kneel_Loop", kneel_loop, 5.0, loop=True, keyed=False)
+    register(T, "laugh", "Soren_Laugh", _laugh, 2.90)
+    register(T, "hand_over", "Soren_HandOver", _hand_over, 2.50)
+    register(T, "hide_hand", "Soren_HideHand", _hide_hand, 3.00)
+    register(T, "step_back", "Soren_StepBack", _step_back, 1.70)
     return T

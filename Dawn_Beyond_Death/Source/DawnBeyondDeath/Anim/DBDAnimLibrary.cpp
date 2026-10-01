@@ -107,6 +107,7 @@ namespace
 			D.Clips.Add({TEXT("KneelLoop"), TEXT("Auren_Kneel_Loop"), 0.2f, 0.25f, true, false, false});
 			D.Clips.Add({TEXT("KneelEnd"), TEXT("Auren_Kneel_End"), 0.15f, 0.25f, false, false, true});
 			D.Clips.Add({TEXT("Resurrect"), TEXT("Auren_Resurrect"), 0.3f, 0.5f, false, false, false});
+			D.Clips.Add({TEXT("TakeLantern"), TEXT("Auren_TakeLantern"), 0.3f, 0.4f, false, false, false});
 			break;
 
 		case EDBDAnimCharacter::Corrupt:
@@ -145,6 +146,11 @@ namespace
 			D.Clips.Add({TEXT("Wrath"), TEXT("Soren_Wrath"), 0.2f, 0.3f, false, false, false});
 			D.Clips.Add({TEXT("Finishing"), TEXT("Soren_Finishing"), 0.25f, 0.4f, false, true, false});
 			D.Clips.Add({TEXT("Kneel"), TEXT("Soren_Kneel"), 0.25f, 0.3f, false, true, false});
+			// The memories (SOREN.md)
+			D.Clips.Add({TEXT("Laugh"), TEXT("Soren_Laugh"), 0.3f, 0.4f, false, false, false});
+			D.Clips.Add({TEXT("HandOver"), TEXT("Soren_HandOver"), 0.3f, 0.4f, false, false, false});
+			D.Clips.Add({TEXT("HideHand"), TEXT("Soren_HideHand"), 0.3f, 0.4f, false, false, false});
+			D.Clips.Add({TEXT("StepBack"), TEXT("Soren_StepBack"), 0.25f, 0.4f, false, false, false});
 			D.Clips.Add({TEXT("KneelLoop"), TEXT("Soren_Kneel_Loop"), 0.3f, 0.4f, true, false, false});
 			break;
 		}
