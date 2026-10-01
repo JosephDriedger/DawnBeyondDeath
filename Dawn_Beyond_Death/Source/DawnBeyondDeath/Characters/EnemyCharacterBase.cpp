@@ -10,6 +10,11 @@ AEnemyCharacterBase::AEnemyCharacterBase()
 {
 	// Enemies have lower health than the player by default
 	MaxHealth = 50.0f;
+
+	// Every enemy is spawned at runtime (region streaming, nests, Soren's calls). The engine
+	// default only possesses pawns placed in the level, and without a controller the movement
+	// component ignores AddMovementInput - they would stand still forever.
+	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 }
 
 void AEnemyCharacterBase::BeginPlay()
