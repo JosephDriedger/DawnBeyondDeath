@@ -82,6 +82,8 @@ public:
 		];
 	}
 
+	virtual bool SupportsKeyboardFocus() const override { return true; }
+
 private:
 	TSharedRef<SWidget> MakeMenuButton(const TCHAR* Label, FOnClicked OnClicked)
 	{

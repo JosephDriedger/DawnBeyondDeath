@@ -2,13 +2,18 @@
 #include "Characters/AurenCharacter.h"
 #include "Game/DBDHUD.h"
 #include "Game/DBDMainMenuHUD.h"
-#include "Game/DBDPlayerController.h"
+#include "GameFramework/PlayerController.h"
+#include "UObject/ConstructorHelpers.h"
 
 ADBDGameMode::ADBDGameMode()
 {
-	DefaultPawnClass = AAurenCharacter::StaticClass();
+	// BP_Auren carries the mesh, input mapping and ability assets; the bare C++ class has none.
+	static ConstructorHelpers::FClassFinder<APawn> AurenBP(TEXT("/Game/Characters/Auren/BP_Auren"));
+	DefaultPawnClass = AurenBP.Succeeded() ? AurenBP.Class : TSubclassOf<APawn>(AAurenCharacter::StaticClass());
 	HUDClass = ADBDHUD::StaticClass();
-	PlayerControllerClass = ADBDPlayerController::StaticClass();
+	// The engine default, as BP_DBDGameMode used: ADBDPlayerController's Liminal input lock has never
+	// been exercised against Auren's actual death/respawn flow, so it isn't switched on here.
+	PlayerControllerClass = APlayerController::StaticClass();
 }
 
 void ADBDGameMode::BeginPlay()

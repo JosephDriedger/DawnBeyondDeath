@@ -194,7 +194,22 @@ public:
 
 	void SetPauseVisible(bool bVisible)
 	{
-		PauseBox->SetVisibility(bVisible ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
+		// Visible (not HitTestInvisible) so the Resume/Leave buttons can receive clicks.
+		PauseBox->SetVisibility(bVisible ? EVisibility::Visible : EVisibility::Collapsed);
+		bPauseOpen = bVisible;
+	}
+
+	virtual bool SupportsKeyboardFocus() const override { return true; }
+
+	// While paused, input is UI-only, so Escape never reaches Auren's Enhanced Input binding.
+	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override
+	{
+		if (bPauseOpen && (InKeyEvent.GetKey() == EKeys::Escape || InKeyEvent.GetKey() == EKeys::Gamepad_Special_Right))
+		{
+			OnResumeClicked.ExecuteIfBound();
+			return FReply::Handled();
+		}
+		return SCompoundWidget::OnKeyDown(MyGeometry, InKeyEvent);
 	}
 
 private:
@@ -251,6 +266,7 @@ private:
 
 	FDBDPauseMenuAction OnResumeClicked;
 	FDBDPauseMenuAction OnLeaveClicked;
+	bool bPauseOpen = false;
 
 	FVector2D CaptionScreenPos = FVector2D::ZeroVector;
 
