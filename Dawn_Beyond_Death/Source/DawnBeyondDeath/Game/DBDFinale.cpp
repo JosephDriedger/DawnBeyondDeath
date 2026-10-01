@@ -1,4 +1,5 @@
 #include "Game/DBDFinale.h"
+#include "Game/DBDCutBuilders.h"
 
 #include "Characters/AurenCharacter.h"
 #include "Anim/DBDAnimInstance.h"
@@ -13,113 +14,6 @@
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
 #include "World/DBDRegionActor.h"
-
-// Small builders so the scripts below read like a shot list.
-namespace DBDFinaleCut
-{
-	const FLinearColor Gold(1.0f, 0.82f, 0.48f);
-	const FLinearColor WarmWhite(1.0f, 0.9f, 0.72f);
-	const FLinearColor Violet(0.45f, 0.15f, 0.8f);
-	const FLinearColor White(1.0f, 1.0f, 1.0f);
-
-	FLinearColor WithA(const FLinearColor& C, float A) { return FLinearColor(C.R, C.G, C.B, A); }
-
-	FDBDCutShotDef Shot(float Duration, const FVector& From, const FVector& To, const FVector& LookFrom, const FVector& LookTo, float Fov = 40.0f)
-	{
-		FDBDCutShotDef S;
-		S.Duration = Duration;
-		S.From = From;
-		S.To = To;
-		S.LookFrom = LookFrom;
-		S.LookTo = LookTo;
-		S.Fov = Fov;
-		return S;
-	}
-
-	FDBDCutLineDef Line(float At, const TCHAR* Id, int32 Figure)
-	{
-		FDBDCutLineDef L;
-		L.At = At;
-		L.Id = Id;
-		L.Figure = Figure;
-		return L;
-	}
-
-	FDBDCutActionDef Act(float At, EDBDCutAction Kind, int32 Figure)
-	{
-		FDBDCutActionDef A;
-		A.At = At;
-		A.Kind = Kind;
-		A.Figure = Figure;
-		return A;
-	}
-	FDBDCutActionDef Clip(float At, int32 Fig, const TCHAR* Name) { FDBDCutActionDef A = Act(At, EDBDCutAction::Clip, Fig); A.Name = Name; return A; }
-	FDBDCutActionDef Stop(float At, int32 Fig, float Blend = -1.0f) { FDBDCutActionDef A = Act(At, EDBDCutAction::StopClip, Fig); A.Duration = Blend; return A; }
-	FDBDCutActionDef IdleAs(float At, int32 Fig, const TCHAR* Name) { FDBDCutActionDef A = Act(At, EDBDCutAction::Idle, Fig); A.Name = Name; return A; }
-	FDBDCutActionDef Walk(float At, int32 Fig, const FVector& To, float Speed) { FDBDCutActionDef A = Act(At, EDBDCutAction::WalkTo, Fig); A.Location = To; A.Amount = Speed; return A; }
-	FDBDCutActionDef Face(float At, int32 Fig, int32 Other) { FDBDCutActionDef A = Act(At, EDBDCutAction::Face, Fig); A.Target = Other; return A; }
-	FDBDCutActionDef FacePoint(float At, int32 Fig, const FVector& P) { FDBDCutActionDef A = Act(At, EDBDCutAction::Face, Fig); A.Location = P; return A; }
-	FDBDCutActionDef Hide(float At, int32 Fig) { return Act(At, EDBDCutAction::Hide, Fig); }
-	FDBDCutActionDef Show(float At, int32 Fig) { return Act(At, EDBDCutAction::Show, Fig); }
-	FDBDCutActionDef ShowProp(float At, int32 Prop) { FDBDCutActionDef A = Act(At, EDBDCutAction::Show, INDEX_NONE); A.Target = Prop; return A; }
-	FDBDCutActionDef Glow(float At, int32 Fig, const FLinearColor& C, float Duration) { FDBDCutActionDef A = Act(At, EDBDCutAction::Glow, Fig); A.Color = C; A.Duration = Duration; return A; }
-	FDBDCutActionDef PropGlow(float At, int32 Prop, float To, float Duration) { FDBDCutActionDef A = Act(At, EDBDCutAction::PropGlow, INDEX_NONE); A.Target = Prop; A.Amount = To; A.Duration = Duration; return A; }
-	FDBDCutActionDef PropLight(float At, int32 Prop, float To, float Duration) { FDBDCutActionDef A = Act(At, EDBDCutAction::PropLight, INDEX_NONE); A.Target = Prop; A.Amount = To; A.Duration = Duration; return A; }
-	FDBDCutActionDef Hand(float At, int32 ToFig, int32 Prop, float Duration) { FDBDCutActionDef A = Act(At, EDBDCutAction::HandProp, ToFig); A.Target = Prop; A.Name = TEXT("RightHand"); A.Duration = Duration; return A; }
-	FDBDCutActionDef Restore(float At, int32 Fig, float Duration) { FDBDCutActionDef A = Act(At, EDBDCutAction::Restore, Fig); A.Duration = Duration; return A; }
-	FDBDCutActionDef Beam(float At, int32 From, int32 To, float Strength) { FDBDCutActionDef A = Act(At, EDBDCutAction::Beam, From); A.Target = To; A.Color = WarmWhite; A.Amount = Strength; return A; }
-	FDBDCutActionDef Burst(float At, int32 Fig, int32 Count, float Spread = 0.0f) { FDBDCutActionDef A = Act(At, EDBDCutAction::Burst, Fig); A.Amount = Count; A.Duration = Spread; return A; }
-
-	FDBDCutPropDef Stone(const FVector& At, const FVector& Size)
-	{
-		FDBDCutPropDef P;
-		P.Location = At;
-		P.Size = Size;
-		return P;
-	}
-	FDBDCutPropDef Light(EDBDCutShape Shape, const FVector& At, const FVector& Size, const FLinearColor& Color, float Strength, float Lumens = 0.0f, float Radius = 1500.0f)
-	{
-		FDBDCutPropDef P;
-		P.Shape = Shape;
-		P.Location = At;
-		P.Size = Size;
-		P.bGlow = true;
-		P.Color = Color;
-		P.Strength = Strength;
-		P.Light = Lumens;
-		P.LightRadius = Radius;
-		return P;
-	}
-	FDBDCutPropDef Lantern(int32 HeldBy, bool bHidden)
-	{
-		FDBDCutPropDef P = Light(EDBDCutShape::Sphere, FVector(0.0f, 0.0f, -14.0f), FVector(13.0f, 13.0f, 17.0f), Gold, 3.0f, 900.0f, 1100.0f);
-		P.Figure = HeldBy;
-		P.Bone = TEXT("RightHand");
-		P.bHidden = bHidden;
-		return P;
-	}
-
-	FDBDCutFigureDef Ghost(EDBDCutFigure Who, const FVector& At, float Yaw)
-	{
-		FDBDCutFigureDef F;
-		F.Who = Who;
-		F.Location = At;
-		F.Yaw = Yaw;
-		return F;
-	}
-	FDBDCutFigureDef Body(EDBDCutFigure Who, const FVector& At, float Yaw)
-	{
-		FDBDCutFigureDef F = Ghost(Who, At, Yaw);
-		F.bGhost = false;
-		return F;
-	}
-	FDBDCutFigureDef Real(ACharacter* Char, EDBDCutFigure Who, const FVector& At, float Yaw)
-	{
-		FDBDCutFigureDef F = Body(Who, At, Yaw);
-		F.Existing = Char;
-		return F;
-	}
-}
 
 using namespace DBDFinaleCut;
 

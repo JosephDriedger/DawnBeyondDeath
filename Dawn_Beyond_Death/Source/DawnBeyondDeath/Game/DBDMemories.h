@@ -1,0 +1,93 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Game/DBDCutscene.h"
+#include "DBDMemories.generated.h"
+
+class USphereComponent;
+class UStaticMeshComponent;
+class UPointLightComponent;
+class ADBDCutscenePlayer;
+
+/**
+ * Soren's past through the whole game (SOREN.md): short silent memories the player walks into, and the
+ * world traces that lead up to them. Authored in C++ as FDBDCutsceneDef vignettes (bLockPlayer = false):
+ * translucent figures appear where the player stands, play out, and are gone - the player never loses control.
+ */
+namespace DBDMemories
+{
+	/** Fills Out for the memory called Id, staged at Origin facing Yaw. False if there is no such memory. */
+	bool Build(FName Id, const FVector& Origin, float Yaw, FDBDCutsceneDef& Out);
+}
+
+/**
+ * ADBDMemoryVignette
+ * A trigger the region spawns (FDBDMemoryVignetteSpawn). Auren walks in, the memory plays once per playthrough
+ * (UDBDStoryDirector::TryFireBeat), nothing is taken from the player.
+ */
+UCLASS(NotPlaceable)
+class DAWNBEYONDDEATH_API ADBDMemoryVignette : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADBDMemoryVignette();
+
+	UPROPERTY() FName BeatId;
+	/** Which script in DBDMemories::Build. */
+	UPROPERTY() FName MemoryId;
+	UPROPERTY() float TriggerRadius = 1200.0f;
+	UPROPERTY() float StageYaw = 0.0f;
+	/** Where the figures stand, relative to the trigger centre (cm), so they are seen rather than stood in. */
+	UPROPERTY() FVector StageOffset = FVector::ZeroVector;
+
+	/** Re-checks overlap (a region streams this in while Auren already stands inside - see the trigger pattern). */
+	void CheckInside();
+
+	/** Test harness: play it now. */
+	void PlayNow();
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USphereComponent> Trigger;
+
+	bool bFired = false;
+
+	UFUNCTION()
+	void OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Other, UPrimitiveComponent* OtherComp,
+	                    int32 OtherBodyIndex, bool bFromSweep, const FHitResult& Sweep);
+
+	void Start();
+};
+
+/**
+ * ADBDKeepsakeLantern
+ * The vigil-lantern, as a thing in the world (SOREN.md §1): cold and dark where Auren wakes in Ashen Rise,
+ * lit where it belongs later. Pure set dressing.
+ */
+UCLASS(NotPlaceable)
+class DAWNBEYONDDEATH_API ADBDKeepsakeLantern : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADBDKeepsakeLantern();
+
+	UPROPERTY() bool bLit = false;
+	UPROPERTY() float Yaw = 0.0f;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Stone;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Body;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Flame;
+	/** Posts, roof and handle - iron, unlit. */
+	UPROPERTY(VisibleAnywhere) TArray<TObjectPtr<UStaticMeshComponent>> Frame;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> Light;
+};

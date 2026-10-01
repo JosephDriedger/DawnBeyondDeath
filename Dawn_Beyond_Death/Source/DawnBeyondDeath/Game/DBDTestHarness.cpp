@@ -17,6 +17,7 @@
 #include "Components/DawnLightComponent.h"
 #include "Game/DBDFinale.h"
 #include "Game/DBDGameInstance.h"
+#include "Game/DBDMemories.h"
 #include "Game/DBDHUD.h"
 #include "Interfaces/Interactable.h"
 #include "GameFramework/GameModeBase.h"
@@ -200,6 +201,19 @@ void UDBDTestHarness::Run(const FStep& Step)
 			       Auren && Auren->GetDeathSystem() ? *UEnum::GetValueAsString(Auren->GetDeathSystem()->DeathState) : TEXT("-"),
 			       Auren && Auren->NativeAnim ? int32(Auren->NativeAnim->IsLatchedDead()) : -1,
 			       Auren && Auren->NativeAnim ? int32(Auren->NativeAnim->IsPlaying(TEXT("Resurrect"))) : -1);
+		}
+	}
+	else if (V == TEXT("memory") && Auren)
+	{
+		// memory=<MemoryId>: plays that memory 3 m in front of Auren, facing him (a stage for the camera to see).
+		ADBDMemoryVignette* Vig = GetWorld()->SpawnActor<ADBDMemoryVignette>(ADBDMemoryVignette::StaticClass(), Auren->GetActorLocation(), FRotator::ZeroRotator);
+		if (Vig)
+		{
+			Vig->MemoryId = *Step.Args;
+			Vig->BeatId = *(TEXT("Test.") + Step.Args);
+			Vig->StageYaw = Auren->GetActorRotation().Yaw;
+			Vig->StageOffset = Auren->GetActorForwardVector() * 300.0f;
+			Vig->PlayNow();
 		}
 	}
 	else if (V == TEXT("mercy"))

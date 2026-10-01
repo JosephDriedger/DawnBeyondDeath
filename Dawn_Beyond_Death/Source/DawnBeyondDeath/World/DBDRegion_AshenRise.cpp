@@ -65,6 +65,12 @@ namespace
 			// STORY.md Scene 5 - light descends on the Debris Arch as Auren approaches, and gives him
 			// Beam (FINALE.md §2) just before Veilwood's first Corrupt. Proximity, not first death, so a
 			// player who never dies still receives it - the arch sits on the only road to the gate.
+			// SOREN.md 3.1 - the lantern, cold, a few steps from where Auren wakes and facing the way out
+			KeepsakeLanterns.Add({M2(2.5, -1398.5), false, 90.0f});
+
+			// SOREN.md beat B (Laughing): the Ember Quarter fountain plaza, when it was a street of lit windows
+			MemoryVignettes.Add({TEXT("Ash.MemLaughing"), TEXT("Laughing"), M2(-1100, 400), M(16), 0.0f, FVector2D(M(4), 0.0f)});
+
 			GraceEvents.Add({TEXT("Ash.Grace1"), M2(0, 1250), EGraceTriggerCondition::PlayerProximity, M(30), 0.25f,
 			                 NAME_None, EDBDAbility::Beam});
 		}

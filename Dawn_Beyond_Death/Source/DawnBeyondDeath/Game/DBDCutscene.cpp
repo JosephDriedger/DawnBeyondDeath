@@ -72,7 +72,7 @@ float FDBDCutActDef::Length() const
 {
 	float L = 0.0f;
 	for (const FDBDCutShotDef& S : Shots) L += S.Duration;
-	return L;
+	return FMath::Max(L, Duration);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -171,13 +171,16 @@ void ADBDCutscenePlayer::Play(const FDBDCutsceneDef& InDef)
 	GlowMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam"));
 
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	if (APawn* Pawn = PC ? PC->GetPawn() : nullptr)
+	if (Def.bLockPlayer)
 	{
-		Pawn->DisableInput(PC);
-		LockedPawn = Pawn;
+		if (APawn* Pawn = PC ? PC->GetPawn() : nullptr)
+		{
+			Pawn->DisableInput(PC);
+			LockedPawn = Pawn;
+		}
 	}
 
-	Camera = GetWorld()->SpawnActor<ACameraActor>(GetActorLocation(), FRotator::ZeroRotator);
+	Camera = Def.bLockPlayer ? GetWorld()->SpawnActor<ACameraActor>(GetActorLocation(), FRotator::ZeroRotator) : nullptr;
 	if (Camera)
 	{
 		UCameraComponent* Cam = Camera->GetCameraComponent();
@@ -218,6 +221,10 @@ void ADBDCutscenePlayer::BeginAct(int32 Index)
 		if (A.Props[i].Figure != INDEX_NONE) Props[i] = SpawnProp(A.Props[i]);
 	}
 
+	if (!Def.bLockPlayer)
+	{
+		return;
+	}
 	ApplyGrade(A.Grade);
 	SetSky(A.Grade.bSky ? &A.Grade : nullptr);
 
@@ -283,10 +290,13 @@ void ADBDCutscenePlayer::Finish()
 		EndAct();
 	}
 	bPlaying = false;
-	SetSky(nullptr);
+	if (Def.bLockPlayer)
+	{
+		SetSky(nullptr);
+	}
 
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	if (!Def.bHoldAtEnd && PC)
+	if (Def.bLockPlayer && !Def.bHoldAtEnd && PC)
 	{
 		if (APawn* Pawn = LockedPawn.Get())
 		{
@@ -314,7 +324,10 @@ void ADBDCutscenePlayer::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (bPlaying && Def.Acts.IsValidIndex(ActIndex))
 	{
 		EndAct();
-		SetSky(nullptr);
+		if (Def.bLockPlayer)
+		{
+			SetSky(nullptr);
+		}
 	}
 	if (APawn* Pawn = LockedPawn.Get())
 	{
@@ -734,7 +747,7 @@ void ADBDCutscenePlayer::Tick(float DeltaSeconds)
 	UpdateCamera();
 
 	const float Length = A.Length();
-	if (!bFadingOut && A.FadeOut > 0.0f && ActTime >= Length - A.FadeOut)
+	if (Def.bLockPlayer && !bFadingOut && A.FadeOut > 0.0f && ActTime >= Length - A.FadeOut)
 	{
 		bFadingOut = true;
 		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())

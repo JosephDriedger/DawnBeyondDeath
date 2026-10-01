@@ -147,6 +147,9 @@ struct FDBDCutActDef
 	TArray<FDBDCutLineDef> Lines;
 	FDBDCutGrade Grade;
 
+	/** Plays at least this long (a vignette has no camera shots to time it by). */
+	float Duration = 0.0f;
+
 	float FadeIn = 1.0f;
 	FLinearColor FadeInColor = FLinearColor::Black;
 	float FadeOut = 1.0f;
@@ -162,6 +165,12 @@ struct FDBDCutsceneDef
 	TArray<FDBDCutActDef> Acts;
 	/** Stay on the last fade (the endings hand over to the end card). */
 	bool bHoldAtEnd = false;
+
+	/**
+	 * True (default): the player's camera and input are taken, the picture is letterboxed and graded, acts fade.
+	 * False: a vignette - the figures and props simply appear in the world around the player, who keeps walking.
+	 */
+	bool bLockPlayer = true;
 };
 
 /**

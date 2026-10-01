@@ -103,6 +103,28 @@ struct FDBDSorenSceneSpawn
 	bool bBeginBossFightAfterLines = false;
 };
 
+/** A short silent memory of Soren and Auren the player can walk into (SOREN.md). See ADBDMemoryVignette. */
+struct FDBDMemoryVignetteSpawn
+{
+	FName BeatId;
+	/** Which script in DBDMemories::Build. */
+	FName MemoryId;
+	FVector2D Pos;
+	float TriggerRadius = 1200.0f;
+	/** Which way the figures face, degrees. */
+	float Yaw = 0.0f;
+	/** Where the figures stand relative to Pos (cm). */
+	FVector2D StageOffset = FVector2D::ZeroVector;
+};
+
+/** The vigil-lantern as a thing in the world (SOREN.md section 1). See ADBDKeepsakeLantern. */
+struct FDBDKeepsakeLanternSpawn
+{
+	FVector2D Pos;
+	bool bLit = false;
+	float Yaw = 0.0f;
+};
+
 /** A quiet, unearned Light restore (STORY.md's Grace events). See ADBDLightGraceEvent. */
 struct FDBDGraceSpawn
 {
@@ -202,6 +224,8 @@ public:
 	TArray<FDBDGraceSpawn> GraceEvents;
 	TArray<FDBDCorruptGraceSceneSpawn> CorruptGraceScenes;
 	TArray<FDBDMemoryEchoSceneSpawn> MemoryEchoScenes;
+	TArray<FDBDMemoryVignetteSpawn> MemoryVignettes;
+	TArray<FDBDKeepsakeLanternSpawn> KeepsakeLanterns;
 
 	/** Light pacing (fraction of full Light per second): open ground and dark zones. WORLDS.md §0.6 */
 	float AmbientDrain = 0.0012f;

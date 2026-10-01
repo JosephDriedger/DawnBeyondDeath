@@ -26,6 +26,7 @@
 #include "World/DBDLightGraceEvent.h"
 #include "World/DBDCorruptGraceScene.h"
 #include "World/DBDMemoryEchoScene.h"
+#include "Game/DBDMemories.h"
 #include "Game/DBDGameInstance.h"
 #include "HAL/IConsoleManager.h"
 
@@ -741,6 +742,35 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		Scene->LingerSeconds = Mem.LingerSeconds;
 		Scene->FinishSpawning(Xf);
 		Chunk.Spawned.Add(Scene);
+	}
+	for (const FDBDMemoryVignetteSpawn& V : Def->MemoryVignettes)
+	{
+		if (!InChunk(B, V.Pos)) continue;
+		const FVector P = Def->GroundAt(V.Pos.X, V.Pos.Y, 100.0f);
+		const FTransform Xf(FRotator::ZeroRotator, P);
+		ADBDMemoryVignette* Vignette = World->SpawnActorDeferred<ADBDMemoryVignette>(
+			ADBDMemoryVignette::StaticClass(), Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+		if (!Vignette) continue;
+		Vignette->BeatId = V.BeatId;
+		Vignette->MemoryId = V.MemoryId;
+		Vignette->TriggerRadius = V.TriggerRadius;
+		Vignette->StageYaw = V.Yaw;
+		Vignette->StageOffset = FVector(V.StageOffset.X, V.StageOffset.Y, 0.0f);
+		Vignette->FinishSpawning(Xf);
+		Chunk.Spawned.Add(Vignette);
+	}
+	for (const FDBDKeepsakeLanternSpawn& L : Def->KeepsakeLanterns)
+	{
+		if (!InChunk(B, L.Pos)) continue;
+		const FVector P = Def->GroundAt(L.Pos.X, L.Pos.Y, 100.0f);
+		const FTransform Xf(FRotator::ZeroRotator, P);
+		ADBDKeepsakeLantern* Lantern = World->SpawnActorDeferred<ADBDKeepsakeLantern>(
+			ADBDKeepsakeLantern::StaticClass(), Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		if (!Lantern) continue;
+		Lantern->bLit = L.bLit;
+		Lantern->Yaw = L.Yaw;
+		Lantern->FinishSpawning(Xf);
+		Chunk.Spawned.Add(Lantern);
 	}
 }
 
