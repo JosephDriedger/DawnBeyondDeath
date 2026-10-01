@@ -541,5 +541,7 @@ void AAurenCharacter::ExecuteRespawn()
 		DawnLight->RestoreLight(PendingLightRestore);
 	}
 
-	EnableInput(Cast<APlayerController>(Controller));
+	// Death latched the animation: without this he came back standing in his death pose. Get up
+	// the way he does at the start of the game (Resurrect, sped up); input returns as he stands.
+	RestoreInputAfterWake();
 }
