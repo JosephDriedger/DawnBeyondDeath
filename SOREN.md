@@ -155,7 +155,7 @@ Death-screen lines (DIALOGUE.md §5) stay as written — they are *about the wor
 | New lines `Veil.Soren.08`, `Cath.Soren.07` | **Done.** |
 | New clips: Soren Laugh / HandOver / HideHand / StepBack, Auren TakeLantern | **Done**, baked; the finale's hand-off and the Refusal use them. |
 | Footprints north of the crater; paired-wing reliefs on the walls | **(open)**: need decals or new mesh dressing. |
-| Younger Soren (gold, no violet, intact wings) in the memories | **(open)**: the memories reuse his present mesh under the Echo ghost material. |
+| Younger Soren in the memories | **Done in part.** Every memory Soren is a gold-tinted ghost (the restoration overlay at low opacity) beside Auren's cold blue one. His torn wings are still the present mesh, so *intact wings* stays **(open)** and needs a mesh edit. |
 | Picking up the lantern and carrying it | **(open)**: it is set dressing only. |
 | Concept art for A, B, C, F | **(open)** |
 

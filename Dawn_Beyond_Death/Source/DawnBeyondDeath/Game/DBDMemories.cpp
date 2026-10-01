@@ -24,7 +24,7 @@ namespace
 		A.Duration = 12.0f;
 
 		A.Figures.Add(Ghost(EDBDCutFigure::Auren, FVector(0.0f, 0.0f, 0.0f), 0.0f));         // 0
-		A.Figures.Add(Ghost(EDBDCutFigure::Soren, FVector(260.0f, -40.0f, 0.0f), 180.0f));    // 1
+		A.Figures.Add(YoungSoren(FVector(260.0f, -40.0f, 0.0f), 180.0f));    // 1
 		A.Figures[1].Idle = TEXT("Idle");
 		A.Figures[1].Glow = WithA(Gold, 0.14f);
 
@@ -55,7 +55,7 @@ namespace
 		A.Duration = 13.0f;
 
 		A.Figures.Add(Ghost(EDBDCutFigure::Auren, FVector(0.0f, 0.0f, 0.0f), 0.0f));          // 0
-		A.Figures.Add(Ghost(EDBDCutFigure::Soren, FVector(200.0f, 0.0f, 0.0f), 180.0f));       // 1
+		A.Figures.Add(YoungSoren(FVector(200.0f, 0.0f, 0.0f), 180.0f));       // 1
 		A.Figures[1].Glow = WithA(Gold, 0.14f);
 		const int32 LanternProp = A.Props.Add(Lantern(1, false));                               // in Sorens hand, unlit
 		A.Props[LanternProp].Strength = 0.0f;
@@ -81,7 +81,7 @@ namespace
 		A.Duration = 12.0f;
 
 		A.Figures.Add(Ghost(EDBDCutFigure::Auren, FVector(0.0f, 0.0f, 0.0f), 0.0f));          // 0
-		A.Figures.Add(Ghost(EDBDCutFigure::Soren, FVector(-95.0f, -22.0f, 0.0f), 0.0f));       // 1, just behind
+		A.Figures.Add(YoungSoren(FVector(-95.0f, -22.0f, 0.0f), 0.0f));       // 1, just behind
 		A.Figures[1].Glow = WithA(Gold, 0.14f);
 
 		FDBDCutPropDef Ray = Light(EDBDCutShape::Cylinder, FVector(190.0f, 0.0f, 260.0f), FVector(10.0f, 10.0f, 520.0f), Gold, 0.0f, 0.0f);
@@ -107,7 +107,7 @@ namespace
 		A.Duration = 12.0f;
 
 		A.Figures.Add(Ghost(EDBDCutFigure::Auren, FVector(0.0f, 0.0f, 0.0f), 0.0f));          // 0
-		A.Figures.Add(Ghost(EDBDCutFigure::Soren, FVector(280.0f, 40.0f, 0.0f), 180.0f));      // 1
+		A.Figures.Add(YoungSoren(FVector(280.0f, 40.0f, 0.0f), 180.0f));      // 1
 		A.Figures[1].Glow = WithA(Gold, 0.10f);
 		A.Props.Add(Light(EDBDCutShape::Sphere, FVector(0.0f, 0.0f, 0.0f), FVector(9.0f), Violet, 0.0f, 0.0f));
 		A.Props[0].Figure = 1;                 // held at his left hand

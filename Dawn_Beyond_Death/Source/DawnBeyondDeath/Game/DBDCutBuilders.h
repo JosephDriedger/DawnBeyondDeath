@@ -96,6 +96,14 @@ namespace DBDFinaleCut
 		F.Yaw = Yaw;
 		return F;
 	}
+	/** Soren as he was (gold, the ghost of a man before the dark). */
+	inline FDBDCutFigureDef YoungSoren(const FVector& At, float Yaw)
+	{
+		FDBDCutFigureDef F = Ghost(EDBDCutFigure::Soren, At, Yaw);
+		F.bYoung = true;
+		return F;
+	}
+
 	inline FDBDCutFigureDef Body(EDBDCutFigure Who, const FVector& At, float Yaw)
 	{
 		FDBDCutFigureDef F = Ghost(Who, At, Yaw);

@@ -352,6 +352,7 @@ def build_restore():
     tm = node(m, unreal.MaterialExpressionTime, -1400, 240)
     r = scalar_param(m, "Restoration", 0.0, -1100, 320)
     h = scalar_param(m, "Height", 230.0, -1100, 400)
+    mo = scalar_param(m, "MaxOpacity", 1.0, -1100, 440)
     col = vec_param(m, "Color", (1.0, 0.74, 0.32), -1100, 480)
     n1 = noise(m, wp, 0.02, -1100, -200, 3)
     common = """
@@ -377,7 +378,11 @@ return C * (0.10 + 3.0 * seam) * shimmer;
         wire(n1, "", dst, "N")
     wire(col, "", emis, "C")
     wire(tm, "", emis, "T")
-    mel.connect_material_property(opacity, "", unreal.MaterialProperty.MP_OPACITY)
+    # MaxOpacity scales the 0.58 above (1.0 = as authored); the young-Soren memories turn it down to keep the ghost visible.
+    scaled = node(m, unreal.MaterialExpressionMultiply, -450, 0)
+    mel.connect_material_expressions(opacity, "", scaled, "A")
+    mel.connect_material_expressions(mo, "", scaled, "B")
+    mel.connect_material_property(scaled, "", unreal.MaterialProperty.MP_OPACITY)
     mel.connect_material_property(emis, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     base = node(m, unreal.MaterialExpressionConstant3Vector, -700, 400)
     base.set_editor_property("constant", unreal.LinearColor(1.0, 0.68, 0.24, 1.0))

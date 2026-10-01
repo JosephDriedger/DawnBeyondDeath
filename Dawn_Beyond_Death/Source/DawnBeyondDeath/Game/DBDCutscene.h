@@ -40,6 +40,8 @@ struct FDBDCutFigureDef
 	/** Light on the figure (an overlay); alpha is the strength. Transparent = none. */
 	FLinearColor Glow = FLinearColor::Transparent;
 	bool bHidden = false;
+	/** Soren as he was: the gold of the restoration over the ghost, before the dark (SOREN.md). */
+	bool bYoung = false;
 };
 
 enum class EDBDCutShape : uint8 { Box, Sphere, Cylinder };

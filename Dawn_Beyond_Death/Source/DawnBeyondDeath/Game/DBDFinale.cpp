@@ -210,7 +210,7 @@ FDBDCutActDef ADBDFinaleDirector::VigilAct() const
 	A.Origin = MemoryOrigin();
 	A.Yaw = 0.0f;
 
-	A.Figures.Add(Ghost(EDBDCutFigure::Soren, FVector(150.0f, -70.0f, 0.0f), 0.0f));     // 0
+	A.Figures.Add(YoungSoren(FVector(150.0f, -70.0f, 0.0f), 0.0f));     // 0
 	A.Figures[0].Idle = TEXT("Watch");
 	A.Figures[0].Glow = WithA(Gold, 0.1f);
 	A.Figures.Add(Ghost(EDBDCutFigure::Auren, FVector(-720.0f, 200.0f, 0.0f), -10.0f));  // 1
@@ -284,7 +284,7 @@ FDBDCutActDef ADBDFinaleDirector::ShieldAct() const
 	A.Yaw = 0.0f;
 
 	A.Figures.Add(Ghost(EDBDCutFigure::Auren, FVector(0.0f, 0.0f, 0.0f), 0.0f));         // 0
-	A.Figures.Add(Ghost(EDBDCutFigure::Soren, FVector(-220.0f, -260.0f, 0.0f), 20.0f));  // 1
+	A.Figures.Add(YoungSoren(FVector(-220.0f, -260.0f, 0.0f), 20.0f));  // 1
 	A.Figures[1].Glow = WithA(Gold, 0.1f);
 	A.Figures.Add(Body(EDBDCutFigure::Lurker, FVector(950.0f, 60.0f, 0.0f), 180.0f));    // 2 - the one that reaches Auren
 	A.Figures.Add(Body(EDBDCutFigure::Lurker, FVector(1150.0f, -260.0f, 0.0f), 170.0f)); // 3
@@ -362,7 +362,7 @@ FDBDCutActDef ADBDFinaleDirector::RefusalAct() const
 	A.Origin = MemoryOrigin();
 	A.Yaw = 0.0f;
 
-	A.Figures.Add(Ghost(EDBDCutFigure::Soren, FVector(420.0f, 0.0f, 0.0f), 0.0f));     // 0
+	A.Figures.Add(YoungSoren(FVector(420.0f, 0.0f, 0.0f), 0.0f));     // 0
 	A.Figures[0].StartClip = TEXT("KneelLoop");
 	A.Figures[0].Glow = WithA(Gold, 0.12f);
 	A.Figures.Add(Ghost(EDBDCutFigure::Auren, FVector(-620.0f, 160.0f, 0.0f), 0.0f));  // 1
@@ -462,7 +462,7 @@ FDBDCutActDef ADBDFinaleDirector::LastExchangeAct(bool bPurification) const
 	else
 	{
 		// Pulse. He doesn't fight it. For a beat the Soren of the memories stands where he was.
-		A.Figures.Add(Ghost(EDBDCutFigure::Soren, FVector::ZeroVector, 0.0f));               // 2
+		A.Figures.Add(YoungSoren(FVector::ZeroVector, 0.0f));                             // 2
 		A.Figures[2].bHidden = true;
 		A.Figures[2].Glow = WithA(Gold, 0.12f);
 

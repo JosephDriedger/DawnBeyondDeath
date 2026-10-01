@@ -416,6 +416,19 @@ void ADBDCutscenePlayer::SpawnFigure(const FDBDCutFigureDef& F)
 		Figures[Index].GlowFrom = Figures[Index].GlowTo = F.Glow;
 		SetFigureGlow(Index, F.Glow);
 	}
+	if (F.bYoung && S.bSpawned && C->GetMesh())
+	{
+		if (UMaterialInterface* Gold = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Restore.M_DBD_Restore")))
+		{
+			UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Gold, this);
+			MID->SetScalarParameterValue(TEXT("Restoration"), 1.0f);
+			// Still a memory: the gold is a tint over the ghost, not a cutout of it.
+			MID->SetScalarParameterValue(TEXT("MaxOpacity"), 0.35f);
+			MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.86f, 0.55f));
+			C->GetMesh()->SetOverlayMaterial(MID);
+			Owned.Add(MID);
+		}
+	}
 	C->SetActorHiddenInGame(F.bHidden);
 }
 
