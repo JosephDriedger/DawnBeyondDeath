@@ -1,8 +1,10 @@
 #include "Game/DBDHUD.h"
 #include "Game/DBDDialogueSubsystem.h"
+#include "Game/DBDGameInstance.h"
 #include "Characters/AurenCharacter.h"
 #include "Interfaces/Interactable.h"
 #include "Engine/GameViewportClient.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/SCompoundWidget.h"
@@ -10,7 +12,10 @@
 #include "Widgets/SOverlay.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/SCanvas.h"
+#include "Widgets/Input/SButton.h"
 #include "Widgets/Text/STextBlock.h"
+
+DECLARE_DELEGATE(FDBDPauseMenuAction);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SDBDHUDWidget - pure Slate, no UMG asset. DIALOGUE.md §6: the UI stays out of the way.
@@ -19,10 +24,15 @@ class SDBDHUDWidget : public SCompoundWidget
 {
 public:
 	SLATE_BEGIN_ARGS(SDBDHUDWidget) {}
+		SLATE_EVENT(FDBDPauseMenuAction, OnResumeClicked)
+		SLATE_EVENT(FDBDPauseMenuAction, OnLeaveClicked)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs)
 	{
+		OnResumeClicked = InArgs._OnResumeClicked;
+		OnLeaveClicked = InArgs._OnLeaveClicked;
+
 		ChildSlot
 		[
 			SNew(SOverlay)
@@ -123,9 +133,15 @@ public:
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0, 0, 0, 6))
 				[
-					SNew(STextBlock).Text(FText::FromString(TEXT("Resume")))
-					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
-					.ColorAndOpacity(FLinearColor(0.85f, 0.82f, 0.76f))
+					SNew(SButton)
+					.ButtonStyle(FCoreStyle::Get(), "NoBorder")
+					.ContentPadding(FMargin(6.0f, 2.0f))
+					.OnClicked_Lambda([this]() { OnResumeClicked.ExecuteIfBound(); return FReply::Handled(); })
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("Resume")))
+						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
+						.ColorAndOpacity(FLinearColor(0.85f, 0.82f, 0.76f))
+					]
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0, 0, 0, 6))
 				[
@@ -135,9 +151,15 @@ public:
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
-					SNew(STextBlock).Text(FText::FromString(TEXT("Leave")))
-					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
-					.ColorAndOpacity(FLinearColor(0.6f, 0.58f, 0.54f))
+					SNew(SButton)
+					.ButtonStyle(FCoreStyle::Get(), "NoBorder")
+					.ContentPadding(FMargin(6.0f, 2.0f))
+					.OnClicked_Lambda([this]() { OnLeaveClicked.ExecuteIfBound(); return FReply::Handled(); })
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("Leave")))
+						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
+						.ColorAndOpacity(FLinearColor(0.75f, 0.72f, 0.66f))
+					]
 				]
 			]
 		];
@@ -227,6 +249,9 @@ private:
 	TSharedPtr<STextBlock> DeathLineText;
 	TSharedPtr<SVerticalBox> PauseBox;
 
+	FDBDPauseMenuAction OnResumeClicked;
+	FDBDPauseMenuAction OnLeaveClicked;
+
 	FVector2D CaptionScreenPos = FVector2D::ZeroVector;
 
 	bool bDeathActive = false;
@@ -249,7 +274,9 @@ void ADBDHUD::BeginPlay()
 {
 	Super::BeginPlay();
 
-	HUDWidget = SNew(SDBDHUDWidget);
+	HUDWidget = SNew(SDBDHUDWidget)
+		.OnResumeClicked(FDBDPauseMenuAction::CreateUObject(this, &ADBDHUD::TogglePause))
+		.OnLeaveClicked(FDBDPauseMenuAction::CreateUObject(this, &ADBDHUD::HandleLeaveToMainMenu));
 	if (GEngine && GEngine->GameViewport)
 	{
 		GEngine->GameViewport->AddViewportWidgetContent(HUDWidget.ToSharedRef(), 100);
@@ -372,8 +399,35 @@ void ADBDHUD::TogglePause()
 
 	bPaused = !bPaused;
 	PC->SetPause(bPaused);
+	PC->SetShowMouseCursor(bPaused);
+
+	if (bPaused)
+	{
+		FInputModeUIOnly InputMode;
+		if (HUDWidget.IsValid())
+		{
+			InputMode.SetWidgetToFocus(HUDWidget);
+		}
+		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		PC->SetInputMode(InputMode);
+	}
+	else
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+	}
+
 	if (HUDWidget.IsValid())
 	{
 		HUDWidget->SetPauseVisible(bPaused);
 	}
+}
+
+void ADBDHUD::HandleLeaveToMainMenu()
+{
+	// Same checkpoint behaviour as a shrine touch - the player shouldn't lose progress by leaving.
+	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
+	{
+		GI->WriteSaveGame();
+	}
+	UGameplayStatics::OpenLevel(this, FName(TEXT("/Game/Maps/Lvl_MainMenu")));
 }

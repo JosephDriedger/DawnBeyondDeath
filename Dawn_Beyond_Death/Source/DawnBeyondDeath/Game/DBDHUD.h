@@ -42,6 +42,9 @@ private:
 	void HandleCaptionChanged(const FText& Text, AActor* AtActor);
 	void HandleDeathLine(const FText& Line, bool bFullBeat);
 
+	/** Pause menu's "Leave" - saves (same checkpoint behaviour as a shrine) and returns to the Main Menu. */
+	void HandleLeaveToMainMenu();
+
 	void UpdateInteractPrompt();
 	void UpdateCaptionPosition(float DeltaTime);
 

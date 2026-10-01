@@ -1,6 +1,7 @@
 #include "Game/DBDGameMode.h"
 #include "Characters/AurenCharacter.h"
 #include "Game/DBDHUD.h"
+#include "Game/DBDMainMenuHUD.h"
 #include "Game/DBDPlayerController.h"
 
 ADBDGameMode::ADBDGameMode()
@@ -13,6 +14,17 @@ ADBDGameMode::ADBDGameMode()
 void ADBDGameMode::BeginPlay()
 {
 	Super::BeginPlay();
+}
+
+void ADBDGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+	Super::InitGame(MapName, Options, ErrorMessage);
+
+	if (MapName.Contains(TEXT("MainMenu")))
+	{
+		DefaultPawnClass = nullptr;
+		HUDClass = ADBDMainMenuHUD::StaticClass();
+	}
 }
 
 void ADBDGameMode::OnRepentanceLevelChanged(uint8 NewLevel)

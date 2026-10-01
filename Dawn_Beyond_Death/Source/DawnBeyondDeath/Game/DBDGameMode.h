@@ -27,4 +27,11 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+
+	/**
+	 * Switches HUDClass to ADBDMainMenuHUD and disables the default pawn when MapName is the Main
+	 * Menu level, so the one global GameMode works for both gameplay and the menu without needing
+	 * a per-level GameMode override in that level's World Settings.
+	 */
+	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 };
