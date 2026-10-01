@@ -141,6 +141,14 @@ both endings are done and have been played through headlessly (screenshots of ev
 retuned around the abilities, (7) the violet-to-gold restoration material (Soren turns white, not gold, in Purification;
 the glow reads as mottled texture, not light cracking through) and the clips below.
 
+**Combat measurement (2026-10-01).** The test harness has a scripted defender (`bot=<seconds>`, `unlock=beam|lightstep|sanctum`)
+that stands still, Pulses what comes within 5 m and Beams Corrupts, and reports damage taken, kills and Light. First
+findings: Lurkers only notice Auren inside a Light-scaled range (435 cm at his starting Light), so most nests do not
+engage until he is nearly on top of them; and Pulse was free, so a Pulse-only defender took **0 damage** from a nest of
+four for a minute. Pulse now costs 1.2 % of max Light (never the last 2 %). Not yet measured: Corrupt encounters (the
+Beam did not connect in Veilwood's roots) and an ability-by-ability teaching pass (Light Step in the Canopy Walk, Sanctum in
+the dark rooms), which still wants real playtesting.
+
 Where it lives: `ASorenCharacter` runs the fight; `ADBDFinaleDirector` (Game/DBDFinale.cpp) holds the scripts for
 the three memories, the break scenes and both endings, and listens to `OnPhaseBroken` / `OnSorenDefeated`;
 `ADBDCutscenePlayer` (Game/DBDCutscene.cpp) plays any `FDBDCutsceneDef` (acts of shots, figures, props, timed actions,

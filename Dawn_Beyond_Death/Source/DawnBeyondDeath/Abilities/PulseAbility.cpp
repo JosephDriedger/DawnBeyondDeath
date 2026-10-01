@@ -32,6 +32,16 @@ bool UPulseAbility::ActivatePulse()
 		LightScale = FMath::Clamp(Light->CurrentLight, 0.1f, 1.0f);
 	}
 
+	// It costs a little Light, but never the last of it. Damage uses the Light it was fired with.
+	if (UDawnLightComponent* Light = Owner->FindComponentByClass<UDawnLightComponent>())
+	{
+		const float Spend = FMath::Min(LightCost * Light->MaxLight, FMath::Max(0.0f, Light->CurrentLight - 0.02f * Light->MaxLight));
+		if (Spend > 0.0f)
+		{
+			Light->ConsumeLight(Spend);
+		}
+	}
+
 	// Sphere overlap — find all enemy pawns in radius
 	// KismetSystemLibrary returns TArray<AActor*> — no FOverlapResult needed
 	TArray<AActor*> HitActors;

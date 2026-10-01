@@ -35,6 +35,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Pulse")
 	float RepelImpulse = 900.0f;
 
+	/**
+	 * Light spent per pulse, as a fraction of max Light. Light is the shared resource (FINALE.md section 3): a free
+	 * Pulse made every Lurker pack harmless - a measured defender who only Pulsed took 0 damage from a nest for
+	 * a minute. A pulse never takes the last of the Light (that would be death by Light depletion).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Pulse")
+	float LightCost = 0.012f;
+
 	/** Seconds between pulses */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Pulse")
 	float CooldownSeconds = 1.5f;

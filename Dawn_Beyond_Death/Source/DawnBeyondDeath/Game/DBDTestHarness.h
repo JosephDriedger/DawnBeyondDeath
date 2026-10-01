@@ -60,6 +60,25 @@ private:
 	double LastLogTime = 0.0;
 	uint64 LastLogFrame = 0;
 
+	// bot=<seconds>: a scripted defender (stands still, Pulses what is near, Beams Corrupts) and a tally of the fight.
+	float BotUntil = -1.0f;
+	float BotStart = 0.0f;
+	float BotNextLog = 0.0f;
+	float BotMinHealth = 1e9f;
+	float BotMinLight = 1e9f;
+	float BotLightStart = 0.0f;
+	float BotHealthStart = 0.0f;
+	float BotDamageTaken = 0.0f;
+	float BotLastHealth = 0.0f;
+	int32 BotDeaths0 = 0;
+	int32 BotPulses = 0;
+	int32 BotKills = 0;
+	int32 BotEnemiesSeen = 0;
+	TSet<TWeakObjectPtr<AActor>> BotSeen;
+	TSet<TWeakObjectPtr<AActor>> BotDead;
+	void BotTick(AAurenCharacter* Auren, float DeltaTime);
+	void BotFinish(AAurenCharacter* Auren);
+
 	void Parse();
 	void Run(const FStep& Step);
 	AAurenCharacter* GetAuren() const;

@@ -101,6 +101,11 @@ void UDBDTestHarness::Tick(float DeltaTime)
 		}
 	}
 
+	if (BotUntil >= 0.0f)
+	{
+		BotTick(Auren, DeltaTime);
+	}
+
 	// active walks (camera-space input)
 	if (APlayerController* PC = Auren ? Auren->GetController<APlayerController>() : nullptr)
 	{
@@ -115,6 +120,81 @@ void UDBDTestHarness::Tick(float DeltaTime)
 		}
 		Moves.RemoveAll([](const FMove& M) { return M.Remaining <= 0.0f; });
 	}
+}
+
+void UDBDTestHarness::BotTick(AAurenCharacter* Auren, float DeltaTime)
+{
+	if (!Auren || !Auren->DawnLight || !Auren->GetDeathSystem()) return;
+	UWorld* World = GetWorld();
+
+	if (BotUntil > 0.0f && Clock >= BotUntil)
+	{
+		BotFinish(Auren);
+		BotUntil = -1.0f;
+		return;
+	}
+
+	// Defender: find the nearest living enemy.
+	ADBDCharacterBase* Nearest = nullptr;
+	float NearestD = TNumericLimits<float>::Max();
+	ACorruptCharacter* NearCorrupt = nullptr;
+	float NearCorruptD = TNumericLimits<float>::Max();
+	for (TActorIterator<ADBDCharacterBase> It(World); It; ++It)
+	{
+		ADBDCharacterBase* C = *It;
+		if (C == Auren || C->IsA<ASorenCharacter>()) continue;
+		const float D = FVector::Dist(C->GetActorLocation(), Auren->GetActorLocation());
+		if (D > 4000.0f) continue;
+		if (!BotSeen.Contains(C)) { BotSeen.Add(C); ++BotEnemiesSeen; }
+		if (!C->IsAlive())
+		{
+			if (!BotDead.Contains(C)) { BotDead.Add(C); ++BotKills; }
+			continue;
+		}
+		if (D < NearestD) { NearestD = D; Nearest = C; }
+		if (ACorruptCharacter* Cr = Cast<ACorruptCharacter>(C)) { if (D < NearCorruptD) { NearCorruptD = D; NearCorrupt = Cr; } }
+	}
+
+	if (Auren->GetDeathSystem()->IsAlive())
+	{
+		APlayerController* PC = Auren->GetController<APlayerController>();
+		const bool bBeamOnCorrupt = NearCorrupt && NearCorruptD < 1100.0f && Auren->HasAbility(EDBDAbility::Beam) && (!Nearest || Nearest == NearCorrupt || NearestD > 450.0f);
+		if (bBeamOnCorrupt && PC)
+		{
+			const FVector Eye = Auren->GetActorLocation() + FVector(0, 0, 60.0f);
+			PC->SetControlRotation((NearCorrupt->GetActorLocation() + FVector(0, 0, 60.0f) - Eye).Rotation());
+			Auren->BeamStart();
+		}
+		else
+		{
+			Auren->BeamStop();
+			if (Nearest && NearestD < 520.0f && Auren->Pulse)
+			{
+				Auren->ActivatePulse();
+				++BotPulses;
+			}
+		}
+	}
+
+	BotMinHealth = FMath::Min(BotMinHealth, Auren->CurrentHealth);
+	BotMinLight = FMath::Min(BotMinLight, Auren->DawnLight->CurrentLight);
+	if (Auren->CurrentHealth < BotLastHealth) BotDamageTaken += BotLastHealth - Auren->CurrentHealth;
+	BotLastHealth = Auren->CurrentHealth;
+
+	if (Clock >= BotNextLog)
+	{
+		BotNextLog = Clock + 5.0f;
+		UE_LOG(LogTemp, Display, TEXT("DBDTest BOT t=%.0f health=%.0f light=%.2f enemies=%d killed=%d nearest=%.0f deaths=%d"), Clock - BotStart, Auren->CurrentHealth,
+		       Auren->DawnLight->CurrentLight, BotEnemiesSeen, BotKills, NearestD < 1e8f ? NearestD : -1.0f,
+		       Auren->GetDeathSystem()->DeathCount - BotDeaths0);
+	}
+}
+
+void UDBDTestHarness::BotFinish(AAurenCharacter* Auren)
+{
+	UE_LOG(LogTemp, Display, TEXT("DBDTest BOT SUMMARY: seconds=%.0f seen=%d killed=%d pulses=%d damageTaken=%.0f minHealth=%.0f deaths=%d light %.2f -> %.2f (min %.2f)"),
+	       Clock - BotStart, BotEnemiesSeen, BotKills, BotPulses, BotDamageTaken, BotMinHealth,
+	       Auren->GetDeathSystem()->DeathCount - BotDeaths0, BotLightStart, Auren->DawnLight->CurrentLight, BotMinLight);
 }
 
 static TArray<float> Floats(const FString& Args)
@@ -229,6 +309,32 @@ void UDBDTestHarness::Run(const FStep& Step)
 					PC->SetViewTarget(Cam);
 				}
 			}
+		}
+	}
+	else if (V == TEXT("bot") && Auren)
+	{
+		BotStart = Clock;
+		BotUntil = Clock + FCString::Atof(*Step.Args);
+		BotNextLog = Clock;
+		BotMinHealth = Auren->CurrentHealth;
+		BotMinLight = Auren->DawnLight ? Auren->DawnLight->CurrentLight : 0.0f;
+		BotLightStart = BotMinLight;
+		BotHealthStart = Auren->CurrentHealth;
+		BotLastHealth = Auren->CurrentHealth;
+		BotDamageTaken = 0.0f;
+		BotPulses = 0; BotKills = 0; BotEnemiesSeen = 0;
+		BotSeen.Reset(); BotDead.Reset();
+		BotDeaths0 = Auren->GetDeathSystem() ? Auren->GetDeathSystem()->DeathCount : 0;
+	}
+	else if (V == TEXT("unlock") && Auren)
+	{
+		// unlock=beam|lightstep|sanctum  (silently - a fight test should not depend on having walked the road)
+		if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetWorld()->GetGameInstance()))
+		{
+			const FString A = Step.Args.ToLower();
+			if (A.Contains(TEXT("beam"))) GI->UnlockAbility(EDBDAbility::Beam, false);
+			if (A.Contains(TEXT("lightstep"))) GI->UnlockAbility(EDBDAbility::LightStep, false);
+			if (A.Contains(TEXT("sanctum"))) GI->UnlockAbility(EDBDAbility::Sanctum, false);
 		}
 	}
 	else if (V == TEXT("mercy"))
