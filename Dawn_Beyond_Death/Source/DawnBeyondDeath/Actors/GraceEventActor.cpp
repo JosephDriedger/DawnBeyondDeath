@@ -6,6 +6,9 @@
 AGraceEventActor::AGraceEventActor()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	// Without a root component the actor has no transform: GetActorLocation() stays at the origin
+	// wherever it is spawned, so PlayerProximity could never fire.
+	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
 }
 
 void AGraceEventActor::BeginPlay()
