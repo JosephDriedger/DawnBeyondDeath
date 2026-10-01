@@ -9,6 +9,9 @@
 #include "Camera/CameraComponent.h"
 #include "Engine/Engine.h"
 #include "EngineUtils.h"
+#include "Game/DBDHUD.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/PlayerController.h"
 #include "World/DBDRegionActor.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -66,7 +69,10 @@ void UDBDTestHarness::Tick(float DeltaTime)
 		Parse();
 	}
 	AAurenCharacter* Auren = GetAuren();
-	if (!Auren)
+	// Wait for Auren to spawn - unless this map spawns no pawn at all (the main menu).
+	const AGameModeBase* GM = GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr;
+	const bool bPawnlessMap = GM && !GM->DefaultPawnClass;
+	if (!Auren && !bPawnlessMap)
 	{
 		return;
 	}
@@ -86,7 +92,7 @@ void UDBDTestHarness::Tick(float DeltaTime)
 	}
 
 	// active walks (camera-space input)
-	if (APlayerController* PC = Auren->GetController<APlayerController>())
+	if (APlayerController* PC = Auren ? Auren->GetController<APlayerController>() : nullptr)
 	{
 		const FRotator Yaw(0.0f, PC->GetControlRotation().Yaw, 0.0f);
 		const FVector Fwd = FRotationMatrix(Yaw).GetUnitAxis(EAxis::X);
@@ -119,14 +125,23 @@ void UDBDTestHarness::Run(const FStep& Step)
 	const FString& V = Step.Verb;
 	UE_LOG(LogTemp, Display, TEXT("DBDTest %.2f: %s %s"), Clock, *V, *Step.Args);
 
-	if (V == TEXT("shot"))
+	if (V == TEXT("shot") || V == TEXT("shotui"))
 	{
 		const FString Path = FPaths::ProjectSavedDir() / TEXT("Screenshots") / (TEXT("DBD_") + Step.Args + TEXT(".png"));
-		FScreenshotRequest::RequestScreenshot(Path, false, false);
+		FScreenshotRequest::RequestScreenshot(Path, V == TEXT("shotui"), false);
 	}
 	else if (V == TEXT("quit"))
 	{
 		FPlatformMisc::RequestExit(false);
+	}
+	else if (V == TEXT("pause"))
+	{
+		// The harness stops ticking once the world pauses - put any shot on the same step time.
+		APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+		if (ADBDHUD* HUD = PC ? Cast<ADBDHUD>(PC->GetHUD()) : nullptr)
+		{
+			HUD->TogglePause();
+		}
 	}
 	else if (V == TEXT("look") && Auren)
 	{
