@@ -164,6 +164,15 @@ public:
 	UPROPERTY(BlueprintAssignable, Category="Dawn|Soren")
 	FOnSorenDefeated OnSorenDefeated;
 
+	/** Keep him on his knees past BreakSeconds (a memory is playing). Call from OnPhaseBroken. */
+	void HoldBreak();
+
+	/** He rises and the next phase begins. Only while Broken. */
+	void EndBreak();
+
+	/** Cutscenes set the light on him directly (the endings); bOn=false gives it back to his health. */
+	void SetGlowOverride(bool bOn, const FLinearColor& Color, float Strength);
+
 	/** Only takes damage while fighting, and never past the end of the current phase. */
 	virtual void ApplyDamage(float Amount, AActor* DamageCauser, const FString& DamageCause) override;
 
@@ -205,6 +214,12 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> GlowMID;
+
+	bool bGlowOverride = false;
+	FLinearColor GlowOverrideColor = FLinearColor::White;
+	float GlowOverrideStrength = 0.0f;
+
+	void EnsureGlow();
 
 	const FSorenPhaseTuning& Tuning() const;
 	AAurenCharacter* FindAuren() const;

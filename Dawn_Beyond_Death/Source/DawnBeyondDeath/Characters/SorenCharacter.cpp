@@ -37,6 +37,11 @@ ASorenCharacter::ASorenCharacter()
 
 	GetCharacterMovement()->MaxWalkSpeed = 350.0f;
 
+	// The rigs are all exported the same way: feet at the mesh origin, facing +Y. BP_Auren, BP_Corrupt
+	// and BP_Lurker set this offset; BP_Soren never did, so he floated a capsule-half above the ground
+	// and showed his side to whatever he faced.
+	GetMesh()->SetRelativeLocationAndRotation(FVector(0.0f, 0.0f, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()), FRotator(0.0f, -90.0f, 0.0f));
+
 	// Spawned at runtime by ADBDSorenAppearScene: needs a controller to walk (see AEnemyCharacterBase).
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 
@@ -172,16 +177,7 @@ void ASorenCharacter::BeginBossFight()
 		}
 	}
 
-	if (!GlowMID)
-	{
-		if (UMaterialInterface* BeamMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam")))
-		{
-			GlowMID = UMaterialInstanceDynamic::Create(BeamMat, this);
-			GlowMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.82f, 0.48f));
-			GlowMID->SetScalarParameterValue(TEXT("Strength"), 0.0f);
-			GetMesh()->SetOverlayMaterial(GlowMID);
-		}
-	}
+	EnsureGlow();
 
 	UE_LOG(LogTemp, Display, TEXT("Soren: the fight begins."));
 	EnterPhase(1);
@@ -385,10 +381,49 @@ void ASorenCharacter::BreakPhase()
 	PlayKneelAnimation();
 
 	UE_LOG(LogTemp, Display, TEXT("Soren: breaks - phase %d next."), Next);
-	OnPhaseBroken.Broadcast(Next);   // the memory cutscenes play here (FINALE.md §4)
 
+	// Rises on his own after BreakSeconds, unless a listener holds him down (the memory cutscenes,
+	// FINALE.md §4) - so the timer is set before the broadcast.
 	FTimerDelegate Rise = FTimerDelegate::CreateUObject(this, &ASorenCharacter::EnterPhase, Next);
 	GetWorldTimerManager().SetTimer(BreakTimer, Rise, BreakSeconds, false);
+	OnPhaseBroken.Broadcast(Next);
+}
+
+void ASorenCharacter::HoldBreak()
+{
+	GetWorldTimerManager().ClearTimer(BreakTimer);
+}
+
+void ASorenCharacter::EndBreak()
+{
+	if (Phase != ESorenPhase::Broken) return;
+	GetWorldTimerManager().ClearTimer(BreakTimer);
+	EnterPhase(PhaseNumber);
+}
+
+void ASorenCharacter::EnsureGlow()
+{
+	if (GlowMID) return;
+	if (UMaterialInterface* BeamMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam")))
+	{
+		GlowMID = UMaterialInstanceDynamic::Create(BeamMat, this);
+		GlowMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.82f, 0.48f));
+		GlowMID->SetScalarParameterValue(TEXT("Strength"), 0.0f);
+		GetMesh()->SetOverlayMaterial(GlowMID);
+	}
+}
+
+void ASorenCharacter::SetGlowOverride(bool bOn, const FLinearColor& Color, float Strength)
+{
+	EnsureGlow();
+	bGlowOverride = bOn;
+	GlowOverrideColor = FLinearColor(Color.R, Color.G, Color.B, 1.0f);
+	GlowOverrideStrength = Strength;
+	if (GlowMID)
+	{
+		GlowMID->SetVectorParameterValue(TEXT("Color"), bOn ? GlowOverrideColor : FLinearColor(1.0f, 0.82f, 0.48f));
+		if (bOn) GlowMID->SetScalarParameterValue(TEXT("Strength"), Strength);
+	}
 }
 
 void ASorenCharacter::Defeat()
@@ -498,7 +533,7 @@ void ASorenCharacter::ExtinguishOnePillar(const FVector& NearTo)
 
 void ASorenCharacter::UpdateGlow(float Time)
 {
-	if (!GlowMID) return;
+	if (!GlowMID || bGlowOverride) return;
 	// Gold breaking through the dark as he weakens; it flares while he's on his knees.
 	const float Wound = 1.0f - GetHealthNormalized();
 	float Strength = 0.05f + 0.9f * Wound * (0.75f + 0.25f * FMath::Sin(Time * 2.5f));
