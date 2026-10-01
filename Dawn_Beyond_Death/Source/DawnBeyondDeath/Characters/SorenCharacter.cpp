@@ -404,7 +404,7 @@ void ASorenCharacter::EndBreak()
 void ASorenCharacter::EnsureGlow()
 {
 	if (GlowMID) return;
-	if (UMaterialInterface* BeamMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam")))
+	if (UMaterialInterface* BeamMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Cracks.M_DBD_Cracks")))
 	{
 		GlowMID = UMaterialInstanceDynamic::Create(BeamMat, this);
 		GlowMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.82f, 0.48f));

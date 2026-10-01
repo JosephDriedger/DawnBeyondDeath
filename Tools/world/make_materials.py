@@ -339,6 +339,61 @@ return C * S * v;
     return m
 
 
+def build_cracks():
+    """Soren's health (FINALE.md section 3): gold light breaking through the dark as cracks that widen as he weakens.
+    An additive overlay on his skeletal mesh. The cracks are the cell borders of a Voronoi pattern in UV space, so
+    they form a connected network and stay put on his armour while he moves. Strength 0..1 widens and brightens them."""
+    m = new_material("M_DBD_Cracks")
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("used_with_skeletal_mesh", True)
+    uv = node(m, unreal.MaterialExpressionTextureCoordinate, -1200, 0)
+    tm = node(m, unreal.MaterialExpressionTime, -1200, 150)
+    col = vec_param(m, "Color", (1.0, 0.82, 0.48), -900, 300)
+    st = scalar_param(m, "Strength", 0.3, -900, 380)
+    e = custom(m, """
+float s = saturate(S);
+float2 base = UV.xy;
+float crack = 0.0;
+for (int layer = 0; layer < 2; layer++)
+{
+    float2 p = base * (layer == 0 ? 9.0 : 21.0);
+    float2 ip = floor(p);
+    float2 fp = p - ip;
+    float d1 = 8.0;
+    float d2 = 8.0;
+    for (int j = -1; j <= 1; j++)
+    {
+        for (int i = -1; i <= 1; i++)
+        {
+            float2 g = float2(i, j);
+            float2 cell = ip + g;
+            float2 o = frac(sin(float2(dot(cell, float2(127.1, 311.7)), dot(cell, float2(269.5, 183.3)))) * 43758.5453);
+            float2 r = g + o - fp;
+            float d = dot(r, r);
+            if (d < d1) { d2 = d1; d1 = d; }
+            else if (d < d2) { d2 = d; }
+        }
+    }
+    float edge = sqrt(d2) - sqrt(d1);
+    float w = (layer == 0 ? 0.035 : 0.05) * (0.25 + 1.6 * s);
+    float c = 1.0 - smoothstep(0.0, w, edge);
+    crack = max(crack, layer == 0 ? c : c * step(0.3, s) * 0.8);
+}
+float flicker = 0.85 + 0.15 * sin(T * 2.2 + base.x * 30.0);
+return C * crack * (0.4 + 3.2 * s) * flicker;
+""", ["UV", "S", "C", "T"], F3, -300, 100, "CrackGlow")
+    wire(uv, "", e, "UV")
+    wire(st, "", e, "S")
+    wire(col, "", e, "C")
+    wire(tm, "", e, "T")
+    mel.connect_material_property(e, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    eal.save_asset(PATH + "/M_DBD_Cracks")
+    return m
+
+
 def build_restore():
     """Restoration (concept art 04): the armour turns to gold from the feet up, with a bright seam at the front.
     An overlay for skeletal meshes, driven by one scalar (ADBDCharacterBase::BeginRestoration)."""
@@ -473,12 +528,14 @@ def main():
     if not eal.does_directory_exist(PATH):
         eal.make_directory(PATH)
     # DBD_MAT_ONLY=restore rebuilds just that material and leaves everything else alone.
-    if os.environ.get("DBD_MAT_ONLY") == "restore":
-        build_restore()
-        log("built build_restore")
+    only = os.environ.get("DBD_MAT_ONLY")
+    if only in ("restore", "cracks"):
+        fn = build_restore if only == "restore" else build_cracks
+        fn()
+        log("built " + fn.__name__)
         open("D:/DawnBeyondDeath/Tools/world/_last_materials.txt", "w").write("\n".join(LOG))
         return
-    for fn in (build_terrain, build_structure, build_emissive, build_sky, build_particle, build_water, build_beam, build_restore):
+    for fn in (build_terrain, build_structure, build_emissive, build_sky, build_particle, build_water, build_beam, build_restore, build_cracks):
         try:
             fn()
             log("built " + fn.__name__)

@@ -138,8 +138,8 @@ Auren raises Pulse. Soren doesn't fight it.
 
 **Progress:** (1) abilities, (2) choices tracking, (3) the boss fight, (4) the cutscene player and (5) the memories and
 both endings are done and have been played through headlessly (screenshots of every act). Still open: (6) region combat
-retuned around the abilities, (7) the violet-to-gold restoration material (Soren turns white, not gold, in Purification;
-the glow reads as mottled texture, not light cracking through) and the clips below.
+retuned around the abilities. (7) is done: the restoration look (Soren turns gold in Purification) and the health glow, now a
+branching network of gold cracks (`M_DBD_Cracks`, Voronoi edges in UV space) that widens as he weakens.
 
 **Combat measurement (2026-10-01).** The test harness has a scripted defender (`bot=<seconds>`, `unlock=beam|lightstep|sanctum`)
 that stands still, Pulses what comes within 5 m and Beams Corrupts, and reports damage taken, kills and Light. First
