@@ -246,9 +246,11 @@ FDBDCutActDef ADBDFinaleDirector::VigilAct() const
 	A.Actions.Add(Walk(0.4f, 1, FVector(140.0f, 100.0f, 0.0f), 150.0f));
 	A.Actions.Add(Face(6.6f, 0, 1));
 	A.Actions.Add(Face(6.9f, 1, 0));
-	A.Actions.Add(Hand(8.8f, 1, LanternProp, 1.3f));
-	A.Actions.Add(FacePoint(12.8f, 0, FVector(1500.0f, -70.0f, 0.0f)));
-	A.Actions.Add(FacePoint(13.1f, 1, FVector(1500.0f, 100.0f, 0.0f)));
+	A.Actions.Add(Clip(8.1f, 0, TEXT("HandOver")));
+	A.Actions.Add(Clip(8.6f, 1, TEXT("TakeLantern")));
+	A.Actions.Add(Hand(9.0f, 1, LanternProp, 1.3f));
+	A.Actions.Add(FacePoint(13.2f, 0, FVector(1500.0f, -70.0f, 0.0f)));
+	A.Actions.Add(FacePoint(13.5f, 1, FVector(1500.0f, 100.0f, 0.0f)));
 
 	A.Lines.Add(Line(2.0f, TEXT("Mem.Vigil.01"), 0));
 	A.Lines.Add(Line(8.0f, TEXT("Mem.Vigil.02"), 0));
@@ -383,13 +385,14 @@ FDBDCutActDef ADBDFinaleDirector::RefusalAct() const
 	A.Actions.Add(Clip(6.0f, 1, TEXT("KneelStart")));
 	// He gets up, turns his back on the door and walks into the dark.
 	A.Actions.Add(Stop(7.5f, 0, 0.6f));
-	A.Actions.Add(FacePoint(8.2f, 0, FVector(-500.0f, -300.0f, 0.0f)));
-	A.Actions.Add(Walk(8.8f, 0, FVector(60.0f, -190.0f, 0.0f), 110.0f));
-	A.Actions.Add(Glow(9.0f, 0, WithA(Violet, 0.25f), 4.0f));
-	A.Actions.Add(Walk(12.0f, 0, FVector(-520.0f, -420.0f, 0.0f), 110.0f));
+	A.Actions.Add(Clip(7.9f, 0, TEXT("StepBack")));                 // one step back from the door: not yet
+	A.Actions.Add(FacePoint(9.8f, 0, FVector(-500.0f, -300.0f, 0.0f)));
+	A.Actions.Add(Walk(10.2f, 0, FVector(60.0f, -190.0f, 0.0f), 110.0f));
+	A.Actions.Add(Glow(10.4f, 0, WithA(Violet, 0.25f), 4.0f));
+	A.Actions.Add(Walk(13.0f, 0, FVector(-520.0f, -420.0f, 0.0f), 110.0f));
 	// The door closes.
-	A.Actions.Add(PropGlow(13.5f, Door, 0.12f, 4.0f));
-	A.Actions.Add(PropLight(13.5f, Door, 0.0f, 4.0f));
+	A.Actions.Add(PropGlow(14.0f, Door, 0.12f, 4.0f));
+	A.Actions.Add(PropLight(14.0f, Door, 0.0f, 4.0f));
 
 	A.Lines.Add(Line(1.5f, TEXT("Mem.Refusal.01"), 0));
 	A.Lines.Add(Line(8.6f, TEXT("Mem.Refusal.02"), 0));

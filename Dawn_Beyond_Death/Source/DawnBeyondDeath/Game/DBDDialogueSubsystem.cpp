@@ -151,6 +151,7 @@ void UDBDDialogueSubsystem::PopulateLines()
 	Add(TEXT("Veil.Soren.05"), TEXT("You keep coming back to the same place. So did I."), 5, false);
 	Add(TEXT("Veil.Soren.06"), TEXT("You've left a trail. Follow it, if you want to see what you are."), 5, true, false, -1.0f, 0.4f);
 	Add(TEXT("Veil.Soren.07"), TEXT("You carried them. Why?"), 5, true, false, 0.6f, -1.0f);
+	Add(TEXT("Veil.Soren.08"), TEXT("I held one like that once. It was lighter than it looked."), 5, true);
 	Add(TEXT("Veil.Restore.01"), TEXT("...thank you."), 0, true, true);
 
 	// ── 3. Cathedral of Silence ─────────────────────────────────────────────
@@ -159,6 +160,7 @@ void UDBDDialogueSubsystem::PopulateLines()
 	Add(TEXT("Cath.Soren.03"), TEXT("I refused to pass through. They couldn't."), 20, true);
 	Add(TEXT("Cath.Soren.04"), TEXT("You came back. None of it follows any rule I can find."), 20, true);
 	Add(TEXT("Cath.Soren.05"), TEXT("...I did not do that."), 15, true);
+	Add(TEXT("Cath.Soren.07"), TEXT("You kept watch. I remember. I wish I had been worth it."), 10, true);
 	Add(TEXT("Cath.Soren.06"), TEXT("The last of it is out there. It's brighter than I remember."), 10, true);
 
 	// ── 4. The Breaking Dawn ────────────────────────────────────────────────

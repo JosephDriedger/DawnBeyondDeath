@@ -49,6 +49,11 @@ namespace
 			// DIALOGUE.md 3.4 - fires as Auren reaches the West Gate, well short of the gate's own trigger
 			DialogueTriggers.Add({TEXT("Cath.Soren.06"), M2(-1090, 50), M(15)});
 
+			// SOREN.md 3.3 - beat F (The Sickness) in the Library of Names, the first time the dark shows in him;
+			// and his one regret, as Auren leaves the Chapter House where the Vigil Echo plays.
+			MemoryVignettes.Add({TEXT("Cath.MemSickness"), TEXT("Sickness"), M2(-700, -550), M(14), 0.0f, FVector2D(M(4), 0.0f)});
+			DialogueTriggers.Add({TEXT("Cath.Soren.07"), M2(360, 500), M(10)});
+
 			// STORY.md Scene 13 - the Cathedral's three Echoes, silent (DIALOGUE.md 3.2: "no subtitles").
 			// Approximate readings of each beat, not full choreography - these are ambient ghost-walk
 			// vignettes, not authored animation. Positioned so a player entering from the east Plaza

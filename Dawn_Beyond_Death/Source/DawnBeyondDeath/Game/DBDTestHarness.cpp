@@ -214,6 +214,21 @@ void UDBDTestHarness::Run(const FStep& Step)
 			Vig->StageYaw = Auren->GetActorRotation().Yaw;
 			Vig->StageOffset = Auren->GetActorForwardVector() * 300.0f;
 			Vig->PlayNow();
+
+			// ... and a camera beside the stage, level with the figures, so the staging can be judged.
+			const FVector Origin = Auren->GetActorLocation() + Auren->GetActorForwardVector() * 300.0f;
+			const FVector Look = Origin + Auren->GetActorForwardVector() * 100.0f + FVector(0, 0, 100.0f);
+			const FVector Loc = Look - Auren->GetActorRightVector() * 520.0f + FVector(0, 0, 40.0f);
+			if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+			{
+				if (!DebugCam.IsValid()) { DebugCam = GetWorld()->SpawnActor<ACameraActor>(FVector::ZeroVector, FRotator::ZeroRotator); }
+				if (ACameraActor* Cam = Cast<ACameraActor>(DebugCam.Get()))
+				{
+					Cam->SetActorLocationAndRotation(Loc, (Look - Loc).Rotation());
+					Cam->GetCameraComponent()->SetFieldOfView(60.0f);
+					PC->SetViewTarget(Cam);
+				}
+			}
 		}
 	}
 	else if (V == TEXT("mercy"))

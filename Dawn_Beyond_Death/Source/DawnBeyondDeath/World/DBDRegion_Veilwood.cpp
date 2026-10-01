@@ -70,7 +70,14 @@ namespace
 			// STORY.md Scene 8 - Echo Memory: Before the Fall, at the Drowned Chapel (WORLDS.md 2.3:
 			// "Echo memory of Auren & Soren as companions, lighting a lantern together"). Silent - no
 			// subtitles (DIALOGUE.md 3.2's rule for memory Echoes applies here too).
-			MemoryEchoScenes.Add({TEXT("Veil.EchoBeforeTheFall"), M2(-900, -200), M(15), M2(-910, -210), M2(-890, -190), 90.0f, 6.0f, 2.0f});
+			// SOREN.md beat A (The Oath): now a real vignette - the same beat id, so a save made before it keeps it seen.
+			MemoryVignettes.Add({TEXT("Veil.EchoBeforeTheFall"), TEXT("Oath"), M2(-900, -200), M(15), 0.0f, FVector2D(M(4), 0.0f)});
+
+			// SOREN.md beat C (Teaching): the Standing Stones, twelve monoliths carved with angels - "a promise made"
+			MemoryVignettes.Add({TEXT("Veil.MemTeaching"), TEXT("Teaching"), M2(-1000, 700), M(18), 0.0f, FVector2D(M(4), 0.0f)});
+
+			// SOREN.md 3.2 - the line that slips: north of the Kneeling Grove, after the first purification choice
+			DialogueTriggers.Add({TEXT("Veil.Soren.08"), M2(150, 420), M(10)});
 
 			// STORY.md Scene 10 / WORLDS.md "Grace 3: The Fork" - the ForkCorrupt rises and steps
 			// into the Lurkers blocking the false-road fork, clearing the path. Unearned - the

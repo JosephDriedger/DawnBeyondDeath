@@ -45,6 +45,84 @@ namespace
 		A.Actions.Add(Face(6.8f, 1, 0));
 		return A;
 	}
+
+	// A · The Oath (Veilwood, the Drowned Chapel). Two young Angels light one lantern from each other's light
+	// and keep it between them. The same beat the old walk-and-fade Echo stood for, now with hands.
+	FDBDCutActDef MemOath()
+	{
+		FDBDCutActDef A;
+		A.Id = TEXT("Oath");
+		A.Duration = 13.0f;
+
+		A.Figures.Add(Ghost(EDBDCutFigure::Auren, FVector(0.0f, 0.0f, 0.0f), 0.0f));          // 0
+		A.Figures.Add(Ghost(EDBDCutFigure::Soren, FVector(200.0f, 0.0f, 0.0f), 180.0f));       // 1
+		A.Figures[1].Glow = WithA(Gold, 0.14f);
+		const int32 LanternProp = A.Props.Add(Lantern(1, false));                               // in Sorens hand, unlit
+		A.Props[LanternProp].Strength = 0.0f;
+		A.Props[LanternProp].Light = 0.0f;
+
+		A.Actions.Add(PropGlow(0.0f, LanternProp, 0.0f, 0.1f));
+		A.Actions.Add(Clip(1.4f, 0, TEXT("Pulse")));                       // Auren gives a little of his light
+		A.Actions.Add(PropGlow(1.9f, LanternProp, 3.0f, 1.2f));            // and the lantern takes it
+		A.Actions.Add(PropLight(1.9f, LanternProp, 900.0f, 1.2f));
+		A.Actions.Add(Clip(4.6f, 1, TEXT("HandOver")));                    // Soren holds it out
+		A.Actions.Add(Clip(5.0f, 0, TEXT("TakeLantern")));                 // Auren takes it...
+		A.Actions.Add(Hand(5.6f, 0, LanternProp, 1.0f));
+		A.Actions.Add(Face(8.5f, 1, 0));
+		return A;
+	}
+
+	// C · Teaching (Veilwood, the Standing Stones - twelve monoliths carved with angels, "a promise made").
+	// Soren stands behind Auren and holds the Beam steady with him: a hand over his hand, the light going up to the stars.
+	FDBDCutActDef MemTeaching()
+	{
+		FDBDCutActDef A;
+		A.Id = TEXT("Teaching");
+		A.Duration = 12.0f;
+
+		A.Figures.Add(Ghost(EDBDCutFigure::Auren, FVector(0.0f, 0.0f, 0.0f), 0.0f));          // 0
+		A.Figures.Add(Ghost(EDBDCutFigure::Soren, FVector(-95.0f, -22.0f, 0.0f), 0.0f));       // 1, just behind
+		A.Figures[1].Glow = WithA(Gold, 0.14f);
+
+		FDBDCutPropDef Ray = Light(EDBDCutShape::Cylinder, FVector(190.0f, 0.0f, 260.0f), FVector(10.0f, 10.0f, 520.0f), Gold, 0.0f, 0.0f);
+		Ray.Rotation = FRotator(0.0f, 0.0f, 55.0f);   // leaning up and away from the two of them
+		const int32 RayProp = A.Props.Add(Ray);
+
+		A.Actions.Add(Clip(0.8f, 0, TEXT("Beam")));
+		A.Actions.Add(PropGlow(1.0f, RayProp, 0.5f, 0.6f));              // it wobbles at first
+		A.Actions.Add(PropGlow(2.6f, RayProp, 0.05f, 0.4f));
+		A.Actions.Add(Clip(3.0f, 1, TEXT("HandOver")));                  // Soren steps in and steadies it
+		A.Actions.Add(PropGlow(4.2f, RayProp, 2.2f, 1.0f));              // now it holds
+		A.Actions.Add(PropGlow(10.0f, RayProp, 0.0f, 1.5f));
+		A.Actions.Add(Face(10.0f, 1, 0));
+		return A;
+	}
+
+	// F · The Sickness (Cathedral, the Library of Names). The first time the dark shows in him: a hand he hides
+	// in his sleeve, a tremor, a straightening-up as if nothing were wrong - and Auren sees, and says nothing.
+	FDBDCutActDef MemSickness()
+	{
+		FDBDCutActDef A;
+		A.Id = TEXT("Sickness");
+		A.Duration = 12.0f;
+
+		A.Figures.Add(Ghost(EDBDCutFigure::Auren, FVector(0.0f, 0.0f, 0.0f), 0.0f));          // 0
+		A.Figures.Add(Ghost(EDBDCutFigure::Soren, FVector(280.0f, 40.0f, 0.0f), 180.0f));      // 1
+		A.Figures[1].Glow = WithA(Gold, 0.10f);
+		A.Props.Add(Light(EDBDCutShape::Sphere, FVector(0.0f, 0.0f, 0.0f), FVector(9.0f), Violet, 0.0f, 0.0f));
+		A.Props[0].Figure = 1;                 // held at his left hand
+		A.Props[0].Bone = TEXT("LeftHand");
+
+		A.Actions.Add(Clip(1.0f, 1, TEXT("HideHand")));
+		A.Actions.Add(PropGlow(1.6f, 0, 2.2f, 1.2f));                    // the dark at his wrist
+		A.Actions.Add(Glow(1.8f, 1, WithA(Violet, 0.22f), 1.2f));
+		A.Actions.Add(Face(3.0f, 0, 1));
+		A.Actions.Add(PropGlow(4.6f, 0, 0.0f, 1.0f));                    // he covers it
+		A.Actions.Add(Glow(5.0f, 1, WithA(Gold, 0.10f), 1.5f));
+		A.Actions.Add(Walk(7.0f, 1, FVector(150.0f, 20.0f, 0.0f), 80.0f));
+		A.Actions.Add(Face(8.4f, 1, 0));
+		return A;
+	}
 }
 
 bool DBDMemories::Build(FName Id, const FVector& Origin, float Yaw, FDBDCutsceneDef& Out)
@@ -53,6 +131,18 @@ bool DBDMemories::Build(FName Id, const FVector& Origin, float Yaw, FDBDCutscene
 	if (Id == TEXT("Laughing"))
 	{
 		Act = MemLaughing();
+	}
+	else if (Id == TEXT("Oath"))
+	{
+		Act = MemOath();
+	}
+	else if (Id == TEXT("Teaching"))
+	{
+		Act = MemTeaching();
+	}
+	else if (Id == TEXT("Sickness"))
+	{
+		Act = MemSickness();
 	}
 	else
 	{
