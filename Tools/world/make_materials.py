@@ -339,6 +339,58 @@ return C * S * v;
     return m
 
 
+def build_restore():
+    """Restoration (concept art 04): the armour turns to gold from the feet up, with a bright seam at the front.
+    An overlay for skeletal meshes, driven by one scalar (ADBDCharacterBase::BeginRestoration)."""
+    m = new_material("M_DBD_Restore")
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("used_with_skeletal_mesh", True)
+    wp = node(m, unreal.MaterialExpressionWorldPosition, -1400, 0)
+    op = node(m, unreal.MaterialExpressionObjectPositionWS, -1400, 120)
+    tm = node(m, unreal.MaterialExpressionTime, -1400, 240)
+    r = scalar_param(m, "Restoration", 0.0, -1100, 320)
+    h = scalar_param(m, "Height", 230.0, -1100, 400)
+    col = vec_param(m, "Color", (1.0, 0.74, 0.32), -1100, 480)
+    n1 = noise(m, wp, 0.02, -1100, -200, 3)
+    common = """
+float h = WP.z - OP.z;
+float seamY = R * (H + 40.0) - 20.0;
+float edge = (N - 0.5) * 24.0;
+"""
+    opacity = custom(m, common + """
+if (R <= 0.001) return 0.0;
+return saturate((seamY + edge - h) / 20.0) * 0.58;
+""", ["WP", "OP", "R", "H", "N"], F1, -700, 0, "RestoreOpacity")
+    emis = custom(m, common + """
+if (R <= 0.001) return float3(0, 0, 0);
+float seam = exp(-abs(h - seamY - edge) / 10.0);
+float shimmer = 0.85 + 0.15 * sin(T * 3.0 + N * 9.0);
+return C * (0.10 + 3.0 * seam) * shimmer;
+""", ["WP", "OP", "R", "H", "N", "C", "T"], F3, -700, 200, "RestoreEmissive")
+    for dst in (opacity, emis):
+        wire(wp, "", dst, "WP")
+        wire(op, "", dst, "OP")
+        wire(r, "", dst, "R")
+        wire(h, "", dst, "H")
+        wire(n1, "", dst, "N")
+    wire(col, "", emis, "C")
+    wire(tm, "", emis, "T")
+    mel.connect_material_property(opacity, "", unreal.MaterialProperty.MP_OPACITY)
+    mel.connect_material_property(emis, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    base = node(m, unreal.MaterialExpressionConstant3Vector, -700, 400)
+    base.set_editor_property("constant", unreal.LinearColor(1.0, 0.68, 0.24, 1.0))
+    mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    me = const(m, 0.55, -700, 520)
+    mel.connect_material_property(me, "", unreal.MaterialProperty.MP_METALLIC)
+    ro = const(m, 0.38, -700, 580)
+    mel.connect_material_property(ro, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    eal.save_asset(PATH + "/M_DBD_Restore")
+    return m
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 def instance(name, parent_name, vectors=None, scalars=None):
     full = PATH + "/" + name
@@ -412,9 +464,16 @@ def region_instances():
 
 
 def main():
+    import os
     if not eal.does_directory_exist(PATH):
         eal.make_directory(PATH)
-    for fn in (build_terrain, build_structure, build_emissive, build_sky, build_particle, build_water, build_beam):
+    # DBD_MAT_ONLY=restore rebuilds just that material and leaves everything else alone.
+    if os.environ.get("DBD_MAT_ONLY") == "restore":
+        build_restore()
+        log("built build_restore")
+        open("D:/DawnBeyondDeath/Tools/world/_last_materials.txt", "w").write("\n".join(LOG))
+        return
+    for fn in (build_terrain, build_structure, build_emissive, build_sky, build_particle, build_water, build_beam, build_restore):
         try:
             fn()
             log("built " + fn.__name__)

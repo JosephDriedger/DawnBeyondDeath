@@ -66,6 +66,7 @@ namespace DBDFinaleCut
 	FDBDCutActionDef PropGlow(float At, int32 Prop, float To, float Duration) { FDBDCutActionDef A = Act(At, EDBDCutAction::PropGlow, INDEX_NONE); A.Target = Prop; A.Amount = To; A.Duration = Duration; return A; }
 	FDBDCutActionDef PropLight(float At, int32 Prop, float To, float Duration) { FDBDCutActionDef A = Act(At, EDBDCutAction::PropLight, INDEX_NONE); A.Target = Prop; A.Amount = To; A.Duration = Duration; return A; }
 	FDBDCutActionDef Hand(float At, int32 ToFig, int32 Prop, float Duration) { FDBDCutActionDef A = Act(At, EDBDCutAction::HandProp, ToFig); A.Target = Prop; A.Name = TEXT("RightHand"); A.Duration = Duration; return A; }
+	FDBDCutActionDef Restore(float At, int32 Fig, float Duration) { FDBDCutActionDef A = Act(At, EDBDCutAction::Restore, Fig); A.Duration = Duration; return A; }
 	FDBDCutActionDef Beam(float At, int32 From, int32 To, float Strength) { FDBDCutActionDef A = Act(At, EDBDCutAction::Beam, From); A.Target = To; A.Color = WarmWhite; A.Amount = Strength; return A; }
 	FDBDCutActionDef Burst(float At, int32 Fig, int32 Count, float Spread = 0.0f) { FDBDCutActionDef A = Act(At, EDBDCutAction::Burst, Fig); A.Amount = Count; A.Duration = Spread; return A; }
 
@@ -547,10 +548,12 @@ FDBDCutActDef ADBDFinaleDirector::LastExchangeAct(bool bPurification) const
 
 		A.Actions.Add(Clip(6.3f, 1, TEXT("Beam")));
 		A.Actions.Add(Beam(6.8f, 1, 0, 4.0f));
-		A.Actions.Add(Glow(7.0f, 0, WithA(WarmWhite, 1.6f), 4.0f));
+		// The dark burns off and the armour is made gold again, from the feet up (concept art 04).
+		A.Actions.Add(Glow(7.0f, 0, WithA(WarmWhite, 0.35f), 1.5f));
+		A.Actions.Add(Restore(7.0f, 0, 5.0f));
 		A.Actions.Add(Beam(12.5f, 1, 0, 0.0f));
 		A.Actions.Add(Stop(12.5f, 1));
-		A.Actions.Add(Glow(12.5f, 0, WithA(WarmWhite, 0.45f), 2.5f));
+		A.Actions.Add(Glow(12.5f, 0, WithA(WarmWhite, 0.12f), 2.5f));
 		A.Actions.Add(Stop(13.2f, 0, 0.8f));
 		A.Actions.Add(IdleAs(13.2f, 0, TEXT("Idle")));
 

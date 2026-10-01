@@ -5,6 +5,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Characters/DBDCharacterBase.h"
 #include "Characters/SorenCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
@@ -613,6 +614,12 @@ void ADBDCutscenePlayer::RunAction(const FDBDCutActionDef& A)
 				P.HandDuration = FMath::Max(A.Duration, 0.01f);
 				P.bHanding = true;
 			}
+		}
+		break;
+	case EDBDCutAction::Restore:
+		if (ADBDCharacterBase* Base = Cast<ADBDCharacterBase>(C))
+		{
+			Base->BeginRestoration(A.Duration);
 		}
 		break;
 	case EDBDCutAction::Beam:

@@ -78,6 +78,7 @@ enum class EDBDCutAction : uint8
 	PropGlow,    // prop Target's glow blends to Amount over Duration
 	PropLight,   // prop Target's light blends to Amount over Duration
 	HandProp,    // prop Target moves from wherever it is into Figure's Name bone over Duration
+	Restore,     // Figure turns to gold from the feet up over Duration (ADBDCharacterBase::BeginRestoration)
 	Beam,        // a beam of light from Figure to figure Target (Amount 0 = off)
 	Burst,       // dark motes rise off Figure and fade
 	Call,        // runs Call

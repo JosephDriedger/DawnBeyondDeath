@@ -130,6 +130,9 @@ void ACorruptCharacter::ExecutePurification(AActor* DamageCauser)
 		PurifyLength = NativeAnim->PlayClip(TEXT("Purify"));
 	}
 
+	// The armour turns gold from the feet up while it rises (the Purify clip: light rises at 1.6 s, standing at 3.4 s)
+	BeginRestoration(FMath::Max(1.5f, PurifyLength - 1.8f), 0.9f);
+
 	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
 	{
 		GI->RegisterCorruptPurified();

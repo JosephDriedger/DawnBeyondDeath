@@ -10,6 +10,7 @@ class UDeathSystemComponent;
 class UGraceComponent;
 class UEchoComponent;
 class URepentanceComponent;
+class UMaterialInstanceDynamic;
 
 /**
  * ADBDCharacterBase
@@ -62,6 +63,18 @@ public:
 	UFUNCTION(BlueprintPure, Category="Dawn|Components")
 	URepentanceComponent* GetRepentanceSystem() const { return RepentanceSystem; }
 
+	// ── Restoration ───────────────────────────────────────────────────────────
+	/**
+	 * The armour turns to gold from the feet up (concept art 04, M_DBD_Restore as the mesh overlay).
+	 * Starts after Delay seconds and takes Seconds. Purified Corrupts and a purified Soren use this.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Restoration")
+	void BeginRestoration(float Seconds, float Delay = 0.0f);
+
+	/** 0 = untouched, 1 = fully restored. */
+	UFUNCTION(BlueprintPure, Category="Dawn|Restoration")
+	float GetRestoration() const { return RestoreAlpha; }
+
 protected:
 	// ── Components ────────────────────────────────────────────────────────────
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Components")
@@ -77,6 +90,14 @@ protected:
 	TObjectPtr<URepentanceComponent> RepentanceSystem;
 
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> RestoreMID;
+
+	float RestoreAlpha = 0.0f;
+	float RestoreDelayLeft = -1.0f;
+	float RestoreSeconds = 0.0f;
 
 	/** Called when health hits zero. Override for custom death logic. */
 	UFUNCTION(BlueprintNativeEvent, Category="Dawn|Health")
