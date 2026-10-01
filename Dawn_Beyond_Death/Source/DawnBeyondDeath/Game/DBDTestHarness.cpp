@@ -15,6 +15,7 @@
 #include "Abilities/LightStepAbility.h"
 #include "Actors/ShrineActor.h"
 #include "Components/DawnLightComponent.h"
+#include "Game/DBDFinale.h"
 #include "Game/DBDGameInstance.h"
 #include "Game/DBDHUD.h"
 #include "Interfaces/Interactable.h"
@@ -175,6 +176,42 @@ void UDBDTestHarness::Run(const FStep& Step)
 			       Auren ? FVector::Dist2D(A, Boss->GetActorLocation()) : -1.0f, Lurkers, Lit, AllPillars,
 			       Auren && Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f,
 			       Auren && Auren->GetDeathSystem() ? Auren->GetDeathSystem()->DeathCount : -1, A.X, A.Y);
+		}
+	}
+	else if (V == TEXT("finale") || V == TEXT("act"))
+	{
+		// finale=memory1|memory2|memory3|pure|elim plays that piece now; act=<tag> logs what's on screen.
+		ADBDFinaleDirector* Finale = nullptr;
+		for (TActorIterator<ADBDFinaleDirector> It(GetWorld()); It; ++It) { Finale = *It; }
+		if (!Finale)
+		{
+			UE_LOG(LogTemp, Display, TEXT("DBDTest FINALE %s: no director (the fight hasn't started)"), *Step.Args);
+		}
+		else if (V == TEXT("finale"))
+		{
+			Finale->PlayForTest(Step.Args);
+		}
+		else
+		{
+			ASorenCharacter* Boss = nullptr;
+			for (TActorIterator<ASorenCharacter> It(GetWorld()); It; ++It) { Boss = *It; }
+			UE_LOG(LogTemp, Display, TEXT("DBDTest ACT %s: act=%s soren=%s hidden=%d aurenState=%s latched=%d resurrect=%d"), *Step.Args, *Finale->GetCurrentAct().ToString(),
+			       Boss ? *UEnum::GetValueAsString(Boss->Phase) : TEXT("-"), Boss ? int32(Boss->IsHidden()) : -1,
+			       Auren && Auren->GetDeathSystem() ? *UEnum::GetValueAsString(Auren->GetDeathSystem()->DeathState) : TEXT("-"),
+			       Auren && Auren->NativeAnim ? int32(Auren->NativeAnim->IsLatchedDead()) : -1,
+			       Auren && Auren->NativeAnim ? int32(Auren->NativeAnim->IsPlaying(TEXT("Resurrect"))) : -1);
+		}
+	}
+	else if (V == TEXT("mercy"))
+	{
+		// mercy=<purified>,<destroyed>: sets the run's counts (decides the ending).
+		FString P, D;
+		Step.Args.Split(TEXT(","), &P, &D);
+		if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetWorld()->GetGameInstance()))
+		{
+			for (int32 i = 0; i < FCString::Atoi(*P); ++i) GI->RegisterCorruptPurified();
+			for (int32 i = 0; i < FCString::Atoi(*D); ++i) GI->RegisterCorruptDestroyed();
+			UE_LOG(LogTemp, Display, TEXT("DBDTest: mercy purified=%d destroyed=%d merciful=%d"), GI->GetPurifiedCount(), GI->GetDestroyedCount(), int32(GI->IsMercifulRun()));
 		}
 	}
 	else if (Auren && V == TEXT("aim"))
