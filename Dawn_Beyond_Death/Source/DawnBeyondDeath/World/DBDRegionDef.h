@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Game/DBDKeepsakeTypes.h"
+
 #include "CoreMinimal.h"
 #include "Abilities/DBDAbilityTypes.h"
 #include "Actors/GraceEventActor.h"
@@ -123,6 +125,7 @@ struct FDBDKeepsakeLanternSpawn
 	FVector2D Pos;
 	bool bLit = false;
 	float Yaw = 0.0f;
+	EDBDKeepsake Kind = EDBDKeepsake::Lantern;
 };
 
 /** A quiet, unearned Light restore (STORY.md's Grace events). See ADBDLightGraceEvent. */

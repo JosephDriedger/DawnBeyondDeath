@@ -74,6 +74,12 @@ Soren is heard *between* the trees, never seen in full. One line per ten minutes
 | `Veil.Soren.06` | Leaving Veilwood at low Repentance | "You've left a trail. Follow it, if you want to see what you are." |
 | `Veil.Soren.07` | Leaving Veilwood at high Repentance | "You carried them. Why?" |
 
+**Added for the thread of Soren's past ([SOREN.md](SOREN.md)):**
+
+| Id | Trigger | Text |
+|---|---|---|
+| `Veil.Soren.08` | Walking north from the Kneeling Grove | "I held one like that once. It was lighter than it looked." |
+
 ### 2.3 Purification captions
 Each Corrupt purification (the armour turning from violet to gold — WORLDS.md, *Restoration*) is silent. On the
 **first** purification only, one fading caption appears at the Corrupt's location:
@@ -110,6 +116,7 @@ Delivery: measured, unsettled — for the first time he does not have the answer
 ### 3.4 Aftermath (new, optional)
 | Id | Trigger | Text |
 |---|---|---|
+| `Cath.Soren.07` | Leaving the Chapter House, where the Vigil Echo plays | "You kept watch. I remember. I wish I had been worth it." |
 | `Cath.Soren.05` | Grace 4 fires; the forms light and the Lurkers scatter | "…I did not do that." |
 | `Cath.Soren.06` | Auren reaches the West Gate | "The last of it is out there. It's brighter than I remember." |
 

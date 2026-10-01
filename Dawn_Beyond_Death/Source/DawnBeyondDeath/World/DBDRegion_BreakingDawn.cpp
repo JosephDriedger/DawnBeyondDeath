@@ -33,6 +33,19 @@ namespace
 			Nest(-1200, -420, 3); Nest(-1000, -600, 3); Nest(-1350, -150, 2); Nest(-900, -100, 2);     // remnants in the first third
 			Corrupts.Reset();
 
+			// SOREN.md 3.4 - the Last Road: the lantern, lit, every ~100 m between the standing figures of light, alternating sides
+			{
+				const FVector2D From(-300.0f, -100.0f), To(1740.0f, 560.0f);
+				const FVector2D Dir = (To - From).GetSafeNormal();
+				const FVector2D Side(-Dir.Y, Dir.X);
+				for (int32 i = 0; i < 11; ++i)
+				{
+					const float Along = 950.0f + 100.0f * i;   // the straight, after the last threshold
+					const FVector2D P = From + Dir * Along + Side * (i % 2 == 0 ? 7.0f : -7.0f);
+					KeepsakeLanterns.Add({M2(P.X, P.Y), true, 0.0f});
+				}
+			}
+
 			// STORY.md Scene 18 - Soren is already waiting at the Dawn Terrace (the pillar ring at
 			// the cliff edge) when Auren arrives on the road. He speaks the canon opening line
 			// (DIALOGUE.md 4.1) and ASorenCharacter::BeginBossFight() fires instead of him walking

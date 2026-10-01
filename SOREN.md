@@ -1,6 +1,6 @@
 # Dawn Beyond Death — Soren's Thread (his past, all the way through)
 
-**Status:** Plan, 2026-10-01 — requested by the user: *"the entire game should have Soren's past implicated throughout
+**Status:** Plan, 2026-10-01, built the same day except where marked **(open)** in section 6; — requested by the user: *"the entire game should have Soren's past implicated throughout
 the entire thing, not just the finale."* Extends [FINALE.md](FINALE.md); companion to [STORY.md](STORY.md),
 [DIALOGUE.md](DIALOGUE.md), [WORLDS.md](WORLDS.md).
 
@@ -141,7 +141,27 @@ Death-screen lines (DIALOGUE.md §5) stay as written — they are *about the wor
 
 ---
 
-## 6. Open questions (defaults will be used if not answered)
+## 6. Built (2026-10-01)
+
+| Plan item | State |
+|---|---|
+| Memory vignettes (`ADBDMemoryVignette`, non-locking cutscenes) | **Done.** A cutscene with `bLockPlayer = false` simply appears in the world; the player keeps control. |
+| A · The Oath (Drowned Chapel) | **Done**, replaces the old walk-and-fade Echo (same beat id). A lantern lit from Auren's light and handed across. |
+| B · Laughing (Ember Quarter fountain plaza) | **Done.** The laugh is a real clip (`Soren_Laugh`) but a small pose; judge it in play. |
+| C · Teaching (Standing Stones) | **Done.** The Beam, steadied by Soren. |
+| F · The Sickness (Library of Names) | **Done.** Violet at his wrist, hidden in his sleeve. |
+| G, H, I (Cathedral Echoes) | Unchanged (already built). |
+| The cold lantern at the crater; Soren's worn post on his ridge; the two plinths in the nave; lit lanterns on the Last Road | **Done** as world traces (`ADBDKeepsakeLantern`, three kinds). |
+| New lines `Veil.Soren.08`, `Cath.Soren.07` | **Done.** |
+| New clips: Soren Laugh / HandOver / HideHand / StepBack, Auren TakeLantern | **Done**, baked; the finale's hand-off and the Refusal use them. |
+| Footprints north of the crater; paired-wing reliefs on the walls | **(open)**: need decals or new mesh dressing. |
+| Younger Soren (gold, no violet, intact wings) in the memories | **(open)**: the memories reuse his present mesh under the Echo ghost material. |
+| Picking up the lantern and carrying it | **(open)**: it is set dressing only. |
+| Concept art for A, B, C, F | **(open)** |
+
+---
+
+## 7. Open questions (defaults will be used if not answered)
 
 1. **Should the memories lock the camera?** *Default: no.* Short in-world ghosts the player can walk past, like Echoes now; only the three finale memories lock the camera.
 2. **Should picking up the lantern be required to see it in the ending?** *Default: no.* It is in Auren's hand in Elimination either way; picking it up in Ashen Rise only changes one line (the empty place beside it).

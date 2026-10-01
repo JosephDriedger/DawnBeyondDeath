@@ -769,6 +769,7 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		if (!Lantern) continue;
 		Lantern->bLit = L.bLit;
 		Lantern->Yaw = L.Yaw;
+		Lantern->Kind = L.Kind;
 		Lantern->FinishSpawning(Xf);
 		Chunk.Spawned.Add(Lantern);
 	}

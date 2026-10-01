@@ -68,6 +68,9 @@ namespace
 			// SOREN.md 3.1 - the lantern, cold, a few steps from where Auren wakes and facing the way out
 			KeepsakeLanterns.Add({M2(2.5, -1398.5), false, 90.0f});
 
+			// SOREN.md 3.1 - his post on the ridge: a bench-stone worn on one side. He chose this place to stand.
+			KeepsakeLanterns.Add({M2(1097, 797.5f), false, 35.0f, EDBDKeepsake::PostStone});
+
 			// SOREN.md beat B (Laughing): the Ember Quarter fountain plaza, when it was a street of lit windows
 			MemoryVignettes.Add({TEXT("Ash.MemLaughing"), TEXT("Laughing"), M2(-1100, 400), M(16), 0.0f, FVector2D(M(4), 0.0f)});
 

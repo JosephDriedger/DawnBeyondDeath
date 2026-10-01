@@ -291,6 +291,10 @@ void ADBDKeepsakeLantern::BeginPlay()
 {
 	Super::BeginPlay();
 	SetActorRotation(FRotator(0.0f, Yaw, 0.0f));
+	if (bLit)
+	{
+		SetActorScale3D(FVector(2.2f));   // a lit lantern has to read as a point of light along the Last Road
+	}
 
 	// Sit on the mesh that was actually built, searching only near the region height (a trace from high above would land on a ceiling or a raised platform).
 	{
@@ -310,6 +314,16 @@ void ADBDKeepsakeLantern::BeginPlay()
 		Body->SetMaterial(0, Dark);
 		for (UStaticMeshComponent* M : Frame) M->SetMaterial(0, Dark);
 	}
+	if (Kind == EDBDKeepsake::PostStone)
+	{
+		BuildPost();
+		return;
+	}
+	if (Kind == EDBDKeepsake::PairedPlinths)
+	{
+		BuildPlinths();
+		return;
+	}
 	if (UMaterialInterface* GlowBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam")))
 	{
 		UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(GlowBase, this);
@@ -322,4 +336,50 @@ void ADBDKeepsakeLantern::BeginPlay()
 	Light->SetIntensity(bLit ? 900.0f : 25.0f);
 	Light->SetAttenuationRadius(bLit ? 900.0f : 220.0f);
 	Light->SetRelativeLocation(FVector(0.0f, 0.0f, 28.0f));
+}
+
+UStaticMeshComponent* ADBDKeepsakeLantern::AddBlock(const FVector& Loc, const FRotator& Rot, const FVector& Scale, UMaterialInterface* Mat)
+{
+	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	UStaticMeshComponent* M = NewObject<UStaticMeshComponent>(this);
+	M->SetMobility(EComponentMobility::Movable);
+	M->SetStaticMesh(Cube);
+	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	M->SetCastShadow(true);
+	if (Mat) M->SetMaterial(0, Mat);
+	M->SetupAttachment(GetRootComponent());
+	M->RegisterComponent();
+	M->SetRelativeLocationAndRotation(Loc, Rot);
+	M->SetRelativeScale3D(Scale);
+	Extra.Add(M);
+	return M;
+}
+
+// His post: a long low bench-stone on the ridge, worn down on the side he sat; a cairn of three stones at one end.
+void ADBDKeepsakeLantern::BuildPost()
+{
+	for (UStaticMeshComponent* M : {Stone.Get(), Body.Get(), Flame.Get()}) M->SetVisibility(false);
+	for (UStaticMeshComponent* M : Frame) M->SetVisibility(false);
+	Light->SetVisibility(false);
+
+	UMaterialInterface* Mat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/MI_Ash_Stone.MI_Ash_Stone"));
+	AddBlock(FVector(0.0f, 0.0f, 16.0f), FRotator(0.0f, 0.0f, 0.0f), FVector(2.6f, 0.55f, 0.32f), Mat);       // the bench
+	AddBlock(FVector(0.0f, -26.0f, 8.0f), FRotator(0.0f, 0.0f, 12.0f), FVector(2.4f, 0.25f, 0.16f), Mat);       // worn lip, tilted down
+	AddBlock(FVector(125.0f, 8.0f, 42.0f), FRotator(0.0f, 20.0f, 0.0f), FVector(0.34f, 0.34f, 0.22f), Mat);     // cairn
+	AddBlock(FVector(125.0f, 8.0f, 60.0f), FRotator(0.0f, 50.0f, 0.0f), FVector(0.24f, 0.24f, 0.16f), Mat);
+	AddBlock(FVector(125.0f, 8.0f, 72.0f), FRotator(0.0f, 10.0f, 0.0f), FVector(0.15f, 0.15f, 0.12f), Mat);
+}
+
+// Two plinths for two Angels; one has fallen, toward the other.
+void ADBDKeepsakeLantern::BuildPlinths()
+{
+	for (UStaticMeshComponent* M : {Stone.Get(), Body.Get(), Flame.Get()}) M->SetVisibility(false);
+	for (UStaticMeshComponent* M : Frame) M->SetVisibility(false);
+	Light->SetVisibility(false);
+
+	UMaterialInterface* Mat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/MI_Cath_Stone.MI_Cath_Stone"));
+	AddBlock(FVector(0.0f, 0.0f, 55.0f), FRotator(0.0f, 0.0f, 0.0f), FVector(0.9f, 0.9f, 1.1f), Mat);          // standing
+	AddBlock(FVector(0.0f, -22.0f, 12.0f), FRotator(0.0f, 0.0f, 0.0f), FVector(1.15f, 1.15f, 0.24f), Mat);      // its base
+	AddBlock(FVector(0.0f, 190.0f, 28.0f), FRotator(0.0f, 8.0f, 78.0f), FVector(0.9f, 0.9f, 1.1f), Mat);        // fallen toward it
+	AddBlock(FVector(0.0f, 190.0f, 12.0f), FRotator(0.0f, 0.0f, 0.0f), FVector(1.15f, 1.15f, 0.24f), Mat);      // its base, empty
 }

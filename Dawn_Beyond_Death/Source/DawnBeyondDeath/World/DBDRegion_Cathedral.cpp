@@ -49,6 +49,9 @@ namespace
 			// DIALOGUE.md 3.4 - fires as Auren reaches the West Gate, well short of the gate's own trigger
 			DialogueTriggers.Add({TEXT("Cath.Soren.06"), M2(-1090, 50), M(15)});
 
+			// SOREN.md 3.3 - the empty place: two plinths, one fallen toward the other, in the nave
+			KeepsakeLanterns.Add({M2(-250, -8), false, 90.0f, EDBDKeepsake::PairedPlinths});
+
 			// SOREN.md 3.3 - beat F (The Sickness) in the Library of Names, the first time the dark shows in him;
 			// and his one regret, as Auren leaves the Chapter House where the Vigil Echo plays.
 			MemoryVignettes.Add({TEXT("Cath.MemSickness"), TEXT("Sickness"), M2(-700, -550), M(14), 0.0f, FVector2D(M(4), 0.0f)});

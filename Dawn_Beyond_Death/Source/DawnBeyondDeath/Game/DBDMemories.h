@@ -3,12 +3,14 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Game/DBDCutscene.h"
+#include "Game/DBDKeepsakeTypes.h"
 #include "DBDMemories.generated.h"
 
 class USphereComponent;
 class UStaticMeshComponent;
 class UPointLightComponent;
 class ADBDCutscenePlayer;
+class UMaterialInterface;
 
 /**
  * Soren's past through the whole game (SOREN.md): short silent memories the player walks into, and the
@@ -79,6 +81,7 @@ public:
 
 	UPROPERTY() bool bLit = false;
 	UPROPERTY() float Yaw = 0.0f;
+	UPROPERTY() EDBDKeepsake Kind = EDBDKeepsake::Lantern;
 
 protected:
 	virtual void BeginPlay() override;
@@ -90,4 +93,11 @@ private:
 	/** Posts, roof and handle - iron, unlit. */
 	UPROPERTY(VisibleAnywhere) TArray<TObjectPtr<UStaticMeshComponent>> Frame;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> Light;
+
+	/** Components made at BeginPlay for the non-lantern kinds. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Extra;
+
+	void BuildPost();
+	void BuildPlinths();
+	UStaticMeshComponent* AddBlock(const FVector& Loc, const FRotator& Rot, const FVector& Scale, UMaterialInterface* Mat);
 };
