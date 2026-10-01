@@ -5,6 +5,8 @@
 #include "BeamAbility.generated.h"
 
 class AEnemyCharacterBase;
+class ADBDCharacterBase;
+class ADBDArenaPillar;
 class UDawnLightComponent;
 class UCameraComponent;
 class UNiagaraSystem;
@@ -82,8 +84,8 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
-	TWeakObjectPtr<AEnemyCharacterBase> CurrentTarget;
-	AEnemyCharacterBase* TraceForEnemy() const;
+	TWeakObjectPtr<ADBDCharacterBase> CurrentTarget;
+	ADBDCharacterBase* TraceForEnemy() const;
 
 	TObjectPtr<UNiagaraComponent> ActiveBeamFX;
 	TObjectPtr<UNiagaraComponent> ActiveImpactFX;

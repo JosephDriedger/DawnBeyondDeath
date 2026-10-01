@@ -790,3 +790,11 @@ void ADBDRegionActor::UpdateMaterialParameters(const FVector& PlayerPos, float D
 		Particles->BatchUpdateInstancesTransforms(0, Xf, true, true, false);
 	}
 }
+
+void ADBDRegionActor::SetBeaconVisible(bool bVisible)
+{
+	if (Beacon)
+	{
+		Beacon->SetVisibility(bVisible);
+	}
+}

@@ -320,6 +320,8 @@ def build_beam():
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
     m.set_editor_property("two_sided", True)
+    # Also Soren's health glow, an overlay on his skeletal mesh (ASorenCharacter::UpdateGlow).
+    m.set_editor_property("used_with_skeletal_mesh", True)
     wp = node(m, unreal.MaterialExpressionWorldPosition, -1200, 0)
     tm = node(m, unreal.MaterialExpressionTime, -1200, 150)
     col = vec_param(m, "Color", (0.75, 0.85, 1.0), -900, 300)

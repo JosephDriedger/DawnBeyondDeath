@@ -1,6 +1,7 @@
 #include "Abilities/BeamAbility.h"
 #include "Characters/EnemyCharacterBase.h"
 #include "Characters/CorruptCharacter.h"
+#include "World/DBDArenaPillar.h"
 #include "Components/DawnLightComponent.h"
 #include "Game/DBDGameInstance.h"
 #include "Camera/CameraComponent.h"
@@ -79,7 +80,7 @@ void UBeamAbility::TickComponent(float DeltaTime, ELevelTick TickType,
 	}
 
 	// Update target
-	AEnemyCharacterBase* NewTarget = TraceForEnemy();
+	ADBDCharacterBase* NewTarget = TraceForEnemy();
 
 	// If target changed, clear bBeingBeamed on previous Corrupt
 	if (CurrentTarget.Get() != NewTarget)
@@ -198,7 +199,7 @@ void UBeamAbility::UpdateBeamVFX(const FVector& BeamEnd, bool bHasTarget)
 	}
 }
 
-AEnemyCharacterBase* UBeamAbility::TraceForEnemy() const
+ADBDCharacterBase* UBeamAbility::TraceForEnemy() const
 {
 	AActor* Owner = GetOwner();
 	if (!Owner) return nullptr;
@@ -217,7 +218,16 @@ AEnemyCharacterBase* UBeamAbility::TraceForEnemy() const
 
 	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
 	{
-		return Cast<AEnemyCharacterBase>(Hit.GetActor());
+		// Any character but Auren: Lurkers and Corrupts, and Soren in the finale.
+		if (ADBDCharacterBase* Char = Cast<ADBDCharacterBase>(Hit.GetActor()))
+		{
+			return Char != Owner ? Char : nullptr;
+		}
+		// A darkened arena pillar takes the Beam to relight (FINALE.md §3, phase 3).
+		if (ADBDArenaPillar* Pillar = Cast<ADBDArenaPillar>(Hit.GetActor()))
+		{
+			Pillar->ReceiveBeam(GetWorld()->GetDeltaSeconds());
+		}
 	}
 	return nullptr;
 }

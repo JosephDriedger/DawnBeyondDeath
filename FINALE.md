@@ -137,7 +137,10 @@ Auren raises Pulse. Soren doesn't fight it.
 | Boss health | Light cracking through Soren's darkness as he weakens (material parameter driven by health) | — |
 
 **Progress:** (1) is done, and the purified/destroyed counts from (2) are tracked and saved
-(`UDBDGameInstance::IsMercifulRun`) — nothing reads them for the ending yet. Region combat (6) is untouched.
+(`UDBDGameInstance::IsMercifulRun`) — nothing reads them for the ending yet. (3) is playable: three phases with
+breaks, Strike / Wrath ring / Lurker calls / drain / arena pillars, the death checkpoint and the health glow, all
+in `ASorenCharacter` (`OnPhaseBroken` and `OnSorenDefeated` are where (5) hooks in). Untuned, and the glow reads
+as mottled texture rather than light cracking through. Region combat (6) is untouched.
 
 Suggested order: (1) ability unlock system + Light Step and Sanctum, (2) choices tracking + ending selection,
 (3) boss AI + arena, playable without cutscenes, (4) cutscene player, (5) memories + endings,

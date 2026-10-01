@@ -96,7 +96,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dawn|Light")
 	void SetAtShrine(bool bAtShrine);
 
-	/** Call when entering/leaving Auren's Sanctum. Kept apart from SetAtShrine so neither clears the other. */
+	/** Call on entering (true) / leaving (false) a Sanctum or lit arena pillar - counted, so overlapping ones stack. Kept apart from SetAtShrine so neither clears the other. */
 	UFUNCTION(BlueprintCallable, Category="Dawn|Light")
 	void SetInSanctum(bool bInSanctum);
 
@@ -106,7 +106,7 @@ protected:
 
 private:
 	bool bShrineFlag = false;
-	bool bSanctumFlag = false;
+	int32 SanctumCount = 0;
 
 	bool bWasDepleted = false;
 

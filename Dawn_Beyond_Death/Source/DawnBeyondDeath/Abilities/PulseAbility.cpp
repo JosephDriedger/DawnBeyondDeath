@@ -1,5 +1,6 @@
 #include "Abilities/PulseAbility.h"
 #include "Characters/EnemyCharacterBase.h"
+#include "Characters/SorenCharacter.h"
 #include "Components/DawnLightComponent.h"
 #include "Game/DBDGameInstance.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -42,14 +43,14 @@ bool UPulseAbility::ActivatePulse()
 		Owner->GetActorLocation(),
 		PulseRadius,
 		ObjectTypes,
-		AEnemyCharacterBase::StaticClass(),
+		ADBDCharacterBase::StaticClass(),   // Lurkers, Corrupts, and Soren in the finale
 		TArray<AActor*>{ Owner },
 		HitActors
 	);
 
 	for (AActor* HitActor : HitActors)
 	{
-		AEnemyCharacterBase* Enemy = Cast<AEnemyCharacterBase>(HitActor);
+		ADBDCharacterBase* Enemy = Cast<ADBDCharacterBase>(HitActor);
 		if (!Enemy || !Enemy->IsAlive()) continue;
 
 		// Apply scaled damage
@@ -60,7 +61,9 @@ bool UPulseAbility::ActivatePulse()
 		FVector Dir = (Enemy->GetActorLocation() - Owner->GetActorLocation()).GetSafeNormal();
 		if (UCharacterMovementComponent* MoveComp = Enemy->GetCharacterMovement())
 		{
-			MoveComp->AddImpulse(Dir * RepelImpulse, /*bVelocityChange=*/true);
+			// Soren gives ground, he isn't thrown.
+			const float Scale = Enemy->IsA<ASorenCharacter>() ? 0.35f : 1.0f;
+			MoveComp->AddImpulse(Dir * RepelImpulse * Scale, /*bVelocityChange=*/true);
 		}
 	}
 

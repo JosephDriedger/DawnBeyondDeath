@@ -1,240 +1,508 @@
 #include "Characters/SorenCharacter.h"
+
+#include "Anim/DBDAnimInstance.h"
 #include "Characters/AurenCharacter.h"
-#include "Components/GraceComponent.h"
+#include "Characters/LurkerCharacter.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/DawnLightComponent.h"
-#include "Components/RepentanceComponent.h"
+#include "Components/DeathSystemComponent.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
-#include "Anim/DBDAnimInstance.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "TimerManager.h"
+#include "World/DBDArenaPillar.h"
+#include "World/DBDRegionActor.h"
+#include "World/DBDWrathRing.h"
+
+namespace
+{
+	// Clip timings from Tools/anim/clips_soren.py - hits are timed from these rather than from
+	// anim notifies, so the fight doesn't depend on the clips' events arriving.
+	constexpr float StrikeHitTime = 0.36f;
+	constexpr float StrikeClipLength = 0.90f;
+	constexpr float WrathReleaseTime = 1.42f;
+	constexpr float WrathClipLength = 2.40f;
+}
 
 ASorenCharacter::ASorenCharacter()
 {
-    PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bCanEverTick = true;
 
-    // Soren is powerful — high health befitting a fallen Angel
-    MaxHealth    = 250.0f;
-    CurrentHealth = 250.0f;
+	// A third of this is one phase. Beam does 30/s, Pulse up to 20 a hit (more with mercy).
+	MaxHealth = 900.0f;
+	CurrentHealth = 900.0f;
 
-    GetCharacterMovement()->MaxWalkSpeed = 350.0f;
+	GetCharacterMovement()->MaxWalkSpeed = 350.0f;
+
+	// Spawned at runtime by ADBDSorenAppearScene: needs a controller to walk (see AEnemyCharacterBase).
+	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+
+	// Phase 1 learns him; phase 2 adds Wrath and Lurkers; phase 3 takes the light away.
+	FSorenPhaseTuning P1;
+	P1.WalkSpeed = 260.0f;
+	P1.StrikeCooldown = 2.8f;
+
+	FSorenPhaseTuning P2;
+	P2.WalkSpeed = 340.0f;
+	P2.StrikeCooldown = 2.2f;
+	P2.WrathCooldown = 9.0f;
+	P2.LurkerPack = 3;
+
+	FSorenPhaseTuning P3;
+	P3.WalkSpeed = 400.0f;
+	P3.StrikeCooldown = 1.8f;
+	P3.WrathCooldown = 7.0f;
+	P3.LightDrainPerSecond = 0.025f;
+	P3.ExtinguishInterval = 10.0f;
+
+	PhaseTuning = {P1, P2, P3};
 }
 
 void ASorenCharacter::BeginPlay()
 {
-    Super::BeginPlay();
-    // Start in Cinematic phase — combat doesn't begin until BeginBossFight() is called
-    Phase = ESorenPhase::Cinematic;
+	Super::BeginPlay();
+	Phase = ESorenPhase::Cinematic;
 
-    if (bUseNativeAnimation)
-    {
-        NativeAnim = UDBDAnimLibrary::InstallNativeAnimation(this, EDBDAnimCharacter::Soren);
-        if (NativeAnim)
-        {
-            NativeAnim->OnClipEvent.AddDynamic(this, &ASorenCharacter::HandleClipEvent);
-            NativeAnim->OnClipFinished.AddDynamic(this, &ASorenCharacter::HandleClipFinished);
-            NativeAnim->LatchExemptClips.Add(TEXT("Finishing"));
-            NativeAnim->SetIdleClip(TEXT("Watch"));     // regional encounters: he watches
-        }
-    }
+	if (bUseNativeAnimation)
+	{
+		NativeAnim = UDBDAnimLibrary::InstallNativeAnimation(this, EDBDAnimCharacter::Soren);
+		if (NativeAnim)
+		{
+			NativeAnim->OnClipFinished.AddDynamic(this, &ASorenCharacter::HandleClipFinished);
+			NativeAnim->SetIdleClip(TEXT("Watch"));     // regional encounters: he watches
+		}
+	}
+}
+
+void ASorenCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	DismissLurkers();
+	for (ADBDArenaPillar* P : Pillars)
+	{
+		if (P) P->Destroy();
+	}
+	Pillars.Empty();
+	if (WrathRing) WrathRing->Destroy();
+	Super::EndPlay(EndPlayReason);
 }
 
 // ── Animation ────────────────────────────────────────────────────────────────
 
 float ASorenCharacter::PlayStrikeAnimation()
 {
-    return NativeAnim ? NativeAnim->PlayClip(TEXT("Strike")) : 0.0f;
+	return NativeAnim ? NativeAnim->PlayClip(TEXT("Strike")) : 0.0f;
 }
 
 float ASorenCharacter::PlayWrathAnimation()
 {
-    return NativeAnim ? NativeAnim->PlayClip(TEXT("Wrath")) : 0.0f;
+	return NativeAnim ? NativeAnim->PlayClip(TEXT("Wrath")) : 0.0f;
 }
 
 float ASorenCharacter::PlayKneelAnimation()
 {
-    if (!NativeAnim) return 0.0f;
-    return NativeAnim->PlayClip(TEXT("Kneel"));
+	return NativeAnim ? NativeAnim->PlayClip(TEXT("Kneel")) : 0.0f;
 }
 
 void ASorenCharacter::SetWatching(bool bWatching)
 {
-    if (NativeAnim)
-    {
-        NativeAnim->SetIdleClip(bWatching ? TEXT("Watch") : TEXT("Idle"));
-    }
-}
-
-void ASorenCharacter::HandleClipEvent(FName ClipName, FName EventName)
-{
-    if (EventName == TEXT("Strike"))
-    {
-        OnSorenStrike.Broadcast();
-        ApplyStrikeDamageToPlayer();
-    }
-    else if (EventName == TEXT("WrathRelease"))
-    {
-        OnSorenWrath.Broadcast();
-        ApplyWrathDamageToPlayer();
-    }
+	if (NativeAnim)
+	{
+		NativeAnim->SetIdleClip(bWatching ? TEXT("Watch") : TEXT("Idle"));
+	}
 }
 
 void ASorenCharacter::HandleClipFinished(FName ClipName)
 {
-    if (ClipName == TEXT("Finishing") && Phase == ESorenPhase::FinishingMove)
-    {
-        FinishingMoveComplete();
-    }
-    else if (ClipName == TEXT("Kneel") && NativeAnim)
-    {
-        NativeAnim->PlayClip(TEXT("KneelLoop"));
-    }
+	// Stay down until told to rise.
+	if (ClipName == TEXT("Kneel") && NativeAnim && (Phase == ESorenPhase::Broken || Phase == ESorenPhase::Defeated))
+	{
+		NativeAnim->PlayClip(TEXT("KneelLoop"));
+	}
 }
 
-// ── Phase Control ─────────────────────────────────────────────────────────────
+// ── The fight ────────────────────────────────────────────────────────────────
+
+const FSorenPhaseTuning& ASorenCharacter::Tuning() const
+{
+	static const FSorenPhaseTuning Default;
+	const int32 Index = PhaseNumber - 1;
+	return PhaseTuning.IsValidIndex(Index) ? PhaseTuning[Index] : Default;
+}
+
+AAurenCharacter* ASorenCharacter::FindAuren() const
+{
+	return Cast<AAurenCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+}
+
+float ASorenCharacter::GroundZ(float X, float Y, float Fallback) const
+{
+	for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It)
+	{
+		return It->GetGroundHeight(X, Y);
+	}
+	return Fallback;
+}
 
 void ASorenCharacter::BeginBossFight()
 {
-    if (Phase != ESorenPhase::Cinematic) return;
+	if (Phase != ESorenPhase::Cinematic) return;
 
-    Phase = ESorenPhase::Engaged;
-    SetWatching(false);
-    bLossTriggered = false;
-    CurrentHealth  = MaxHealth; // Reset HP — the fight begins fresh
+	ArenaCenter = GetActorLocation();
+	CurrentHealth = MaxHealth;
+	SetWatching(false);
 
-    UE_LOG(LogTemp, Log, TEXT("ASorenCharacter: Boss fight begun."));
+	// The Breaking Dawn's beacon stands on the Dawn Terrace: Auren has arrived, and fighting
+	// inside a column of light would wash the camera out.
+	for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It)
+	{
+		It->SetBeaconVisible(false);
+	}
+
+	if (AAurenCharacter* Auren = FindAuren())
+	{
+		// Dying in the fight brings Auren back at the arena's edge, not at the last shrine.
+		ArenaEntry = Auren->GetActorLocation();
+		if (UDeathSystemComponent* Death = Auren->GetDeathSystem())
+		{
+			Death->SetShrineLocation(ArenaEntry);
+			KnownAurenDeaths = Death->DeathCount;
+		}
+	}
+
+	if (!GlowMID)
+	{
+		if (UMaterialInterface* BeamMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam")))
+		{
+			GlowMID = UMaterialInstanceDynamic::Create(BeamMat, this);
+			GlowMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.82f, 0.48f));
+			GlowMID->SetScalarParameterValue(TEXT("Strength"), 0.0f);
+			GetMesh()->SetOverlayMaterial(GlowMID);
+		}
+	}
+
+	UE_LOG(LogTemp, Display, TEXT("Soren: the fight begins."));
+	EnterPhase(1);
 }
 
-void ASorenCharacter::FinishingMoveComplete()
+void ASorenCharacter::EnterPhase(int32 Number)
 {
-    if (Phase != ESorenPhase::FinishingMove) return;
+	PhaseNumber = Number;
+	Phase = Number == 1 ? ESorenPhase::Phase1 : Number == 2 ? ESorenPhase::Phase2 : ESorenPhase::Phase3;
+	PhaseStartHealth = CurrentHealth;
 
-    Phase = ESorenPhase::Resolved;
-    ResolveWithDawn();
+	GetCharacterMovement()->MaxWalkSpeed = Tuning().WalkSpeed;
+	if (NativeAnim)
+	{
+		NativeAnim->StopClip();   // rise from the kneel
+		NativeAnim->SetIdleClip(TEXT("Idle"));
+	}
+
+	StrikeCooldownLeft = 1.0f;
+	WrathCooldownLeft = Tuning().WrathCooldown * 0.5f;
+	LurkerCallLeft = 0.0f;
+	ExtinguishLeft = Tuning().ExtinguishInterval;
+
+	if (Tuning().ExtinguishInterval > 0.0f && Pillars.Num() == 0)
+	{
+		SpawnPillars();
+	}
+
+	UE_LOG(LogTemp, Display, TEXT("Soren: phase %d (%.0f / %.0f)."), PhaseNumber, CurrentHealth, MaxHealth);
 }
 
-// ── Damage Override ───────────────────────────────────────────────────────────
+void ASorenCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	if (Phase == ESorenPhase::Cinematic) return;
+	UpdateGlow(GetWorld()->GetTimeSeconds());
+	if (!IsFighting()) return;
+
+	AAurenCharacter* Auren = FindAuren();
+	UDeathSystemComponent* AurenDeath = Auren ? Auren->GetDeathSystem() : nullptr;
+	if (!Auren || !AurenDeath) return;
+
+	// Auren fell: when he returns at the arena's edge, this phase starts over.
+	if (AurenDeath->DeathCount != KnownAurenDeaths)
+	{
+		KnownAurenDeaths = AurenDeath->DeathCount;
+		RestartPhase();
+		return;
+	}
+	if (!AurenDeath->IsAlive()) return;
+
+	const FSorenPhaseTuning& T = Tuning();
+	StrikeCooldownLeft -= DeltaSeconds;
+	WrathCooldownLeft -= DeltaSeconds;
+	LurkerCallLeft -= DeltaSeconds;
+	ExtinguishLeft -= DeltaSeconds;
+
+	const FVector ToAuren = Auren->GetActorLocation() - GetActorLocation();
+	const float Dist = ToAuren.Size2D();
+
+	if (!bAttacking)
+	{
+		SetActorRotation(FRotator(0.0f, ToAuren.Rotation().Yaw, 0.0f));
+
+		if (T.WrathCooldown > 0.0f && WrathCooldownLeft <= 0.0f && Dist < WrathRadius * 1.5f)
+		{
+			StartWrath();
+		}
+		else if (Dist <= StrikeRange)
+		{
+			if (StrikeCooldownLeft <= 0.0f) StartStrike();
+		}
+		else
+		{
+			AddMovementInput(FVector(ToAuren.X, ToAuren.Y, 0.0f).GetSafeNormal());
+		}
+	}
+
+	if (T.LurkerPack > 0 && LurkerCallLeft <= 0.0f)
+	{
+		CallLurkers();
+		LurkerCallLeft = LurkerCallInterval;
+	}
+
+	if (T.LightDrainPerSecond > 0.0f && Dist < DrainRadius && Auren->DawnLight && !Auren->DawnLight->bIsAtShrine)
+	{
+		Auren->DawnLight->ConsumeLight(T.LightDrainPerSecond * DeltaSeconds);
+	}
+
+	if (T.ExtinguishInterval > 0.0f && ExtinguishLeft <= 0.0f)
+	{
+		ExtinguishOnePillar(Auren->GetActorLocation());
+		ExtinguishLeft = T.ExtinguishInterval;
+	}
+}
+
+// ── Attacks ──────────────────────────────────────────────────────────────────
+
+void ASorenCharacter::StartStrike()
+{
+	bAttacking = true;
+	PlayStrikeAnimation();
+	GetWorldTimerManager().SetTimer(AttackHitTimer, this, &ASorenCharacter::LandStrike, StrikeHitTime, false);
+	GetWorldTimerManager().SetTimer(AttackEndTimer, this, &ASorenCharacter::EndAttack, StrikeClipLength, false);
+	StrikeCooldownLeft = Tuning().StrikeCooldown;
+}
+
+void ASorenCharacter::LandStrike()
+{
+	AAurenCharacter* Auren = FindAuren();
+	if (Auren && FVector::Dist2D(Auren->GetActorLocation(), GetActorLocation()) <= StrikeRange * 1.3f)
+	{
+		Auren->ApplyDamage(StrikeDamage, this, TEXT("SorenStrike"));
+	}
+}
+
+void ASorenCharacter::StartWrath()
+{
+	bAttacking = true;
+	PlayWrathAnimation();
+
+	// At his feet, not the terrain height - the Dawn Terrace's dais stands above the terrain.
+	const FVector Feet = GetActorLocation() - FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - 4.0f);
+	const FTransform Xf(FRotator::ZeroRotator, Feet);
+	WrathRing = GetWorld()->SpawnActorDeferred<ADBDWrathRing>(ADBDWrathRing::StaticClass(), Xf, this);
+	if (WrathRing)
+	{
+		WrathRing->Radius = WrathRadius;
+		WrathRing->GrowSeconds = WrathReleaseTime;
+		WrathRing->FinishSpawning(Xf);
+	}
+
+	GetWorldTimerManager().SetTimer(AttackHitTimer, this, &ASorenCharacter::LandWrath, WrathReleaseTime, false);
+	GetWorldTimerManager().SetTimer(AttackEndTimer, this, &ASorenCharacter::EndAttack, WrathClipLength, false);
+	WrathCooldownLeft = Tuning().WrathCooldown;
+}
+
+void ASorenCharacter::LandWrath()
+{
+	if (WrathRing)
+	{
+		WrathRing->Destroy();
+		WrathRing = nullptr;
+	}
+	AAurenCharacter* Auren = FindAuren();
+	if (Auren && FVector::Dist2D(Auren->GetActorLocation(), GetActorLocation()) <= WrathRadius)
+	{
+		Auren->ApplyDamage(WrathDamage, this, TEXT("SorenWrath"));
+	}
+}
+
+void ASorenCharacter::EndAttack()
+{
+	bAttacking = false;
+}
+
+void ASorenCharacter::CancelAttack()
+{
+	GetWorldTimerManager().ClearTimer(AttackHitTimer);
+	GetWorldTimerManager().ClearTimer(AttackEndTimer);
+	bAttacking = false;
+	if (WrathRing)
+	{
+		WrathRing->Destroy();
+		WrathRing = nullptr;
+	}
+}
+
+// ── Damage and phases ────────────────────────────────────────────────────────
 
 void ASorenCharacter::ApplyDamage(float Amount, AActor* DamageCauser, const FString& DamageCause)
 {
-    // Only take damage while the fight is active
-    if (Phase != ESorenPhase::Engaged) return;
+	if (!IsFighting() || Amount <= 0.0f) return;
 
-    Super::ApplyDamage(Amount, DamageCauser, DamageCause);
+	// Each phase is a third of his health; he can't be pushed past its end.
+	const float Floor = MaxHealth * (1.0f - PhaseNumber / 3.0f);
+	CurrentHealth = FMath::Max(Floor, CurrentHealth - Amount);
+	OnDamageReceived.Broadcast(Amount, DamageCauser);
 
-    // Check scripted-loss threshold
-    if (!bLossTriggered && GetHealthNormalized() <= ScriptedLossThreshold)
-    {
-        TriggerScriptedLoss();
-    }
+	if (CurrentHealth <= Floor + KINDA_SMALL_NUMBER)
+	{
+		if (PhaseNumber < 3) BreakPhase();
+		else Defeat();
+	}
 }
-
-// ── Scripted Loss ─────────────────────────────────────────────────────────────
-
-void ASorenCharacter::TriggerScriptedLoss()
-{
-    if (bLossTriggered) return;
-
-    bLossTriggered = true;
-    Phase          = ESorenPhase::ScriptedLoss;
-
-    // Stop Soren from taking further damage during the sequence
-    // (Phase check in ApplyDamage handles this)
-
-    // Broadcast — Blueprint plays Auren's "knocked down" sequence
-    OnScriptedLossTriggered.Broadcast();
-
-    UE_LOG(LogTemp, Log, TEXT("ASorenCharacter: Scripted loss triggered at %.0f%% HP."),
-        GetHealthNormalized() * 100.0f);
-
-    // Brief delay, then transition to finishing move
-    // Blueprint is expected to call FinishingMoveStarted after Auren's fall anim
-    FTimerHandle FinishingMoveTimer;
-    GetWorld()->GetTimerManager().SetTimer(
-        FinishingMoveTimer, this, &ASorenCharacter::BeginFinishingMove, 2.0f, false);
-}
-
-void ASorenCharacter::BeginFinishingMove()
-{
-    Phase = ESorenPhase::FinishingMove;
-    OnFinishingMoveStarted.Broadcast();
-    if (NativeAnim)
-    {
-        NativeAnim->PlayClip(TEXT("Finishing"));     // FinishingMoveComplete fires when the clip lands
-    }
-
-    UE_LOG(LogTemp, Log, TEXT("ASorenCharacter: Finishing move started."));
-    // Blueprint drives: Soren plays finishing move anim, speaks final line,
-    // then calls FinishingMoveComplete() from the anim notify.
-}
-
-void ASorenCharacter::ResolveWithDawn()
-{
-    // The dawn fires — find Auren and grant Grace
-    if (AAurenCharacter* Auren = Cast<AAurenCharacter>(FindPlayer()))
-    {
-        // Full light restore — this is the Grace event, not earned healing
-        if (UDawnLightComponent* Light = Auren->DawnLight)
-        {
-            Light->RestoreLight(1.0f);
-        }
-
-        // Grant Grace — this is the reason death exists in this world
-        if (UGraceComponent* Grace = Auren->GetGraceSystem())
-        {
-            Grace->AddGrace(GraceOnResolution);
-        }
-
-        // Repentance resolves — Auren's journey through the region is complete
-        if (URepentanceComponent* Rep = Auren->GetRepentanceSystem())
-        {
-            Rep->ResolveRepentance(100.0f); // Full resolve at journey's end
-        }
-    }
-
-    OnFightResolved.Broadcast();
-    UE_LOG(LogTemp, Log, TEXT("ASorenCharacter: Dawn resolved. Grace granted."));
-
-    // Soren departs — doesn't die, doesn't despawn immediately (Blueprint controls this)
-}
-
-// ── Death Safety Net ──────────────────────────────────────────────────────────
 
 void ASorenCharacter::OnDeath_Implementation(AActor* DamageCauser, const FString& Cause)
 {
-    // Soren cannot die from combat — if HP reaches zero without the threshold
-    // firing (edge case), treat it as if the threshold was just crossed.
-    if (!bLossTriggered)
-    {
-        TriggerScriptedLoss();
-    }
-    // Do NOT call Super — Soren has no death state, only resolution.
+	// Never called by ApplyDamage above; a safety net if anything else reaches it.
+	if (IsFighting()) Defeat();
 }
 
-// ── Attack Helpers ────────────────────────────────────────────────────────────
-
-void ASorenCharacter::ApplyStrikeDamageToPlayer()
+void ASorenCharacter::BreakPhase()
 {
-    if (Phase != ESorenPhase::Engaged) return;
+	const int32 Next = PhaseNumber + 1;
+	CancelAttack();
+	DismissLurkers();
+	Phase = ESorenPhase::Broken;
+	PhaseNumber = Next;
+	PlayKneelAnimation();
 
-    if (ADBDCharacterBase* Player = Cast<ADBDCharacterBase>(FindPlayer()))
-    {
-        Player->ApplyDamage(StrikeDamage, this, TEXT("SorenStrike"));
-    }
+	UE_LOG(LogTemp, Display, TEXT("Soren: breaks - phase %d next."), Next);
+	OnPhaseBroken.Broadcast(Next);   // the memory cutscenes play here (FINALE.md §4)
+
+	FTimerDelegate Rise = FTimerDelegate::CreateUObject(this, &ASorenCharacter::EnterPhase, Next);
+	GetWorldTimerManager().SetTimer(BreakTimer, Rise, BreakSeconds, false);
 }
 
-void ASorenCharacter::ApplyWrathDamageToPlayer()
+void ASorenCharacter::Defeat()
 {
-    if (Phase != ESorenPhase::Engaged) return;
+	CancelAttack();
+	DismissLurkers();
+	GetWorldTimerManager().ClearTimer(BreakTimer);
+	Phase = ESorenPhase::Defeated;
+	CurrentHealth = 0.0f;
+	PlayKneelAnimation();
+	for (ADBDArenaPillar* P : Pillars)
+	{
+		if (P) P->Relight();
+	}
 
-    if (ADBDCharacterBase* Player = Cast<ADBDCharacterBase>(FindPlayer()))
-    {
-        Player->ApplyDamage(WrathDamage, this, TEXT("SorenWrath"));
-    }
+	UE_LOG(LogTemp, Display, TEXT("Soren: defeated."));
+	OnSorenDefeated.Broadcast();   // the ending is chosen from here (FINALE.md §5-6)
 }
 
-// ── Utilities ─────────────────────────────────────────────────────────────────
-
-AActor* ASorenCharacter::FindPlayer() const
+void ASorenCharacter::RestartPhase()
 {
-    APlayerController* PC = GetWorld()->GetFirstPlayerController();
-    return PC ? PC->GetPawn() : nullptr;
+	CancelAttack();
+	DismissLurkers();
+	CurrentHealth = PhaseStartHealth;
+	for (ADBDArenaPillar* P : Pillars)
+	{
+		if (P) P->Relight();
+	}
+	SetActorLocation(ArenaCenter, false, nullptr, ETeleportType::TeleportPhysics);
+
+	StrikeCooldownLeft = 1.0f;
+	WrathCooldownLeft = Tuning().WrathCooldown * 0.5f;
+	LurkerCallLeft = 3.0f;
+	ExtinguishLeft = Tuning().ExtinguishInterval;
+	UE_LOG(LogTemp, Display, TEXT("Soren: Auren fell - phase %d starts over."), PhaseNumber);
+}
+
+// ── Lurkers and pillars ──────────────────────────────────────────────────────
+
+void ASorenCharacter::CallLurkers()
+{
+	CalledLurkers.RemoveAll([](const TWeakObjectPtr<ALurkerCharacter>& L) { return !L.IsValid() || !L->IsAlive(); });
+	const int32 Missing = Tuning().LurkerPack - CalledLurkers.Num();
+	if (Missing <= 0) return;
+
+	static UClass* LurkerClass = LoadClass<ALurkerCharacter>(nullptr, TEXT("/Game/Characters/Lurker/BP_Lurker.BP_Lurker_C"));
+	if (!LurkerClass) return;
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+	const float Base = FMath::FRand() * 360.0f;
+	for (int32 i = 0; i < Missing; ++i)
+	{
+		const float Angle = FMath::DegreesToRadians(Base + i * 360.0f / Missing);
+		const float X = ArenaCenter.X + FMath::Cos(Angle) * LurkerSpawnRadius;
+		const float Y = ArenaCenter.Y + FMath::Sin(Angle) * LurkerSpawnRadius;
+		const FVector At(X, Y, GroundZ(X, Y, ArenaCenter.Z) + 150.0f);
+		if (ALurkerCharacter* L = GetWorld()->SpawnActor<ALurkerCharacter>(LurkerClass, At, FRotator::ZeroRotator, Params))
+		{
+			CalledLurkers.Add(L);
+		}
+	}
+}
+
+void ASorenCharacter::DismissLurkers()
+{
+	for (const TWeakObjectPtr<ALurkerCharacter>& L : CalledLurkers)
+	{
+		if (L.IsValid()) L->Destroy();
+	}
+	CalledLurkers.Empty();
+}
+
+void ASorenCharacter::SpawnPillars()
+{
+	for (int32 i = 0; i < ArenaPillarCount; ++i)
+	{
+		const float Angle = 2.0f * PI * i / FMath::Max(ArenaPillarCount, 1);
+		const float X = ArenaCenter.X + FMath::Cos(Angle) * ArenaPillarRingRadius;
+		const float Y = ArenaCenter.Y + FMath::Sin(Angle) * ArenaPillarRingRadius;
+		const FVector At(X, Y, GroundZ(X, Y, ArenaCenter.Z));
+		if (ADBDArenaPillar* P = GetWorld()->SpawnActor<ADBDArenaPillar>(ADBDArenaPillar::StaticClass(), At, FRotator::ZeroRotator))
+		{
+			Pillars.Add(P);
+		}
+	}
+}
+
+void ASorenCharacter::ExtinguishOnePillar(const FVector& NearTo)
+{
+	// The lit pillar nearest Auren - the one he's most likely leaning on.
+	ADBDArenaPillar* Best = nullptr;
+	float BestDist = TNumericLimits<float>::Max();
+	for (ADBDArenaPillar* P : Pillars)
+	{
+		if (!P || !P->IsLit()) continue;
+		const float D = FVector::DistSquared2D(P->GetActorLocation(), NearTo);
+		if (D < BestDist) { BestDist = D; Best = P; }
+	}
+	if (Best)
+	{
+		Best->Extinguish();
+	}
+}
+
+// ── Health shown on him ──────────────────────────────────────────────────────
+
+void ASorenCharacter::UpdateGlow(float Time)
+{
+	if (!GlowMID) return;
+	// Gold breaking through the dark as he weakens; it flares while he's on his knees.
+	const float Wound = 1.0f - GetHealthNormalized();
+	float Strength = 0.05f + 0.9f * Wound * (0.75f + 0.25f * FMath::Sin(Time * 2.5f));
+	if (Phase == ESorenPhase::Broken) Strength *= 1.6f;
+	if (Phase == ESorenPhase::Defeated) Strength = 1.4f;
+	GlowMID->SetScalarParameterValue(TEXT("Strength"), Strength);
 }

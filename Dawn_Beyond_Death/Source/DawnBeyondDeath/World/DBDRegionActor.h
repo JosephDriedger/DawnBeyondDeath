@@ -75,6 +75,10 @@ public:
 
 	const FDBDRegionDef* GetDefinition() const { return Def.Get(); }
 
+	/** Hide the always-visible beacon - e.g. once Auren has reached it and stands inside it. */
+	UFUNCTION(BlueprintCallable, Category="Dawn|Region")
+	void SetBeaconVisible(bool bVisible);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;

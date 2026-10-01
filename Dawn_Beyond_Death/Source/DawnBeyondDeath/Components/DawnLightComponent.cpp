@@ -103,11 +103,11 @@ void UDawnLightComponent::SetInDarkRegion(bool bDark)
 void UDawnLightComponent::SetAtShrine(bool bAtShrine)
 {
 	bShrineFlag = bAtShrine;
-	bIsAtShrine = bShrineFlag || bSanctumFlag;
+	bIsAtShrine = bShrineFlag || SanctumCount > 0;
 }
 
 void UDawnLightComponent::SetInSanctum(bool bInSanctum)
 {
-	bSanctumFlag = bInSanctum;
-	bIsAtShrine = bShrineFlag || bSanctumFlag;
+	SanctumCount = FMath::Max(0, SanctumCount + (bInSanctum ? 1 : -1));
+	bIsAtShrine = bShrineFlag || SanctumCount > 0;
 }
