@@ -5,6 +5,8 @@
 #include "Characters/CorruptCharacter.h"
 #include "Characters/LurkerCharacter.h"
 #include "Characters/SorenCharacter.h"
+#include "Components/DeathSystemComponent.h"
+#include "World/DBDArenaPillar.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/Engine.h"
@@ -140,6 +142,62 @@ void UDBDTestHarness::Run(const FStep& Step)
 	{
 		FPlatformMisc::RequestExit(false);
 	}
+	else if (V == TEXT("boss") || V == TEXT("bossdmg"))
+	{
+		ASorenCharacter* Boss = nullptr;
+		for (TActorIterator<ASorenCharacter> It(GetWorld()); It; ++It) { Boss = *It; }
+		if (!Boss)
+		{
+			UE_LOG(LogTemp, Display, TEXT("DBDTest BOSS %s: no Soren"), *Step.Args);
+		}
+		else if (V == TEXT("bossdmg"))
+		{
+			Boss->ApplyDamage(Boss->MaxHealth * FCString::Atof(*Step.Args), Auren, TEXT("Test"));
+		}
+		else
+		{
+			int32 Lurkers = 0, Lit = 0, AllPillars = 0;
+			float NearestLurker = -1.0f;
+			for (TActorIterator<ALurkerCharacter> It(GetWorld()); It; ++It)
+			{
+				if (!It->IsAlive()) continue;
+				++Lurkers;
+				const float D = Auren ? FVector::Dist2D(It->GetActorLocation(), Auren->GetActorLocation()) : -1.0f;
+				if (NearestLurker < 0.0f || D < NearestLurker) NearestLurker = D;
+			}
+			UE_LOG(LogTemp, Display, TEXT("DBDTest BOSS %s: nearestLurker=%.0f sorenHasController=%d soren=%s auren=%s sorenMode=%d"), *Step.Args, NearestLurker,
+			       Boss->GetController() != nullptr, *Boss->GetActorLocation().ToCompactString(), Auren ? *Auren->GetActorLocation().ToCompactString() : TEXT("-"),
+			       int32(Boss->GetCharacterMovement()->MovementMode));
+			for (TActorIterator<ADBDArenaPillar> It(GetWorld()); It; ++It) { ++AllPillars; if (It->IsLit()) ++Lit; }
+			const FVector A = Auren ? Auren->GetActorLocation() : FVector::ZeroVector;
+			UE_LOG(LogTemp, Display, TEXT("DBDTest BOSS %s: phase=%s(%d) hp=%.0f/%.0f dist=%.0f lurkers=%d pillars=%d/%d light=%.2f aurenDeaths=%d auren=(%.0f,%.0f)"),
+			       *Step.Args, *UEnum::GetValueAsString(Boss->Phase), Boss->GetPhaseNumber(), Boss->CurrentHealth, Boss->MaxHealth,
+			       Auren ? FVector::Dist2D(A, Boss->GetActorLocation()) : -1.0f, Lurkers, Lit, AllPillars,
+			       Auren && Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f,
+			       Auren && Auren->GetDeathSystem() ? Auren->GetDeathSystem()->DeathCount : -1, A.X, A.Y);
+		}
+	}
+	else if (Auren && V == TEXT("aim"))
+	{
+		// aim=soren, or aim=<x>,<y>,<z above ground> in metres: turns Auren's view (and so Beam) at it.
+		FVector Target = FVector::ZeroVector;
+		if (Step.Args == TEXT("soren"))
+		{
+			for (TActorIterator<ASorenCharacter> It(GetWorld()); It; ++It) { Target = It->GetActorLocation(); }
+		}
+		else
+		{
+			const TArray<float> F = Floats(Step.Args);
+			Target = FVector(F.IsValidIndex(0) ? F[0] * 100.0f : 0.0f, F.IsValidIndex(1) ? F[1] * 100.0f : 0.0f, 0.0f);
+			for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It) { Target.Z = It->GetGroundHeight(Target.X, Target.Y); }
+			Target.Z += F.IsValidIndex(2) ? F[2] * 100.0f : 0.0f;
+		}
+		if (APlayerController* PC = Auren->GetController<APlayerController>())
+		{
+			PC->SetControlRotation((Target - (Auren->GetActorLocation() + FVector(0.0f, 0.0f, 64.0f))).Rotation());
+		}
+	}
+	else if (Auren && V == TEXT("light") && Auren->DawnLight) { Auren->DawnLight->RestoreLight(FCString::Atof(*Step.Args)); }
 	else if (Auren && V == TEXT("lightstep")) { Auren->ActivateLightStep(); }
 	else if (Auren && V == TEXT("sanctum")) { Auren->ActivateSanctum(); }
 	else if (V == TEXT("abilities") && Auren)
