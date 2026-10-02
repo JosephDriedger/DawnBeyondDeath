@@ -1,4 +1,6 @@
 #include "Abilities/BeamAbility.h"
+#include "Components/AudioComponent.h"
+#include "Game/DBDAudio.h"
 #include "Characters/EnemyCharacterBase.h"
 #include "Characters/CorruptCharacter.h"
 #include "World/DBDArenaPillar.h"
@@ -37,6 +39,7 @@ void UBeamAbility::StartBeam()
 
 	bBeamActive = true;
 	PrimaryComponentTick.SetTickFunctionEnable(true);
+	BeamHum = DBDAudio::StartLoop(Owner, TEXT("Beam_Loop"), 0.5f);
 	SpawnBeamVFX();
 	OnBeamStateChanged.Broadcast(true);
 }
@@ -52,6 +55,7 @@ void UBeamAbility::StopBeam()
 	}
 
 	bBeamActive = false;
+	if (BeamHum) { BeamHum->FadeOut(0.25f, 0.0f); BeamHum = nullptr; }
 	CurrentTarget.Reset();
 	PrimaryComponentTick.SetTickFunctionEnable(false);
 	StopBeamVFX();

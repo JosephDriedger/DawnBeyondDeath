@@ -1,4 +1,5 @@
 #include "Abilities/LightStepAbility.h"
+#include "Game/DBDAudio.h"
 
 #include "Components/DawnLightComponent.h"
 #include "GameFramework/Character.h"
@@ -56,6 +57,7 @@ bool ULightStepAbility::TryStep()
 	SetComponentTickEnabled(true);
 	GetWorld()->GetTimerManager().SetTimer(CooldownTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { bOnCooldown = false; }), CooldownSeconds, false);
 
+	DBDAudio::Play(Char, TEXT("LightStep"));
 	OnLightStep.Broadcast();
 	return true;
 }

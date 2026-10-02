@@ -1,4 +1,5 @@
 #include "Components/GraceComponent.h"
+#include "Game/DBDAudio.h"
 
 UGraceComponent::UGraceComponent()
 {
@@ -17,6 +18,7 @@ void UGraceComponent::AddGrace(float Amount)
 
 	if (!FMath::IsNearlyEqual(Previous, CurrentGrace))
 	{
+		if (CurrentGrace > Previous) DBDAudio::Play(GetOwner(), TEXT("Grace"), 0.6f);
 		OnGraceChanged.Broadcast(CurrentGrace);
 		if (FMath::IsNearlyEqual(CurrentGrace, MaxGrace))
 		{

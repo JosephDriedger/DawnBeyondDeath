@@ -1,4 +1,5 @@
 #include "Characters/AurenCharacter.h"
+#include "Game/DBDAudio.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "World/DBDRegionActor.h"
@@ -117,6 +118,7 @@ void AAurenCharacter::NotifyDialogueOfCombat()
 void AAurenCharacter::OnHit(float Amount, AActor* DamageCauser)
 {
 	NotifyDialogueOfCombat();
+	DBDAudio::Play(this, TEXT("Hurt"), 0.8f, FMath::RandRange(0.92f, 1.08f));
 
 	if (NativeAnim)
 	{
@@ -220,6 +222,18 @@ void AAurenCharacter::Tick(float DeltaTime)
 	if (DawnLight && AurenPointLight)
 	{
 		AurenPointLight->SetIntensity(DawnLight->CurrentLight * MaxLightIntensity);
+	}
+
+	// footsteps: one soft tap per stride while he walks on the ground
+	if (GetCharacterMovement() && GetCharacterMovement()->IsMovingOnGround())
+	{
+		StepDistance += GetVelocity().Size2D() * DeltaTime;
+		const float Stride = bSprintHeld ? 230.0f : 170.0f;
+		if (StepDistance >= Stride)
+		{
+			StepDistance = 0.0f;
+			DBDAudio::Play(this, TEXT("Step"), 0.35f, FMath::RandRange(0.85f, 1.15f));
+		}
 	}
 }
 
@@ -391,6 +405,7 @@ void AAurenCharacter::BeginKneel()
 {
 	if (bKneeling || !NativeAnim) return;
 	bKneeling = true;
+	DBDAudio::Play(this, TEXT("Kneel"));
 	if (Beam && Beam->bBeamActive) Beam->StopBeam();
 	GetCharacterMovement()->StopMovementImmediately();
 	NativeAnim->PlayClip(TEXT("KneelStart"));
@@ -502,6 +517,8 @@ void AAurenCharacter::OnDeath_Implementation(AActor* DamageCauser, const FString
 		Beam->StopBeam();
 	}
 
+	DBDAudio::Play(this, TEXT("Death"));
+
 	UGraceComponent* Grace = GetGraceSystem();
 	PendingLightRestore = (Grace && Grace->CanResurrect()) ? 0.30f : 0.20f;
 	if (Grace && Grace->CanResurrect())
@@ -555,6 +572,7 @@ void AAurenCharacter::ExecuteRespawn()
 
 	// Death latched the animation: without this he came back standing in his death pose. Get up
 	// the way he does at the start of the game (Resurrect, sped up); input returns as he stands.
+	DBDAudio::Play(this, TEXT("Respawn"));
 	GetUpAfterDeath();
 }
 

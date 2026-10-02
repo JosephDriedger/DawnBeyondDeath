@@ -191,6 +191,7 @@ protected:
 
 private:
 	bool bSprintHeld = false;
+	float StepDistance = 0.0f;
 
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);

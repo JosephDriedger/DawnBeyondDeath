@@ -11,6 +11,7 @@ class UDawnLightComponent;
 class UCameraComponent;
 class UNiagaraSystem;
 class UNiagaraComponent;
+class UAudioComponent;
 
 /**
  * UBeamAbility
@@ -84,6 +85,10 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
+	/** The held Beam's hum, faded out when it ends. */
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> BeamHum;
+
 	TWeakObjectPtr<ADBDCharacterBase> CurrentTarget;
 	ADBDCharacterBase* TraceForEnemy() const;
 

@@ -1,4 +1,5 @@
 #include "Abilities/PulseAbility.h"
+#include "Game/DBDAudio.h"
 #include "Characters/EnemyCharacterBase.h"
 #include "Characters/SorenCharacter.h"
 #include "Components/DawnLightComponent.h"
@@ -24,6 +25,7 @@ bool UPulseAbility::ActivatePulse()
 
 	AActor* Owner = GetOwner();
 	if (!Owner) return false;
+	DBDAudio::Play(Owner, TEXT("Pulse"));
 
 	// Scale damage with current light level
 	float LightScale = 1.0f;

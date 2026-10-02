@@ -1,4 +1,5 @@
 #include "Game/DBDGameInstance.h"
+#include "Game/DBDAudio.h"
 
 #include "Characters/DBDCharacterBase.h"
 #include "Components/DeathSystemComponent.h"
@@ -92,6 +93,7 @@ void UDBDGameInstance::UnlockAbility(EDBDAbility Ability, bool bAnnounce)
 	UE_LOG(LogTemp, Display, TEXT("DBDAbility: unlocked %s"), *DBDAbility::DisplayName(Ability).ToString());
 	if (bAnnounce)
 	{
+		DBDAudio::Play(this, TEXT("Unlock"));
 		OnAbilityUnlocked.Broadcast(Ability);
 	}
 }

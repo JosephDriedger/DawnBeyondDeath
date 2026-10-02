@@ -1,4 +1,5 @@
 #include "Characters/CorruptCharacter.h"
+#include "Game/DBDAudio.h"
 #include "Characters/AurenCharacter.h"
 #include "Components/DawnLightComponent.h"
 #include "Components/RepentanceComponent.h"
@@ -121,6 +122,7 @@ void ACorruptCharacter::OnDeath_Implementation(AActor* DamageCauser, const FStri
 void ACorruptCharacter::ExecutePurification(AActor* DamageCauser)
 {
 	OnPurificationStarted.Broadcast();
+	DBDAudio::PlayAt(this, TEXT("Beam_Purify"), GetActorLocation());
 
 	// The light takes hold: it rises from its knees, the armour turning to gold (material driven by the purification event)
 	float PurifyLength = 3.0f;
@@ -182,6 +184,7 @@ void ACorruptCharacter::ExecutePurification(AActor* DamageCauser)
 void ACorruptCharacter::ExecuteDestruction(AActor* DamageCauser)
 {
 	OnCorruptDestroyed.Broadcast();
+	DBDAudio::PlayAt(this, TEXT("Corrupt_Destroy"), GetActorLocation());
 
 	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
 	{

@@ -1,4 +1,5 @@
 #include "Game/DBDMemories.h"
+#include "Game/DBDAudio.h"
 
 #include "Characters/AurenCharacter.h"
 #include "Components/PointLightComponent.h"
@@ -506,6 +507,7 @@ void ADBDKeepsakeLantern::OnInteract_Implementation(AActor* Interactor)
 			Dialogue->TriggerLine(TEXT("Ash.Lantern.Take"), -1.0f);
 		}
 	}
+	DBDAudio::Play(this, TEXT("Lantern"));
 	RestoreCarried(Auren);
 	Destroy();
 }

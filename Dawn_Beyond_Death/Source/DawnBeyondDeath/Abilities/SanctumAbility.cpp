@@ -1,4 +1,5 @@
 #include "Abilities/SanctumAbility.h"
+#include "Game/DBDAudio.h"
 
 #include "Characters/AurenCharacter.h"
 #include "Components/CapsuleComponent.h"
@@ -148,6 +149,7 @@ bool USanctumAbility::TryPlant()
 	Pillar->LifeSeconds = LifeSeconds;
 	Pillar->FinishSpawning(Xf);
 	Active = Pillar;
+	DBDAudio::Play(Auren, TEXT("Sanctum"));
 
 	bOnCooldown = true;
 	GetWorld()->GetTimerManager().SetTimer(CooldownTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { bOnCooldown = false; }), CooldownSeconds, false);
