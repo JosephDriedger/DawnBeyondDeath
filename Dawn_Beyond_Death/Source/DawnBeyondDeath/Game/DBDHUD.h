@@ -38,6 +38,9 @@ public:
 	/** The game's last screen: a title over a full-screen fade (light after Purification, dark after Elimination). */
 	void ShowEndCard(const FText& Title, const FText& Line, bool bLight);
 
+	/** The upper-third notice the ability unlocks use, for any short instruction (the opening controls). */
+	void ShowHint(const FText& Title, const FText& Hint);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;

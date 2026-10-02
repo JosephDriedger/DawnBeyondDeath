@@ -469,6 +469,14 @@ void ADBDHUD::BeginPlay()
 	}
 }
 
+void ADBDHUD::ShowHint(const FText& Title, const FText& Hint)
+{
+	if (HUDWidget.IsValid())
+	{
+		HUDWidget->ShowAbilityNotice(Title, Hint);
+	}
+}
+
 void ADBDHUD::HandleAbilityUnlocked(EDBDAbility Ability)
 {
 	if (HUDWidget.IsValid())

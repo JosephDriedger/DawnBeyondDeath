@@ -185,6 +185,28 @@ void AAurenCharacter::BeginPlay()
 
 	ADBDKeepsakeLantern::RestoreCarried(this);
 
+	// The first thing a new player needs: how to move. Shown once per playthrough, a few seconds after he wakes.
+	if (UDBDGameInstance* GI2 = Cast<UDBDGameInstance>(GetGameInstance()))
+	{
+		if (GetWorld() && GetWorld()->GetMapName().Contains(TEXT("AshenRise")) && !GI2->HasStoryBeatFired(TEXT("Ash.Controls")))
+		{
+			FTimerHandle H;
+			GetWorldTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this]()
+			{
+				UDBDGameInstance* GI3 = Cast<UDBDGameInstance>(GetGameInstance());
+				APlayerController* PC = Cast<APlayerController>(Controller);
+				if (GI3 && PC && !GI3->HasStoryBeatFired(TEXT("Ash.Controls")))
+				{
+					GI3->RegisterStoryBeatFired(TEXT("Ash.Controls"));
+					if (ADBDHUD* HUD = Cast<ADBDHUD>(PC->GetHUD()))
+					{
+						HUD->ShowHint(NSLOCTEXT("DawnBeyondDeath", "ControlsTitle", "Rise"), NSLOCTEXT("DawnBeyondDeath", "ControlsHint", "WASD  move   -   Mouse  look   -   Left Mouse  Pulse   -   E  kneel at a shrine"));
+					}
+				}
+			}), 6.0f, false);
+		}
+	}
+
 	if (APlayerController* PC = Cast<APlayerController>(Controller))
 	{
 		if (UEnhancedInputLocalPlayerSubsystem* Subsystem =
