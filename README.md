@@ -34,6 +34,15 @@ Rendered from the game's real character models in Blender (Cycles), posed with t
 ![Breaking Dawn](Concept/07_breaking_dawn.png)
 **The Breaking Dawn** — the last terrace
 
+### Soren's memories (see SOREN.md)
+
+| | |
+|---|---|
+| ![The Oath](Concept/08_the_oath.png) | ![Laughing](Concept/09_laughing.png) |
+| **The Oath** — two young Angels light the first lantern from each other's light | **Laughing** — the Ember Quarter when it was a street of lit windows |
+| ![Teaching](Concept/10_teaching.png) | ![The Sickness](Concept/11_the_sickness.png) |
+| **Teaching** — Soren steadies Auren's hand as he holds the Beam at the stars | **The Sickness** — the first black veins at Soren's wrist, and Auren says nothing |
+
 ---
 
 ## Story
