@@ -337,6 +337,13 @@ void UDBDTestHarness::Run(const FStep& Step)
 			if (A.Contains(TEXT("sanctum"))) GI->UnlockAbility(EDBDAbility::Sanctum, false);
 		}
 	}
+	else if (V == TEXT("interact") && Auren)
+	{
+		// What the E key would do: whatever Auren is facing.
+		AActor* Target = Auren->GetInteractTarget();
+		UE_LOG(LogTemp, Display, TEXT("DBDTest INTERACT target=%s"), Target ? *Target->GetName() : TEXT("none"));
+		if (Target) IInteractable::Execute_OnInteract(Target, Auren);
+	}
 	else if (V == TEXT("mercy"))
 	{
 		// mercy=<purified>,<destroyed>: sets the run's counts (decides the ending).

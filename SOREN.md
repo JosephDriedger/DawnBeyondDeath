@@ -156,7 +156,7 @@ Death-screen lines (DIALOGUE.md §5) stay as written — they are *about the wor
 | New clips: Soren Laugh / HandOver / HideHand / StepBack, Auren TakeLantern | **Done**, baked; the finale's hand-off and the Refusal use them. |
 | Footprints north of the crater; paired-wing reliefs on the walls | **(open)**: need decals or new mesh dressing. |
 | Younger Soren in the memories | **Done in part.** Every memory Soren is a gold-tinted ghost (the restoration overlay at low opacity) beside Auren's cold blue one. His torn wings are still the present mesh, so *intact wings* stays **(open)** and needs a mesh edit. |
-| Picking up the lantern and carrying it | **(open)**: it is set dressing only. |
+| Picking up the lantern and carrying it | **Done (2026-10-02).** E at the cold lantern ("Take the lantern") lights it in Auren's hand; story beat `Ash.TookLantern` makes it persist across regions and saves (restored in `AAurenCharacter::BeginPlay`). It is hidden during locked cutscenes, which bring their own prop. Visual only: a small warm companion light. |
 | Concept art for A, B, C, F | **(open)** |
 
 ---

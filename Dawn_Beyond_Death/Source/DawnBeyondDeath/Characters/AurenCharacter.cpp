@@ -1,4 +1,5 @@
 #include "Characters/AurenCharacter.h"
+#include "Game/DBDMemories.h"
 #include "Abilities/PulseAbility.h"
 #include "Abilities/BeamAbility.h"
 #include "Abilities/LightStepAbility.h"
@@ -176,6 +177,8 @@ void AAurenCharacter::BeginPlay()
 			}
 		}
 	}
+
+	ADBDKeepsakeLantern::RestoreCarried(this);
 
 	if (APlayerController* PC = Cast<APlayerController>(Controller))
 	{

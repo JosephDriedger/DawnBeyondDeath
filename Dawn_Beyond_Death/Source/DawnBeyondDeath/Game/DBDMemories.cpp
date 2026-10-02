@@ -5,7 +5,10 @@
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
 #include "Game/DBDCutBuilders.h"
+#include "Game/DBDDialogueSubsystem.h"
+#include "Game/DBDGameInstance.h"
 #include "Game/DBDStoryDirector.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -227,6 +230,8 @@ void ADBDMemoryVignette::Start()
 // ─────────────────────────────────────────────────────────────────────────────
 // ADBDKeepsakeLantern
 // ─────────────────────────────────────────────────────────────────────────────
+const FName ADBDKeepsakeLantern::CarryBeat(TEXT("Ash.TookLantern"));
+
 ADBDKeepsakeLantern::ADBDKeepsakeLantern()
 {
 	PrimaryActorTick.bCanEverTick = false;
@@ -247,6 +252,14 @@ ADBDKeepsakeLantern::ADBDKeepsakeLantern()
 	Light->SetupAttachment(Root);
 	Light->SetMobility(EComponentMobility::Movable);
 	Light->SetCastShadows(false);
+
+	Pick = CreateDefaultSubobject<USphereComponent>(TEXT("Pick"));
+	Pick->SetupAttachment(Root);
+	Pick->SetSphereRadius(90.0f);
+	Pick->SetRelativeLocation(FVector(0.0f, 0.0f, 40.0f));
+	Pick->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Pick->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Pick->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -290,6 +303,49 @@ ADBDKeepsakeLantern::ADBDKeepsakeLantern()
 void ADBDKeepsakeLantern::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// Only the cold lantern at the crater can be taken, and only once.
+	const bool bTakeable = !bCarried && !bLit && Kind == EDBDKeepsake::Lantern;
+	if (!bTakeable)
+	{
+		Pick->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+	if (bTakeable)
+	{
+		const UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance());
+		if (GI && GI->HasStoryBeatFired(CarryBeat))
+		{
+			Destroy();   // he already has it
+			return;
+		}
+	}
+
+	if (bCarried)
+	{
+		// It hangs from his left hand, lit, small: a companion light, not a lamp for the world.
+		Stone->SetVisibility(false);
+		Pick->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		SetActorScale3D(FVector(0.8f));
+		if (UMaterialInterface* Dark = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/MI_Ash_DarkStone.MI_Ash_DarkStone")))
+		{
+			Body->SetMaterial(0, Dark);
+			for (UStaticMeshComponent* M : Frame) M->SetMaterial(0, Dark);
+		}
+		if (UMaterialInterface* GlowBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam")))
+		{
+			UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(GlowBase, this);
+			MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.82f, 0.48f));
+			MID->SetScalarParameterValue(TEXT("Strength"), 3.0f);
+			Flame->SetMaterial(0, MID);
+		}
+		Light->SetLightColor(FLinearColor(1.0f, 0.8f, 0.45f));
+		Light->SetIntensityUnits(ELightUnits::Lumens);
+		Light->SetIntensity(180.0f);
+		Light->SetAttenuationRadius(520.0f);
+		Light->SetRelativeLocation(FVector(0.0f, 0.0f, 28.0f));
+		return;
+	}
+
 	SetActorRotation(FRotator(0.0f, Yaw, 0.0f));
 	if (bLit)
 	{
@@ -336,6 +392,82 @@ void ADBDKeepsakeLantern::BeginPlay()
 	Light->SetIntensity(bLit ? 900.0f : 25.0f);
 	Light->SetAttenuationRadius(bLit ? 900.0f : 220.0f);
 	Light->SetRelativeLocation(FVector(0.0f, 0.0f, 28.0f));
+}
+
+bool ADBDKeepsakeLantern::CanInteract_Implementation(AActor* Interactor) const
+{
+	return Interactor != nullptr && !bCarried && !bLit && Kind == EDBDKeepsake::Lantern;
+}
+
+FText ADBDKeepsakeLantern::GetInteractPromptText_Implementation() const
+{
+	return NSLOCTEXT("DawnBeyondDeath", "TakeLanternPrompt", "Take the lantern");
+}
+
+void ADBDKeepsakeLantern::OnInteract_Implementation(AActor* Interactor)
+{
+	AAurenCharacter* Auren = Cast<AAurenCharacter>(Interactor);
+	if (!Auren || bCarried) return;
+
+	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
+	{
+		GI->RegisterStoryBeatFired(CarryBeat);
+		if (UDBDDialogueSubsystem* Dialogue = GI->GetSubsystem<UDBDDialogueSubsystem>())
+		{
+			Dialogue->TriggerLine(TEXT("Ash.Lantern.Take"), -1.0f);
+		}
+	}
+	RestoreCarried(Auren);
+	Destroy();
+}
+
+void ADBDKeepsakeLantern::RestoreCarried(AAurenCharacter* Auren)
+{
+	UWorld* World = Auren ? Auren->GetWorld() : nullptr;
+	UDBDGameInstance* GI = World ? Cast<UDBDGameInstance>(World->GetGameInstance()) : nullptr;
+	if (!GI || !GI->HasStoryBeatFired(CarryBeat)) return;
+
+	for (TActorIterator<ADBDKeepsakeLantern> It(World); It; ++It)
+	{
+		if (It->bCarried) return;   // already has it
+	}
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	Params.Owner = Auren;
+	ADBDKeepsakeLantern* Held = World->SpawnActorDeferred<ADBDKeepsakeLantern>(ADBDKeepsakeLantern::StaticClass(), FTransform(Auren->GetActorLocation()), Auren, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (!Held) return;
+	Held->bCarried = true;
+	Held->FinishSpawning(FTransform(Auren->GetActorLocation()));
+
+	// It rides on his left hand but always hangs upright (the bone's own orientation would lay it on its side);
+	// the parts are shifted down so the handle, not the base, sits in the hand.
+	USceneComponent* Root = Held->GetRootComponent();
+	USkeletalMeshComponent* Mesh = Auren->GetMesh();
+	if (Mesh && Mesh->GetBoneIndex(TEXT("LeftHand")) != INDEX_NONE)
+	{
+		Held->AttachToComponent(Mesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("LeftHand"));
+	}
+	else
+	{
+		Held->AttachToActor(Auren, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+		Held->SetActorRelativeLocation(FVector(30.0f, -35.0f, 60.0f));
+	}
+	Root->SetUsingAbsoluteRotation(true);
+	Root->SetWorldRotation(FRotator::ZeroRotator);
+	for (USceneComponent* Part : Root->GetAttachChildren())
+	{
+		Part->AddRelativeLocation(FVector(0.0f, 0.0f, -53.0f));
+	}
+}
+
+void ADBDKeepsakeLantern::SetCarriedHidden(UWorld* World, bool bHidden)
+{
+	if (!World) return;
+	for (TActorIterator<ADBDKeepsakeLantern> It(World); It; ++It)
+	{
+		if (It->bCarried) It->SetActorHiddenInGame(bHidden);
+	}
 }
 
 UStaticMeshComponent* ADBDKeepsakeLantern::AddBlock(const FVector& Loc, const FRotator& Rot, const FVector& Scale, UMaterialInterface* Mat)

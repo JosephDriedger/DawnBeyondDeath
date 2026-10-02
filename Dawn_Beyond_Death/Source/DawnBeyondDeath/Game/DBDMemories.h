@@ -4,11 +4,14 @@
 #include "GameFramework/Actor.h"
 #include "Game/DBDCutscene.h"
 #include "Game/DBDKeepsakeTypes.h"
+#include "Interfaces/Interactable.h"
 #include "DBDMemories.generated.h"
 
 class USphereComponent;
 class UStaticMeshComponent;
 class UPointLightComponent;
+class USphereComponent;
+class AAurenCharacter;
 class ADBDCutscenePlayer;
 class UMaterialInterface;
 
@@ -69,10 +72,11 @@ private:
 /**
  * ADBDKeepsakeLantern
  * The vigil-lantern, as a thing in the world (SOREN.md §1): cold and dark where Auren wakes in Ashen Rise,
- * lit where it belongs later. Pure set dressing.
+ * lit where it belongs later. The cold one at the crater can be taken: it lights in Auren's hand and he
+ * carries it for the rest of the game (the story beat kCarryBeat records it, so it survives saves and regions).
  */
 UCLASS(NotPlaceable)
-class DAWNBEYONDDEATH_API ADBDKeepsakeLantern : public AActor
+class DAWNBEYONDDEATH_API ADBDKeepsakeLantern : public AActor, public IInteractable
 {
 	GENERATED_BODY()
 
@@ -82,6 +86,19 @@ public:
 	UPROPERTY() bool bLit = false;
 	UPROPERTY() float Yaw = 0.0f;
 	UPROPERTY() EDBDKeepsake Kind = EDBDKeepsake::Lantern;
+	/** The lantern as Auren holds it, hanging from his hand. */
+	UPROPERTY() bool bCarried = false;
+
+	static const FName CarryBeat;
+
+	/** Gives Auren the lantern if he has already taken it (called from his BeginPlay, so it follows him between regions). */
+	static void RestoreCarried(AAurenCharacter* Auren);
+	/** Hides or shows the carried lantern - a cutscene has its own lantern prop. */
+	static void SetCarriedHidden(UWorld* World, bool bHidden);
+
+	virtual void OnInteract_Implementation(AActor* Interactor) override;
+	virtual bool CanInteract_Implementation(AActor* Interactor) const override;
+	virtual FText GetInteractPromptText_Implementation() const override;
 
 protected:
 	virtual void BeginPlay() override;
@@ -93,6 +110,8 @@ private:
 	/** Posts, roof and handle - iron, unlit. */
 	UPROPERTY(VisibleAnywhere) TArray<TObjectPtr<UStaticMeshComponent>> Frame;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> Light;
+	/** Invisible, blocks Visibility so the interact trace (a thin line at chest height) can find a lantern on the ground. */
+	UPROPERTY(VisibleAnywhere) TObjectPtr<USphereComponent> Pick;
 
 	/** Components made at BeginPlay for the non-lantern kinds. */
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Extra;

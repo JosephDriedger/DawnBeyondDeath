@@ -143,6 +143,9 @@ void UDBDDialogueSubsystem::PopulateLines()
 		Lines.Add(Line.Id, MoveTemp(Line));
 	};
 
+	// ── 1. Ashen Rise ──
+	Add(TEXT("Ash.Lantern.Take"), TEXT("It was cold. It kindled at his touch, as if it remembered whose light it was."), 10, true);
+
 	// ── 2. Veilwood ──────────────────────────────────────────────────────────
 	Add(TEXT("Veil.Soren.01"), TEXT("He can't be reached. Not anymore. Neither could you."), 10, true);
 	Add(TEXT("Veil.Soren.02"), TEXT("You spend your light on them. It doesn't come back."), 0, true);

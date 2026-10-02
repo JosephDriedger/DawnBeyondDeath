@@ -15,6 +15,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Game/DBDDialogueSubsystem.h"
+#include "Game/DBDMemories.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -173,6 +174,7 @@ void ADBDCutscenePlayer::Play(const FDBDCutsceneDef& InDef)
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	if (Def.bLockPlayer)
 	{
+		ADBDKeepsakeLantern::SetCarriedHidden(GetWorld(), true);   // the scene brings its own lantern
 		if (APawn* Pawn = PC ? PC->GetPawn() : nullptr)
 		{
 			Pawn->DisableInput(PC);
@@ -298,6 +300,7 @@ void ADBDCutscenePlayer::Finish()
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	if (Def.bLockPlayer && !Def.bHoldAtEnd && PC)
 	{
+		ADBDKeepsakeLantern::SetCarriedHidden(GetWorld(), false);
 		if (APawn* Pawn = LockedPawn.Get())
 		{
 			PC->SetViewTarget(Pawn);
