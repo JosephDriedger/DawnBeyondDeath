@@ -27,6 +27,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override;
 
 	/**
 	 * Switches HUDClass to ADBDMainMenuHUD and disables the default pawn when MapName is the Main

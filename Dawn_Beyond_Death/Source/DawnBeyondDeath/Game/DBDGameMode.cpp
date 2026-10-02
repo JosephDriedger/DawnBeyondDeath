@@ -7,13 +7,26 @@
 
 ADBDGameMode::ADBDGameMode()
 {
-	// BP_Auren carries the mesh, input mapping and ability assets; the bare C++ class has none.
-	static ConstructorHelpers::FClassFinder<APawn> AurenBP(TEXT("/Game/Characters/Auren/BP_Auren"));
-	DefaultPawnClass = AurenBP.Succeeded() ? AurenBP.Class : TSubclassOf<APawn>(AAurenCharacter::StaticClass());
+	// The pawn is the bare C++ class here, and BP_Auren (mesh, input mapping, ability assets) is loaded when the pawn is
+	// spawned: loading it from this constructor pulls its Niagara systems in during engine start-up, before Niagara
+	// has finished initialising its stateless emitter templates, which crashed a packaged build.
+	DefaultPawnClass = AAurenCharacter::StaticClass();
 	HUDClass = ADBDHUD::StaticClass();
 	// The engine default, as BP_DBDGameMode used: ADBDPlayerController's Liminal input lock has never
 	// been exercised against Auren's actual death/respawn flow, so it isn't switched on here.
 	PlayerControllerClass = APlayerController::StaticClass();
+}
+
+UClass* ADBDGameMode::GetDefaultPawnClassForController_Implementation(AController* InController)
+{
+	if (DefaultPawnClass == AAurenCharacter::StaticClass())
+	{
+		if (UClass* BP = LoadClass<APawn>(nullptr, TEXT("/Game/Characters/Auren/BP_Auren.BP_Auren_C")))
+		{
+			return BP;
+		}
+	}
+	return Super::GetDefaultPawnClassForController_Implementation(InController);
 }
 
 void ADBDGameMode::BeginPlay()
