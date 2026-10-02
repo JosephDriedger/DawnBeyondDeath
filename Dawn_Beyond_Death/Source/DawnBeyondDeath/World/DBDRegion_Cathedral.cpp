@@ -51,6 +51,8 @@ namespace
 
 			// SOREN.md 3.3 - the empty place: two plinths, one fallen toward the other, in the nave
 			KeepsakeLanterns.Add({M2(-250, -8), false, 90.0f, EDBDKeepsake::PairedPlinths});
+			// ...and the same two Angels in relief on the way in, one a half-step ahead of the other
+			KeepsakeLanterns.Add({M2(1040, -30), false, 0.0f, EDBDKeepsake::WingRelief});
 
 			// SOREN.md 3.3 - beat F (The Sickness) in the Library of Names, the first time the dark shows in him;
 			// and his one regret, as Auren leaves the Chapter House where the Vigil Echo plays.

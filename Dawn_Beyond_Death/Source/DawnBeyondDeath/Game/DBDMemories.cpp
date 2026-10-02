@@ -380,6 +380,16 @@ void ADBDKeepsakeLantern::BeginPlay()
 		BuildPlinths();
 		return;
 	}
+	if (Kind == EDBDKeepsake::Footprints)
+	{
+		BuildFootprints();
+		return;
+	}
+	if (Kind == EDBDKeepsake::WingRelief)
+	{
+		BuildWingRelief();
+		return;
+	}
 	if (UMaterialInterface* GlowBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam")))
 	{
 		UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(GlowBase, this);
@@ -487,6 +497,24 @@ UStaticMeshComponent* ADBDKeepsakeLantern::AddBlock(const FVector& Loc, const FR
 	return M;
 }
 
+UMaterialInterface* ADBDKeepsakeLantern::RegionMaterial(const TCHAR* Stuff) const
+{
+	const FString Map = GetWorld() ? GetWorld()->GetMapName() : FString();
+	const TCHAR* Prefix = Map.Contains(TEXT("Veilwood")) ? TEXT("Veil") : Map.Contains(TEXT("Cathedral")) ? TEXT("Cath") : Map.Contains(TEXT("BreakingDawn")) ? TEXT("Dawn") : TEXT("Ash");
+	return LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/World/Materials/MI_%s_%s.MI_%s_%s"), Prefix, Stuff, Prefix, Stuff));
+}
+
+float ADBDKeepsakeLantern::GroundZ(const FVector& At) const
+{
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DBDKeepsakeGround), false, this);
+	if (GetWorld()->LineTraceSingleByObjectType(Hit, At + FVector(0, 0, 200.0f), At - FVector(0, 0, 600.0f), FCollisionObjectQueryParams(ECC_WorldStatic), Params))
+	{
+		return Hit.ImpactPoint.Z;
+	}
+	return At.Z;
+}
+
 // His post: a long low bench-stone on the ridge, worn down on the side he sat; a cairn of three stones at one end.
 void ADBDKeepsakeLantern::BuildPost()
 {
@@ -514,4 +542,91 @@ void ADBDKeepsakeLantern::BuildPlinths()
 	AddBlock(FVector(0.0f, -22.0f, 12.0f), FRotator(0.0f, 0.0f, 0.0f), FVector(1.15f, 1.15f, 0.24f), Mat);      // its base
 	AddBlock(FVector(0.0f, 190.0f, 28.0f), FRotator(0.0f, 8.0f, 78.0f), FVector(0.9f, 0.9f, 1.1f), Mat);        // fallen toward it
 	AddBlock(FVector(0.0f, 190.0f, 12.0f), FRotator(0.0f, 0.0f, 0.0f), FVector(1.15f, 1.15f, 0.24f), Mat);      // its base, empty
+}
+
+namespace
+{
+	/** One boot print: a toe block and a heel block, flat on the ground. */
+	struct FBootSize { float Length; float Width; };
+}
+
+// Two Angels walked this way together. Soren's prints are larger and go on to the end of the trail; the smaller
+// set (Auren's) stops partway - he was carried the rest of the way (SOREN.md 3.1, and Veil.Soren.08).
+void ADBDKeepsakeLantern::BuildFootprints()
+{
+	for (UStaticMeshComponent* M : {Stone.Get(), Body.Get(), Flame.Get()}) M->SetVisibility(false);
+	for (UStaticMeshComponent* M : Frame) M->SetVisibility(false);
+	Light->SetVisibility(false);
+	Pick->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	UMaterialInterface* Mat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/MI_Ash_DarkStone.MI_Ash_DarkStone"));
+	constexpr int32 Steps = 34;
+	constexpr int32 AurenSteps = 15;
+	constexpr float Stride = 150.0f;
+
+	auto Print = [&](float Along, float Side, float Slant, const FBootSize& Size)
+	{
+		const FVector Local(Along, Side, 0.0f);
+		const FVector World = GetActorTransform().TransformPosition(Local);
+		const float Z = GroundZ(World) - GetActorLocation().Z + 1.4f;
+		const FRotator Rot(0.0f, Slant, 0.0f);
+		for (int32 Part = 0; Part < 2; ++Part)
+		{
+			const bool bToe = Part == 0;
+			const float Len = Size.Length * (bToe ? 0.62f : 0.30f);
+			const float Off = bToe ? Size.Length * 0.20f : -Size.Length * 0.36f;
+			const FVector Along2D = Rot.RotateVector(FVector(Off, 0.0f, 0.0f));
+			UStaticMeshComponent* M = AddBlock(FVector(Along, Side, Z) + Along2D, Rot, FVector(Len / 100.0f, Size.Width * (bToe ? 1.0f : 0.8f) / 100.0f, 0.012f), Mat);
+			M->SetCastShadow(false);
+		}
+	};
+
+	for (int32 i = 0; i < Steps; ++i)
+	{
+		const float Along = i * Stride;
+		const float Sign = (i % 2 == 0) ? 1.0f : -1.0f;
+		Print(Along + (Sign > 0 ? 0.0f : 75.0f), Sign * 20.0f, Sign * 4.0f, {46.0f, 18.0f});                  // Soren's
+		if (i < AurenSteps)
+		{
+			Print(Along + (Sign > 0 ? 30.0f : 105.0f), 105.0f + Sign * 14.0f, -Sign * 6.0f, {34.0f, 14.0f});  // Auren's, beside him
+		}
+	}
+}
+
+// A stele with a relief of two Angels. Soren is a half-step in front, wings spread across the other.
+void ADBDKeepsakeLantern::BuildWingRelief()
+{
+	for (UStaticMeshComponent* M : {Stone.Get(), Body.Get(), Flame.Get()}) M->SetVisibility(false);
+	for (UStaticMeshComponent* M : Frame) M->SetVisibility(false);
+	Light->SetVisibility(false);
+	Pick->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	UMaterialInterface* Slab = RegionMaterial(TEXT("Stone"));
+	UMaterialInterface* Relief = RegionMaterial(TEXT("Statue"));   // the figures read as the dark statues do, against a paler slab
+	AddBlock(FVector(0.0f, 0.0f, 12.0f), FRotator::ZeroRotator, FVector(0.7f, 2.9f, 0.24f), Slab);          // plinth
+	AddBlock(FVector(0.0f, 0.0f, 195.0f), FRotator::ZeroRotator, FVector(0.38f, 2.4f, 3.6f), Slab);         // the slab
+	AddBlock(FVector(0.0f, 0.0f, 385.0f), FRotator(0.0f, 0.0f, 0.0f), FVector(0.5f, 2.6f, 0.16f), Slab);    // its cap
+
+	// One figure: body, head, and a fan of feathers each side. Face is +X; Side is -1 (left) / +1.
+	auto Figure = [&](float Y, float Depth, float Scale, float WingSpread)
+	{
+		const float X = 19.0f + Depth * 0.5f;
+		AddBlock(FVector(X, Y, 120.0f * Scale + 40.0f), FRotator::ZeroRotator, FVector(Depth / 100.0f, 0.26f * Scale, 1.3f * Scale), Relief);   // body
+		AddBlock(FVector(X, Y, 235.0f * Scale + 20.0f), FRotator::ZeroRotator, FVector(Depth / 100.0f, 0.2f * Scale, 0.22f * Scale), Relief);   // head
+		for (int32 Side = -1; Side <= 1; Side += 2)
+		{
+			const float SpreadHere = (Side == 1 ? WingSpread : 1.0f);   // the wing on the other Angel's side reaches further
+			for (int32 f = 0; f < 6; ++f)
+			{
+				const float Angle = (12.0f + f * 11.0f) * SpreadHere;                     // from near-vertical outward
+				const float Len = (95.0f - f * 5.0f) * Scale * SpreadHere;
+				const float Rad = FMath::DegreesToRadians(Angle);
+				const FVector Dir(0.0f, Side * FMath::Sin(Rad), FMath::Cos(Rad));
+				const FVector Root(X, Y + Side * 18.0f * Scale, 215.0f * Scale);
+				AddBlock(Root + Dir * (Len * 0.5f), FRotator(0.0f, 0.0f, -Side * Angle), FVector(Depth * 0.7f / 100.0f, 0.07f * Scale, Len / 100.0f), Relief);
+			}
+		}
+	};
+	Figure(-70.0f, 16.0f, 1.0f, 1.35f);    // Soren: in front (deeper), larger, his wing reaching over Auren
+	Figure(85.0f, 8.0f, 0.88f, 1.0f);      // Auren: behind him, shallower
 }

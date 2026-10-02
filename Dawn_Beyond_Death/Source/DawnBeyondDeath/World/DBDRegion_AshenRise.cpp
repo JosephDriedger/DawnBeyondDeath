@@ -68,6 +68,11 @@ namespace
 			// SOREN.md 3.1 - the lantern, cold, a few steps from where Auren wakes and facing the way out
 			KeepsakeLanterns.Add({M2(2.5, -1398.5), false, 90.0f});
 
+			// SOREN.md 3.1 - two sets of prints leading north from the crater; the smaller set stops, the larger goes on
+			KeepsakeLanterns.Add({M2(-6, -1384), false, 90.0f, EDBDKeepsake::Footprints});
+			// "Behind me": a stele on the way out, the two Angels in relief, one a half-step in front
+			KeepsakeLanterns.Add({M2(-34, -1322), false, -90.0f, EDBDKeepsake::WingRelief});
+
 			// SOREN.md 3.1 - his post on the ridge: a bench-stone worn on one side. He chose this place to stand.
 			KeepsakeLanterns.Add({M2(1097, 797.5f), false, 35.0f, EDBDKeepsake::PostStone});
 

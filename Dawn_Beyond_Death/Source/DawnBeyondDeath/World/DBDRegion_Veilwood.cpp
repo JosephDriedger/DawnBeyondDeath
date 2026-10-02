@@ -57,6 +57,8 @@ namespace
 			Gates.Add({M2(0, 1560), 90.0f, TEXT("/Game/Maps/Regions/Lvl_CathedralOfSilence"), M(30)});
 
 			// DIALOGUE.md 2.2/2.3 - Soren is heard, never seen, between the trees
+			// SOREN.md 3.2 - the paired wings, carved on a stele by the first road; he stands a half-step in front
+			KeepsakeLanterns.Add({M2(26, -1380), false, -90.0f, EDBDKeepsake::WingRelief});
 			DialogueTriggers.Add({TEXT("Veil.Soren.04"), M2(930, 960), M(12)});          // the Spore Marsh glade (Grace site)
 			DialogueTriggers.Add({TEXT("Veil.Soren.06"), M2(0, 1490), M(18)});           // approaching the gate, low Repentance
 			DialogueTriggers.Add({TEXT("Veil.Soren.07"), M2(0, 1490), M(18)});           // approaching the gate, high Repentance

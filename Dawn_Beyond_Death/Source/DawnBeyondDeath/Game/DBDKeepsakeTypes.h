@@ -12,4 +12,8 @@ enum class EDBDKeepsake : uint8
 	PostStone,
 	/** Two plinths for two Angels, one fallen toward the other - the empty place beside. */
 	PairedPlinths,
+	/** Two sets of boot prints side by side that become one: the smaller set stops, the larger goes on. */
+	Footprints,
+	/** A stele with two Angels in relief, one a half-step in front of the other: "behind me". */
+	WingRelief,
 };

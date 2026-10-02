@@ -118,5 +118,11 @@ private:
 
 	void BuildPost();
 	void BuildPlinths();
+	void BuildFootprints();
+	void BuildWingRelief();
+	/** Stone for the region this map belongs to (Ash, Veil, Cath, Dawn). */
+	UMaterialInterface* RegionMaterial(const TCHAR* Stuff) const;
+	/** Z of the ground under a world point, searching near it. */
+	float GroundZ(const FVector& At) const;
 	UStaticMeshComponent* AddBlock(const FVector& Loc, const FRotator& Rot, const FVector& Scale, UMaterialInterface* Mat);
 };
