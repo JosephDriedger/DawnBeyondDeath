@@ -158,9 +158,12 @@ public:
 	UFUNCTION(BlueprintPure, Category="Dawn|Mercy")
 	int32 GetDestroyedCount() const { return DestroyedCount; }
 
-	/** True if this run ends in Purification: more Corrupts purified than destroyed. */
+	/**
+	 * True if this run ends in Purification: more Corrupts purified than destroyed - or none destroyed at all, so a
+	 * player who never met a Corrupt, or never harmed one, is not punished with the loss ending.
+	 */
 	UFUNCTION(BlueprintPure, Category="Dawn|Mercy")
-	bool IsMercifulRun() const { return PurifiedCount > DestroyedCount; }
+	bool IsMercifulRun() const { return PurifiedCount > DestroyedCount || DestroyedCount == 0; }
 
 	/** Damage multiplier for Pulse and Beam: +5% per purified Corrupt, up to +50%. */
 	UFUNCTION(BlueprintPure, Category="Dawn|Mercy")

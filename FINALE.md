@@ -95,7 +95,7 @@ purify a Corrupt, **up** when you die, **up** in dark zones, and **down** when y
 High Repentance currently means the *good* ending — so dying a lot pushes toward it, and praying pushes away from it.
 
 **Decided:** track mercy directly — count Corrupts **purified** vs **destroyed** (saved with the run). The ending is
-Purification if Auren purified more than he destroyed. Repentance keeps its job as the world-state "weight"
+Purification if Auren purified more than he destroyed, or destroyed none (added 2026-10-02: a run that never harmed a Corrupt is not given the loss ending). Repentance keeps its job as the world-state "weight"
 (fog, canopy, MPC) and stops deciding the ending.
 
 ---
