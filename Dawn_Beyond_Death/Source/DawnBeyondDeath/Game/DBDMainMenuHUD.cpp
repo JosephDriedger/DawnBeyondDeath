@@ -1,4 +1,5 @@
 #include "Game/DBDMainMenuHUD.h"
+#include "Game/DBDAudio.h"
 #include "Game/DBDGameInstance.h"
 #include "Game/DBDSettingsWidget.h"
 #include "Engine/GameViewportClient.h"
@@ -124,7 +125,7 @@ private:
 	{
 		return SNew(SButton)
 			.ButtonStyle(FCoreStyle::Get(), "NoBorder")
-			.OnClicked(OnClicked)
+			.OnClicked(FOnClicked::CreateLambda([OnClicked]() { DBDAudio::PlayUi(TEXT("Ui_Click")); return OnClicked.Execute(); }))
 			.ContentPadding(FMargin(10.0f, 4.0f))
 			[
 				SNew(STextBlock)

@@ -1,4 +1,5 @@
 #include "Characters/SorenCharacter.h"
+#include "Game/DBDAudio.h"
 
 #include "Anim/DBDAnimInstance.h"
 #include "Characters/AurenCharacter.h"
@@ -158,6 +159,8 @@ void ASorenCharacter::BeginBossFight()
 	ArenaCenter = GetActorLocation();
 	CurrentHealth = MaxHealth;
 	SetWatching(false);
+	DBDAudio::PlayAt(this, TEXT("Soren_Appear"), GetActorLocation(), 0.9f);
+	if (UDBDAudioDirector* Audio = UDBDAudioDirector::Get(this)) Audio->SetFightMusic(true);
 
 	// The Breaking Dawn's beacon stands on the Dawn Terrace: Auren has arrived, and fighting
 	// inside a column of light would wash the camera out.
@@ -280,6 +283,7 @@ void ASorenCharacter::Tick(float DeltaSeconds)
 void ASorenCharacter::StartStrike()
 {
 	bAttacking = true;
+	DBDAudio::PlayAt(this, TEXT("Soren_Strike"), GetActorLocation(), 0.9f);
 	PlayStrikeAnimation();
 	GetWorldTimerManager().SetTimer(AttackHitTimer, this, &ASorenCharacter::LandStrike, StrikeHitTime, false);
 	GetWorldTimerManager().SetTimer(AttackEndTimer, this, &ASorenCharacter::EndAttack, StrikeClipLength, false);
@@ -298,6 +302,7 @@ void ASorenCharacter::LandStrike()
 void ASorenCharacter::StartWrath()
 {
 	bAttacking = true;
+	DBDAudio::PlayAt(this, TEXT("Soren_Wrath"), GetActorLocation(), 1.0f);
 	PlayWrathAnimation();
 
 	// At his feet, not the terrain height - the Dawn Terrace's dais stands above the terrain.
@@ -378,6 +383,7 @@ void ASorenCharacter::BreakPhase()
 	DismissLurkers();
 	Phase = ESorenPhase::Broken;
 	PhaseNumber = Next;
+	DBDAudio::PlayAt(this, TEXT("Soren_Break"), GetActorLocation(), 1.0f);
 	PlayKneelAnimation();
 
 	UE_LOG(LogTemp, Display, TEXT("Soren: breaks - phase %d next."), Next);
@@ -433,6 +439,7 @@ void ASorenCharacter::Defeat()
 	GetWorldTimerManager().ClearTimer(BreakTimer);
 	Phase = ESorenPhase::Defeated;
 	CurrentHealth = 0.0f;
+	if (UDBDAudioDirector* Audio = UDBDAudioDirector::Get(this)) Audio->SetFightMusic(false);
 	PlayKneelAnimation();
 	for (ADBDArenaPillar* P : Pillars)
 	{

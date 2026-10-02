@@ -73,6 +73,7 @@ void ACorruptCharacter::StartAttack(AActor* Player)
 {
 	AttackTarget = Player;
 	bAttackOnCooldown = true;
+	DBDAudio::PlayAt(this, TEXT("Corrupt_Moan"), GetActorLocation(), 0.7f);
 
 	const float AnimDuration = PlayAttackAnimation();
 	GetWorld()->GetTimerManager().SetTimer(

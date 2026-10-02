@@ -1,6 +1,6 @@
 # Dawn Beyond Death — Audio
 
-**Status:** Plan, 2026-10-02. The game has no sound at all today (no sound assets, no audio code). This plan adds a
+**Status:** Built 2026-10-02 (all four stages; see section 5). It was a plan for a game with no sound at all. It added a
 complete first pass that needs no external assets: every sound is synthesised by `Tools/audio/make_audio.py`
 (numpy/scipy), imported into `/Game/Audio/` by `Tools/audio/import_audio.py`, and played through one small C++ helper,
 `Game/DBDAudio`. Synthesised sound is a placeholder for a composer, but a silent game cannot be judged at all.
@@ -79,3 +79,13 @@ Loops are seamless (cross-faded at the seam). All files are 44.1 kHz, 16-bit, mo
 
 Headless runs use `-nosound`, so verification is by log: every cue logs `Audio: <cue>` when played. The generator
 prints peak, RMS and loop-seam error per file (no clipping, quiet beds, seamless seams). A real listen is the user's.
+
+## 5. Built (2026-10-02)
+
+All 34 cues are synthesised (`Tools/audio/make_audio.py`), imported to `/Game/Audio` (`import_audio.py`) and played through `Game/DBDAudio`.
+Hooks: region bed + Light shimmer (`UDBDAudioDirector`, per map), Pulse, Beam hum loop, Light Step, Sanctum, hurt, death, respawn,
+footsteps (one tap per stride), kneel, grace, ability unlock, lantern, Lurker lunge/death, Corrupt attack moan, purify, destroy, Soren
+appear/strike/wrath/phase break, the Soren fight loop (the bed steps back under it), memory in/out, the ending sting on the end card,
+UI clicks and a Master Volume row in Settings. Locked cutscenes duck the bed. Verified by log in headless runs (`-nosound`); **nobody has
+listened to it yet**: levels, balance and taste are the user's to judge. To change a sound, edit its function in `make_audio.py`, run
+it, then run the import script (hidden) - the cue names are the contract.

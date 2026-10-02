@@ -22,6 +22,9 @@ namespace DBDAudio
 	/** A looping cue the caller owns (fade it, stop it). Null if the asset is missing. */
 	DAWNBEYONDDEATH_API UAudioComponent* StartLoop(const UObject* WorldContext, const TCHAR* Cue, float Volume);
 
+	/** A menu sound from Slate code that has no world pointer (uses the running game world). */
+	DAWNBEYONDDEATH_API void PlayUi(const TCHAR* Cue);
+
 	/** 0..1 from the settings menu. */
 	DAWNBEYONDDEATH_API float MasterVolume();
 }

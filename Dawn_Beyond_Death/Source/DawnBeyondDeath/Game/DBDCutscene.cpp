@@ -1,4 +1,5 @@
 #include "Game/DBDCutscene.h"
+#include "Game/DBDAudio.h"
 
 #include "Anim/DBDAnimInstance.h"
 #include "Anim/DBDAnimLibrary.h"
@@ -156,6 +157,14 @@ float ADBDCutscenePlayer::ToWorldYaw(float LocalYaw) const
 void ADBDCutscenePlayer::Play(const FDBDCutsceneDef& InDef)
 {
 	Def = InDef;
+	if (Def.bLockPlayer)
+	{
+		if (UDBDAudioDirector* Audio = UDBDAudioDirector::Get(this)) Audio->SetDuck(0.7f);
+	}
+	else
+	{
+		DBDAudio::Play(this, TEXT("Memory_In"), 0.8f);   // a memory: the world hushes and a swell rises
+	}
 	for (FDBDCutActDef& A : Def.Acts)
 	{
 		A.Actions.StableSort([](const FDBDCutActionDef& X, const FDBDCutActionDef& Y) { return X.At < Y.At; });
@@ -292,6 +301,14 @@ void ADBDCutscenePlayer::Finish()
 		EndAct();
 	}
 	bPlaying = false;
+	if (Def.bLockPlayer)
+	{
+		if (UDBDAudioDirector* Audio = UDBDAudioDirector::Get(this)) Audio->SetDuck(0.0f);
+	}
+	else
+	{
+		DBDAudio::Play(this, TEXT("Memory_Out"), 0.8f);
+	}
 	if (Def.bLockPlayer)
 	{
 		SetSky(nullptr);

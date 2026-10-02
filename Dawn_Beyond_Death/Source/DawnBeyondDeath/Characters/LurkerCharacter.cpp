@@ -1,4 +1,5 @@
 #include "Characters/LurkerCharacter.h"
+#include "Game/DBDAudio.h"
 #include "Components/DeathSystemComponent.h"
 #include "Components/GraceComponent.h"
 #include "Characters/DBDCharacterBase.h"
@@ -113,6 +114,7 @@ void ALurkerCharacter::DoLunge(AActor* Player)
 	if (bLungeOnCooldown) return;
 
 	LurkerState = ELurkerState::Lunge;
+	DBDAudio::PlayAt(this, TEXT("Lurker_Lunge"), GetActorLocation(), 0.8f, FMath::RandRange(0.9f, 1.1f));
 	LungeTarget = Player;
 
 	FVector LungeDir = (Player->GetActorLocation() - GetActorLocation()).GetSafeNormal();
@@ -191,6 +193,7 @@ void ALurkerCharacter::OnStopFleeing_Implementation()
 
 void ALurkerCharacter::OnDeath_Implementation(AActor* DamageCauser, const FString& Cause)
 {
+	DBDAudio::PlayAt(this, TEXT("Lurker_Die"), GetActorLocation(), 0.8f, FMath::RandRange(0.9f, 1.1f));
 	// Give Grace to Auren
 	if (ADBDCharacterBase* Killer = Cast<ADBDCharacterBase>(DamageCauser))
 	{

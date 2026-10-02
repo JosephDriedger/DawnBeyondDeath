@@ -57,6 +57,14 @@ void DBDAudio::Play(const UObject* WorldContext, const TCHAR* Cue, float Volume,
 	}
 }
 
+void DBDAudio::PlayUi(const TCHAR* Cue)
+{
+	if (GWorld && GWorld->IsGameWorld())
+	{
+		Play(GWorld, Cue, 0.7f);
+	}
+}
+
 void DBDAudio::PlayAt(const UObject* WorldContext, const TCHAR* Cue, const FVector& Location, float Volume, float Pitch)
 {
 	UE_LOG(LogTemp, Display, TEXT("Audio: %s"), Cue);

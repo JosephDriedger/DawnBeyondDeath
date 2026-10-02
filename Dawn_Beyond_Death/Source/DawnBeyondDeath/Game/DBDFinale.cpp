@@ -1,4 +1,5 @@
 #include "Game/DBDFinale.h"
+#include "Game/DBDAudio.h"
 #include "Game/DBDCutBuilders.h"
 
 #include "Characters/AurenCharacter.h"
@@ -142,6 +143,8 @@ void ADBDFinaleDirector::PlayForTest(const FString& Which)
 
 void ADBDFinaleDirector::ShowEndCard(bool bPurification)
 {
+	DBDAudio::Play(this, bPurification ? TEXT("End_Purify") : TEXT("End_Elim"));
+	if (UDBDAudioDirector* Audio = UDBDAudioDirector::Get(this)) Audio->SetDuck(1.0f);
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	if (ADBDHUD* HUD = PC ? PC->GetHUD<ADBDHUD>() : nullptr)
 	{

@@ -1,4 +1,5 @@
 #include "Game/DBDSettingsWidget.h"
+#include "Game/DBDAudio.h"
 
 #include "Game/DBDGameUserSettings.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -131,6 +132,18 @@ void SDBDSettingsWidget::Construct(const FArguments& InArgs)
 			{
 				S->LookSensitivity = FMath::Clamp(S->LookSensitivity + 0.25f * Dir, 0.25f, 3.0f);
 				S->SaveSettings();
+			}
+		}));
+
+	AddRow(MakeRow(LOCTEXT("Volume", "Master Volume"),
+		[]() { const UDBDGameUserSettings* S = UDBDGameUserSettings::Get(); return FText::FromString(FString::Printf(TEXT("%d %%"), FMath::RoundToInt((S ? S->MasterVolume : 1.0f) * 100.0f))); },
+		[](int32 Dir)
+		{
+			if (UDBDGameUserSettings* S = UDBDGameUserSettings::Get())
+			{
+				S->MasterVolume = FMath::Clamp(S->MasterVolume + 0.1f * Dir, 0.0f, 1.0f);
+				S->SaveSettings();
+				DBDAudio::PlayUi(TEXT("Ui_Hover"));
 			}
 		}));
 

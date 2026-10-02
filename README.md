@@ -194,6 +194,9 @@ Where to look: Soren's memories are in Ashen Rise (-1100, 400, the Ember Quarter
 -1000, 700 the Standing Stones), the Cathedral (-700, -550, the Library of Names). `DBDGoto Dawn` then walk east to the
 Dawn Terrace for the fight. See SOREN.md and FINALE.md.
 
+### Sound
+Every sound is synthesised (no external assets): `Tools/audio/make_audio.py` writes the WAVs, `import_audio.py` imports them to `/Game/Audio`, `Game/DBDAudio` plays them. See [AUDIO.md](AUDIO.md). Master volume is in Settings.
+
 ### Setup
 ```bash
 git clone https://github.com/JosephDriedger/DawnBeyondDeath
