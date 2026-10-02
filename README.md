@@ -170,6 +170,21 @@ DawnBeyondDeath/
 `Tools/world/survey.py` and the `-DBDTest` script runner (`Game/DBDTestHarness`) drive the game headlessly and write screenshots.
 They run with `-RenderOffScreen`, so no window opens and the mouse is left alone.
 
+### Playtest commands
+Press the backtick key (`) in a running game to open the console, then:
+
+| Command | Does |
+|---|---|
+| `DBDGoto Ashen|Veil|Cathedral|Dawn` | Loads that region with the abilities Auren would have by then |
+| `DBDTp <x> <y>` | Moves Auren to that spot (metres from the region centre; ground is found for you) |
+| `DBDUnlockAll` | Beam, Light Step and Sanctum |
+| `DBDRefill` | Full Light and health |
+| `DBDMercy <purified> <destroyed>` | Decides which ending the run earns (more purified = Purification) |
+
+Where to look: Soren's memories are in Ashen Rise (-1100, 400, the Ember Quarter plaza), Veilwood (-900, -200 the Drowned Chapel;
+-1000, 700 the Standing Stones), the Cathedral (-700, -550, the Library of Names). `DBDGoto Dawn` then walk east to the
+Dawn Terrace for the fight. See SOREN.md and FINALE.md.
+
 ### Setup
 ```bash
 git clone https://github.com/JosephDriedger/DawnBeyondDeath

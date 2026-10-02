@@ -335,6 +335,16 @@ void UDBDTestHarness::Run(const FStep& Step)
 			UE_LOG(LogTemp, Display, TEXT("DBDTest camfigs: %d figures, mid %s, Auren %s"), N, *Mid.ToCompactString(), *Auren->GetActorLocation().ToCompactString());
 		}
 	}
+	else if (V == TEXT("exec") && Auren)
+	{
+		// exec=<console command>, "_" standing for spaces, run as the player (e.g. exec=DBDTp_10_-1380)
+		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+		{
+			const FString Cmd = Step.Args.Replace(TEXT("_"), TEXT(" "));   // spaces cannot travel through the command line
+			const bool bOk = PC->ConsoleCommand(Cmd, false).Len() >= 0;
+			UE_LOG(LogTemp, Display, TEXT("DBDTest EXEC '%s' ran=%d"), *Cmd, bOk ? 1 : 0);
+		}
+	}
 	else if (V == TEXT("bot") && Auren)
 	{
 		BotStart = Clock;

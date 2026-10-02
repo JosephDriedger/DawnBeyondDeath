@@ -1,4 +1,7 @@
 #include "Characters/AurenCharacter.h"
+#include "EngineUtils.h"
+#include "Kismet/GameplayStatics.h"
+#include "World/DBDRegionActor.h"
 #include "Game/DBDMemories.h"
 #include "Abilities/PulseAbility.h"
 #include "Abilities/BeamAbility.h"
@@ -553,4 +556,62 @@ void AAurenCharacter::ExecuteRespawn()
 	// Death latched the animation: without this he came back standing in his death pose. Get up
 	// the way he does at the start of the game (Resurrect, sped up); input returns as he stands.
 	GetUpAfterDeath();
+}
+
+// -- Playtest console commands --------------------------------------------------------------------------
+
+void AAurenCharacter::DBDGoto(const FString& Region)
+{
+	UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance());
+	if (!GI) return;
+
+	const FString R = Region.ToLower();
+	const TCHAR* Level = nullptr;
+	int32 Stage = 0;   // how many of the three abilities Auren would have been given by the start of this region
+	if (R.StartsWith(TEXT("a")))      { Level = TEXT("Lvl_AshenRise"); Stage = 0; }
+	else if (R.StartsWith(TEXT("v"))) { Level = TEXT("Lvl_Veilwood"); Stage = 1; }
+	else if (R.StartsWith(TEXT("c"))) { Level = TEXT("Lvl_CathedralOfSilence"); Stage = 2; }
+	else if (R.StartsWith(TEXT("d")) || R.StartsWith(TEXT("b"))) { Level = TEXT("Lvl_BreakingDawn"); Stage = 3; }
+	if (!Level)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("DBDGoto: use Ashen, Veil, Cathedral or Dawn"));
+		return;
+	}
+	if (Stage >= 1) GI->UnlockAbility(EDBDAbility::Beam, false);
+	if (Stage >= 2) GI->UnlockAbility(EDBDAbility::LightStep, false);
+	if (Stage >= 3) GI->UnlockAbility(EDBDAbility::Sanctum, false);
+	UGameplayStatics::OpenLevel(this, FName(*(FString(TEXT("/Game/Maps/Regions/")) + Level)));
+}
+
+void AAurenCharacter::DBDTp(float XMetres, float YMetres)
+{
+	const float X = XMetres * 100.0f, Y = YMetres * 100.0f;
+	float Z = GetActorLocation().Z;
+	for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It) { Z = It->GetGroundHeight(X, Y) + 130.0f; }
+	SetActorLocation(FVector(X, Y, Z), false, nullptr, ETeleportType::TeleportPhysics);
+}
+
+void AAurenCharacter::DBDUnlockAll()
+{
+	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
+	{
+		GI->UnlockAbility(EDBDAbility::Beam, false);
+		GI->UnlockAbility(EDBDAbility::LightStep, false);
+		GI->UnlockAbility(EDBDAbility::Sanctum, false);
+	}
+}
+
+void AAurenCharacter::DBDRefill()
+{
+	if (DawnLight) DawnLight->RestoreLight(DawnLight->MaxLight);
+	CurrentHealth = MaxHealth;
+}
+
+void AAurenCharacter::DBDMercy(int32 Purified, int32 Destroyed)
+{
+	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
+	{
+		while (GI->GetPurifiedCount() < Purified) GI->RegisterCorruptPurified();
+		while (GI->GetDestroyedCount() < Destroyed) GI->RegisterCorruptDestroyed();
+	}
 }

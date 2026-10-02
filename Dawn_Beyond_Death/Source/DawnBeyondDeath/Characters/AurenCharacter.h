@@ -171,6 +171,18 @@ public:
 	UFUNCTION(BlueprintPure, Category="Dawn|Interact")
 	AActor* GetInteractTarget() const;
 
+	// -- Playtest console commands (open the console with the backtick key) ---------------------------------
+	/** DBDGoto Ashen|Veil|Cathedral|Dawn - loads that region with the abilities Auren would have by then. */
+	UFUNCTION(Exec) void DBDGoto(const FString& Region);
+	/** DBDTp <x> <y> - move to that spot (metres from the region centre; the region's ground is found for you). */
+	UFUNCTION(Exec) void DBDTp(float XMetres, float YMetres);
+	/** DBDUnlockAll - Beam, Light Step and Sanctum. */
+	UFUNCTION(Exec) void DBDUnlockAll();
+	/** DBDRefill - full Light and health. */
+	UFUNCTION(Exec) void DBDRefill();
+	/** DBDMercy <purified> <destroyed> - decides which ending the run earns. */
+	UFUNCTION(Exec) void DBDMercy(int32 Purified, int32 Destroyed);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
