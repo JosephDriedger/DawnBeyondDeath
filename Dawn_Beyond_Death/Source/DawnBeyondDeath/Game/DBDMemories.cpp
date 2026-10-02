@@ -262,7 +262,8 @@ namespace
 				if (Score < BestScore) { BestScore = Score; Best = FVector(C.X, C.Y, CentreZ); }
 			}
 		}
-		if (BestScore > 450.0f) return false;   // nothing flat and visible: use the authored spot
+		UE_LOG(LogTemp, Display, TEXT("Memory stage search: best score %.0f"), BestScore);
+		if (BestScore > 700.0f) return false;   // nothing flat and visible: use the authored spot
 
 		OutOrigin = Best;
 		const FVector ToPlayer = Player - Best;
@@ -283,6 +284,12 @@ void ADBDMemoryVignette::Start()
 		{
 			Origin = Found;
 			Yaw = FoundYaw;
+		}
+		else
+		{
+			// Nothing flat and visible: keep the authored spot but still turn the figures across the player's view.
+			const FVector ToPlayer = Pawn->GetActorLocation() - Origin;
+			Yaw = FMath::RadiansToDegrees(FMath::Atan2(ToPlayer.Y, ToPlayer.X)) + 90.0f;
 		}
 	}
 	UE_LOG(LogTemp, Display, TEXT("Memory %s staged at %s yaw %.0f"), *MemoryId.ToString(), *Origin.ToCompactString(), Yaw);
