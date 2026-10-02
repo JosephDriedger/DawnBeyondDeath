@@ -6,6 +6,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
+#include "Kismet/GameplayStatics.h"
 #include "Game/DBDCutBuilders.h"
 #include "Game/DBDDialogueSubsystem.h"
 #include "Game/DBDGameInstance.h"
@@ -213,10 +214,81 @@ void ADBDMemoryVignette::PlayNow()
 	Start();
 }
 
+namespace
+{
+	/**
+	 * The authored spots for the memories are guesses at terrain I could only judge from test cameras (the Drowned
+	 * Chapel is a rock pit), so the stage is chosen where the memory is triggered: the flattest open ground within
+	 * reach of the player that he can see, turned so the two figures play across his line of sight.
+	 */
+	bool FindMemoryStage(UWorld* World, const FVector& Player, const AActor* Ignore, FVector& OutOrigin, float& OutYaw)
+	{
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(DBDMemoryStage), false, Ignore);
+		auto GroundAt = [&](float X, float Y, float& OutZ) -> bool
+		{
+			FHitResult Hit;
+			if (!World->LineTraceSingleByObjectType(Hit, FVector(X, Y, Player.Z + 300.0f), FVector(X, Y, Player.Z - 700.0f), FCollisionObjectQueryParams(ECC_WorldStatic), Params)) return false;
+			OutZ = Hit.ImpactPoint.Z;
+			return true;
+		};
+
+		float BestScore = TNumericLimits<float>::Max();
+		FVector Best = FVector::ZeroVector;
+		for (int32 gx = -7; gx <= 7; ++gx)
+		{
+			for (int32 gy = -7; gy <= 7; ++gy)
+			{
+				const FVector2D C(Player.X + gx * 200.0f, Player.Y + gy * 200.0f);
+				const float Dist = FVector2D::Distance(C, FVector2D(Player));
+				if (Dist < 350.0f || Dist > 1300.0f) continue;
+
+				float MinZ = TNumericLimits<float>::Max(), MaxZ = -TNumericLimits<float>::Max(), CentreZ = 0.0f;
+				bool bOk = true;
+				for (int32 px = -1; px <= 1 && bOk; ++px)
+				{
+					for (int32 py = -1; py <= 1 && bOk; ++py)
+					{
+						float Z = 0.0f;
+						if (!GroundAt(C.X + px * 250.0f, C.Y + py * 250.0f, Z)) { bOk = false; break; }
+						MinZ = FMath::Min(MinZ, Z); MaxZ = FMath::Max(MaxZ, Z);
+						if (px == 0 && py == 0) CentreZ = Z;
+					}
+				}
+				if (!bOk) continue;
+
+				float Score = (MaxZ - MinZ) * 2.0f + FMath::Abs(Dist - 650.0f) * 0.15f + FMath::Abs(CentreZ - Player.Z) * 0.3f;
+				FHitResult Los;
+				if (World->LineTraceSingleByChannel(Los, Player + FVector(0, 0, 60.0f), FVector(C.X, C.Y, CentreZ + 110.0f), ECC_Visibility, Params)) Score += 400.0f;
+				if (Score < BestScore) { BestScore = Score; Best = FVector(C.X, C.Y, CentreZ); }
+			}
+		}
+		if (BestScore > 450.0f) return false;   // nothing flat and visible: use the authored spot
+
+		OutOrigin = Best;
+		const FVector ToPlayer = Player - Best;
+		OutYaw = FMath::RadiansToDegrees(FMath::Atan2(ToPlayer.Y, ToPlayer.X)) + 90.0f;   // the viewer sits on the stage's -Y side
+		return true;
+	}
+}
+
 void ADBDMemoryVignette::Start()
 {
+	FVector Origin = GetActorLocation() + StageOffset;
+	float Yaw = StageYaw;
+	const APawn* Pawn = bFixedStage ? nullptr : UGameplayStatics::GetPlayerPawn(this, 0);
+	if (Pawn)
+	{
+		FVector Found; float FoundYaw;
+		if (FindMemoryStage(GetWorld(), Pawn->GetActorLocation(), Pawn, Found, FoundYaw))
+		{
+			Origin = Found;
+			Yaw = FoundYaw;
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("Memory %s staged at %s yaw %.0f"), *MemoryId.ToString(), *Origin.ToCompactString(), Yaw);
+
 	FDBDCutsceneDef Def;
-	if (!DBDMemories::Build(MemoryId, GetActorLocation() + StageOffset, StageYaw, Def))
+	if (!DBDMemories::Build(MemoryId, Origin, Yaw, Def))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Memory vignette %s: no script called %s"), *BeatId.ToString(), *MemoryId.ToString());
 		return;

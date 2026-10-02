@@ -1,4 +1,5 @@
 #include "Game/DBDTestHarness.h"
+#include "Game/DBDCutscene.h"
 
 #include "Anim/DBDAnimInstance.h"
 #include "Characters/AurenCharacter.h"
@@ -291,6 +292,7 @@ void UDBDTestHarness::Run(const FStep& Step)
 		{
 			Vig->MemoryId = *Step.Args;
 			Vig->BeatId = *(TEXT("Test.") + Step.Args);
+			Vig->bFixedStage = true;
 			Vig->StageYaw = Auren->GetActorRotation().Yaw;
 			Vig->StageOffset = Auren->GetActorForwardVector() * 300.0f;
 			Vig->PlayNow();
@@ -309,6 +311,28 @@ void UDBDTestHarness::Run(const FStep& Step)
 					PC->SetViewTarget(Cam);
 				}
 			}
+		}
+	}
+	else if (V == TEXT("camfigs") && Auren)
+	{
+		// camfigs=<behindCm>: a camera where the player would be (his eye, pulled back that far), looking at the cutscene figures.
+		FVector Sum = FVector::ZeroVector; int32 N = 0;
+		for (TActorIterator<ADBDCutsceneFigure> It(GetWorld()); It; ++It) { Sum += It->GetActorLocation(); ++N; }
+		APlayerController* PC = GetWorld()->GetFirstPlayerController();
+		if (N > 0 && PC)
+		{
+			const FVector Mid = Sum / N + FVector(0, 0, 90.0f);
+			const FVector Eye = Auren->GetActorLocation() + FVector(0, 0, 80.0f);
+			FVector Dir = (Eye - Mid); Dir.Z = 0; Dir.Normalize();
+			const FVector Loc = Eye + Dir * FCString::Atof(*Step.Args);
+			if (!DebugCam.IsValid()) { DebugCam = GetWorld()->SpawnActor<ACameraActor>(FVector::ZeroVector, FRotator::ZeroRotator); }
+			if (ACameraActor* Cam = Cast<ACameraActor>(DebugCam.Get()))
+			{
+				Cam->SetActorLocationAndRotation(Loc, (Mid - Loc).Rotation());
+				Cam->GetCameraComponent()->SetFieldOfView(70.0f);
+				PC->SetViewTarget(Cam);
+			}
+			UE_LOG(LogTemp, Display, TEXT("DBDTest camfigs: %d figures, mid %s, Auren %s"), N, *Mid.ToCompactString(), *Auren->GetActorLocation().ToCompactString());
 		}
 	}
 	else if (V == TEXT("bot") && Auren)

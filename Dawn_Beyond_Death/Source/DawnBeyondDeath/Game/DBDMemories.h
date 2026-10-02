@@ -46,6 +46,8 @@ public:
 	UPROPERTY() float StageYaw = 0.0f;
 	/** Where the figures stand, relative to the trigger centre (cm), so they are seen rather than stood in. */
 	UPROPERTY() FVector StageOffset = FVector::ZeroVector;
+	/** Skip the search for flat ground and stage exactly at the trigger + StageOffset (test harness). */
+	UPROPERTY() bool bFixedStage = false;
 
 	/** Re-checks overlap (a region streams this in while Auren already stands inside - see the trigger pattern). */
 	void CheckInside();

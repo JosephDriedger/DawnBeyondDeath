@@ -151,6 +151,7 @@ Death-screen lines (DIALOGUE.md §5) stay as written — they are *about the wor
 | C · Teaching (Standing Stones) | **Done.** The Beam, steadied by Soren. |
 | F · The Sickness (Library of Names) | **Done.** Violet at his wrist, hidden in his sleeve. |
 | G, H, I (Cathedral Echoes) | Unchanged (already built). |
+| Where a memory plays | **Chosen at play time (2026-10-02).** The authored spots were guesses (the Drowned Chapel is a rock pit: the first Oath had a figure hovering on a slope). `ADBDMemoryVignette::Start` now searches the ground around the player for the flattest, visible spot 3.5-13 m away and turns the stage so the figures play across his line of sight; the authored spot is only a fallback. Tour of Veilwood's four beats confirmed they all fire. Test steps: `camfigs=<cm>` (camera at the player's eye looking at the figures), `memory=` keeps a fixed stage. |
 | The cold lantern at the crater; Soren's worn post on his ridge; the two plinths in the nave; lit lanterns on the Last Road | **Done** as world traces (`ADBDKeepsakeLantern`, three kinds). |
 | New lines `Veil.Soren.08`, `Cath.Soren.07` | **Done.** |
 | New clips: Soren Laugh / HandOver / HideHand / StepBack, Auren TakeLantern | **Done**, baked; the finale's hand-off and the Refusal use them. |
