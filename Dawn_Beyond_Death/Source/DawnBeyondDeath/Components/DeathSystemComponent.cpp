@@ -1,4 +1,6 @@
 #include "Components/DeathSystemComponent.h"
+#include "EngineUtils.h"
+#include "World/DBDRegionActor.h"
 
 UDeathSystemComponent::UDeathSystemComponent()
 {
@@ -53,6 +55,11 @@ bool UDeathSystemComponent::AcceptGrace()
 	}
 	if (AActor* Owner = GetOwner())
 	{
+		// The shrine may be far from where he fell, in chunks that have been unloaded: have the ground there first.
+		for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It)
+		{
+			It->EnsureGroundAt(ReturnLocation);
+		}
 		Owner->SetActorLocation(ReturnLocation, false, nullptr, ETeleportType::TeleportPhysics);
 	}
 

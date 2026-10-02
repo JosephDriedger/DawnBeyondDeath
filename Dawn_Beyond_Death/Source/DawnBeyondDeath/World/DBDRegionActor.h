@@ -88,6 +88,13 @@ public:
 
 	float GetExposureBias() const;
 
+	/**
+	 * Makes sure there is ground under Pos before something is moved there: finishes any chunk builds in flight and
+	 * builds the chunks around Pos on the spot. A long teleport (respawning at a far shrine) otherwise drops the
+	 * player into chunks that are not there yet, and he falls through the world.
+	 */
+	void EnsureGroundAt(const FVector& Pos);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;

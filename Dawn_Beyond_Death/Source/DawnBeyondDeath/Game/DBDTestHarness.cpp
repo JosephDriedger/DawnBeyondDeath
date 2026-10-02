@@ -499,7 +499,7 @@ void UDBDTestHarness::Run(const FStep& Step)
 		const TArray<float> F = Floats(Step.Args);
 		const float X = (F.IsValidIndex(0) ? F[0] : 0.0f) * 100.0f, Y = (F.IsValidIndex(1) ? F[1] : 0.0f) * 100.0f;
 		float Z = 0.0f;
-		for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It) { Z = It->GetGroundHeight(X, Y); }
+		for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It) { It->EnsureGroundAt(FVector(X, Y, 0.0f)); Z = It->GetGroundHeight(X, Y); }
 		Auren->SetActorLocation(FVector(X, Y, Z + 130.0f), false, nullptr, ETeleportType::TeleportPhysics);
 		if (F.IsValidIndex(2))
 		{

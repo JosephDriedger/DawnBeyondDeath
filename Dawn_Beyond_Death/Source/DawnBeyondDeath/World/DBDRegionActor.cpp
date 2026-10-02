@@ -506,6 +506,17 @@ void ADBDRegionActor::StreamChunks(const FVector& Centre, bool bBlocking)
 	}
 }
 
+void ADBDRegionActor::EnsureGroundAt(const FVector& Pos)
+{
+	if (!bStarted || !Def) return;
+	for (FPendingChunk& P : Pending)
+	{
+		CommitChunk(P.Future.Get(), /*bSyncCollision=*/true);
+	}
+	Pending.Reset();
+	StreamChunks(FVector(Pos.X, Pos.Y, 0.0f), /*bBlocking=*/true);
+}
+
 void ADBDRegionActor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);

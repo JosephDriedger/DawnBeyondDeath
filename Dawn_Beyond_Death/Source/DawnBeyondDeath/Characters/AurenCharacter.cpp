@@ -587,7 +587,7 @@ void AAurenCharacter::DBDTp(float XMetres, float YMetres)
 {
 	const float X = XMetres * 100.0f, Y = YMetres * 100.0f;
 	float Z = GetActorLocation().Z;
-	for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It) { Z = It->GetGroundHeight(X, Y) + 130.0f; }
+	for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It) { It->EnsureGroundAt(FVector(X, Y, 0.0f)); Z = It->GetGroundHeight(X, Y) + 130.0f; }
 	SetActorLocation(FVector(X, Y, Z), false, nullptr, ETeleportType::TeleportPhysics);
 }
 
