@@ -55,7 +55,7 @@ void ADBDMemoryEchoScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Othe
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 
-	static UClass* AurenEchoClass = LoadClass<AActor>(nullptr, TEXT("/Game/Characters/Echo/BP_EchoActor.BP_EchoActor_C"));
+	UClass* AurenEchoClass = LoadClass<AActor>(nullptr, TEXT("/Game/Characters/Echo/BP_EchoActor.BP_EchoActor_C"));
 	if (AurenEchoClass)
 	{
 		AurenGhost = GetWorld()->SpawnActor<AActor>(AurenEchoClass, StartLocation, FacingRot, Params);
@@ -65,7 +65,7 @@ void ADBDMemoryEchoScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Othe
 		}
 	}
 
-	static UClass* SorenClass = LoadClass<AActor>(nullptr, TEXT("/Game/Characters/Soren/BP_Soren.BP_Soren_C"));
+	UClass* SorenClass = LoadClass<AActor>(nullptr, TEXT("/Game/Characters/Soren/BP_Soren.BP_Soren_C"));
 	if (SorenClass)
 	{
 		if (AActor* A = GetWorld()->SpawnActor<AActor>(SorenClass, StartLocation + Side * SorenSideOffset, FacingRot, Params))

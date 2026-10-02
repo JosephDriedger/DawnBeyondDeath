@@ -469,7 +469,7 @@ void ASorenCharacter::CallLurkers()
 	const int32 Missing = Tuning().LurkerPack - CalledLurkers.Num();
 	if (Missing <= 0) return;
 
-	static UClass* LurkerClass = LoadClass<ALurkerCharacter>(nullptr, TEXT("/Game/Characters/Lurker/BP_Lurker.BP_Lurker_C"));
+	UClass* LurkerClass = LoadClass<ALurkerCharacter>(nullptr, TEXT("/Game/Characters/Lurker/BP_Lurker.BP_Lurker_C"));
 	if (!LurkerClass) return;
 
 	FActorSpawnParameters Params;

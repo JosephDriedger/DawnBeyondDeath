@@ -24,7 +24,7 @@ void ADBDSorenAppearScene::BeginPlay()
 
 	Trigger->SetSphereRadius(TriggerRadius);
 
-	static UClass* SorenClass = LoadClass<AActor>(nullptr, TEXT("/Game/Characters/Soren/BP_Soren.BP_Soren_C"));
+	UClass* SorenClass = LoadClass<AActor>(nullptr, TEXT("/Game/Characters/Soren/BP_Soren.BP_Soren_C"));
 	if (SorenClass)
 	{
 		const FVector SpawnLoc = SorenSpawnLocation.IsZero() ? GetActorLocation() : SorenSpawnLocation;

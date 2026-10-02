@@ -604,8 +604,8 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		}
 	}
 
-	static UClass* LurkerClass = LoadClass<AActor>(nullptr, TEXT("/Game/Characters/Lurker/BP_Lurker.BP_Lurker_C"));
-	static UClass* CorruptClass = LoadClass<AActor>(nullptr, TEXT("/Game/Characters/Corrupt/BP_Corrupt.BP_Corrupt_C"));
+	UClass* LurkerClass = LoadClass<AActor>(nullptr, TEXT("/Game/Characters/Lurker/BP_Lurker.BP_Lurker_C"));
+	UClass* CorruptClass = LoadClass<AActor>(nullptr, TEXT("/Game/Characters/Corrupt/BP_Corrupt.BP_Corrupt_C"));
 	for (const FDBDNestSpawn& N : Def->Nests)
 	{
 		if (!InChunk(B, N.Pos) || !LurkerClass) continue;
