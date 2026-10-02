@@ -23,6 +23,10 @@ public:
 	UPROPERTY(config)
 	bool bInvertLook = false;
 
+	/** Master volume 0..1 (DBDAudio). */
+	UPROPERTY(config)
+	float MasterVolume = 1.0f;
+
 	/** Null only if DefaultEngine.ini's GameUserSettingsClassName stops pointing at this class. */
 	static UDBDGameUserSettings* Get();
 };
