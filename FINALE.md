@@ -149,6 +149,8 @@ four for a minute. Pulse now costs 1.2 % of max Light (never the last 2 %). Not 
 Beam did not connect in Veilwood's roots) and an ability-by-ability teaching pass (Light Step in the Canopy Walk, Sanctum in
 the dark rooms), which still wants real playtesting.
 
+**Combat measurement, second pass (2026-10-02).** The scripted defender placed in the middle of a nest (Colonnade x2, the Cathedral's Library) for 70 s Pulsed 520-730 times, killed 2-3 Lurkers, saw 5-6 and took **0 damage** each time; Light fell from about 0.3 to 0.1-0.18. So with Pulse alone the Lurkers are not a threat to Health, only to Light, and a human who does not spam Pulse will see even less. Whether that is too easy cannot be judged headlessly: the Lurkers' lunge rarely lands against a stationary Pulse-er. Worth a real playtest before any retune. Also checked: three-minute soaks of Ashen Rise, Veilwood and the Cathedral (no crashes or errors), far respawn, Continue from a Cathedral save, and chained region travel.
+
 Where it lives: `ASorenCharacter` runs the fight; `ADBDFinaleDirector` (Game/DBDFinale.cpp) holds the scripts for
 the three memories, the break scenes and both endings, and listens to `OnPhaseBroken` / `OnSorenDefeated`;
 `ADBDCutscenePlayer` (Game/DBDCutscene.cpp) plays any `FDBDCutsceneDef` (acts of shots, figures, props, timed actions,
