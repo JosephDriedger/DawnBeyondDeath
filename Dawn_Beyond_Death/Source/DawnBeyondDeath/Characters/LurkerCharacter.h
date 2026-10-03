@@ -60,6 +60,10 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Lurker")
 	ELurkerState LurkerState = ELurkerState::Patrol;
 
+	/** A Spitter (ENEMIES.md): holds 8-13 m away and throws slow dark bolts instead of lunging. Set before it finishes spawning. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Lurker")
+	bool bSpitter = false;
+
 	/** True during an active lunge — read by ABP_Lurker to trigger attack animation */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Lurker")
 	bool bIsLunging = false;
@@ -84,6 +88,8 @@ private:
 	void ClearLungeAnim();
 	void TickPatrol(float DeltaTime);
 	void TickStandoff(float DeltaTime, AActor* Player);
+	void TickSpitter(float DeltaTime, AActor* Player, float Dist);
+	float SpitCooldownLeft = 1.5f;
 	void DoLunge(AActor* Player);
 	void CheckLungeHit();
 	void ResetLungeCooldown();

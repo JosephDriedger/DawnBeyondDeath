@@ -1,4 +1,5 @@
 #include "Abilities/PulseAbility.h"
+#include "Characters/DBDDarkBolt.h"
 #include "Game/DBDAudio.h"
 #include "Characters/EnemyCharacterBase.h"
 #include "Characters/SorenCharacter.h"
@@ -59,6 +60,8 @@ bool UPulseAbility::ActivatePulse()
 		TArray<AActor*>{ Owner },
 		HitActors
 	);
+
+	ADBDDarkBolt::PopAround(GetWorld(), Owner->GetActorLocation(), PulseRadius);   // a Spitter's bolts inside the burst
 
 	for (AActor* HitActor : HitActors)
 	{

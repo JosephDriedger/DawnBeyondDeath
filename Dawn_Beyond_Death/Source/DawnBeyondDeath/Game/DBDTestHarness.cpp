@@ -646,6 +646,10 @@ void UDBDTestHarness::Spawn(const FString& Args)
 	{
 		return;
 	}
+	if (K.Contains(TEXT("spitter")))
+	{
+		if (ALurkerCharacter* L = Cast<ALurkerCharacter>(Actor)) L->bSpitter = true;
+	}
 	if (bKneeling)
 	{
 		if (ACorruptCharacter* C = Cast<ACorruptCharacter>(Actor))

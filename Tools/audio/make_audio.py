@@ -438,6 +438,20 @@ def end_elim():
     return fade_out(reverb(out, 3.0, 0.3, 29)[:n], 3.0)
 
 
+def spit():
+    n = int(0.5 * SR)
+    pluck = sweep(420, 110, 0.35) * env_exp(int(0.35 * SR), 0.09)
+    whoosh = bp(noise(0.5), 500, 2500) * env_ar(n, 0.04, 0.4) * 0.35
+    return mix(pluck * 0.8, whoosh)
+
+
+def bolt_break():
+    n = int(0.6 * SR)
+    ring = bell(880.0, 0.6, tau=0.25, partials=((1, 1.0), (2.4, 0.5), (4.1, 0.3)))
+    crack = hp(noise(0.12), 1500) * env_exp(int(0.12 * SR), 0.02) * 0.5
+    return reverb(mix(ring * 0.7, crack), 1.0, 0.2, 31)
+
+
 def ui_click():
     n = int(0.09 * SR)
     return sine(1200, 0.09) * env_exp(n, 0.02) * 0.6 + bp(noise(0.09), 2000, 6000) * env_exp(n, 0.004) * 0.3
@@ -463,6 +477,7 @@ CUES = {
     "Soren_Wrath": (soren_wrath, 0.9, False), "Soren_Break": (soren_break, 0.9, False),
     "Memory_In": (memory_in, 0.65, False), "Memory_Out": (memory_out, 0.6, False),
     "End_Purify": (end_purify, 0.8, False), "End_Elim": (end_elim, 0.8, False),
+    "Spit": (spit, 0.75, False), "Bolt_Break": (bolt_break, 0.7, False),
     "Ui_Click": (ui_click, 0.6, False), "Ui_Hover": (ui_hover, 0.45, False),
 }
 

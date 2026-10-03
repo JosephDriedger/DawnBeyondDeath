@@ -632,8 +632,16 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 			const float A = R.Range(0, 2 * PI);
 			const float D = R.Range(200.0f, 1200.0f);
 			const FVector P = Def->GroundAt(N.Pos.X + FMath::Cos(A) * D, N.Pos.Y + FMath::Sin(A) * D, 130.0f);
-			if (AActor* L = World->SpawnActor<AActor>(LurkerClass, P, FRotator(0, R.Range(0, 360), 0), Params))
+			const bool bSpit = N.Count >= 4 && i == N.Count - 1 && (Def->Id == TEXT("Veilwood") || Def->Id == TEXT("Cathedral"));
+			const FRotator LYaw(0, R.Range(0, 360), 0);
+			AActor* L = World->SpawnActorDeferred<AActor>(LurkerClass, FTransform(LYaw, P), nullptr, nullptr, Params.SpawnCollisionHandlingOverride);
+			if (L)
 			{
+				if (bSpit)
+				{
+					if (ALurkerCharacter* Lk = Cast<ALurkerCharacter>(L)) Lk->bSpitter = true;
+				}
+				L->FinishSpawning(FTransform(LYaw, P));
 				Chunk.Spawned.Add(L);
 			}
 		}
