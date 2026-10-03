@@ -179,6 +179,18 @@ DawnBeyondDeath/
 `Tools/world/survey.py` and the `-DBDTest` script runner (`Game/DBDTestHarness`) drive the game headlessly and write screenshots.
 They run with `-RenderOffScreen`, so no window opens and the mouse is left alone.
 
+**Always smoke-test through real input**, starting from the main menu (driving Auren directly once hid a bug that made the
+game unplayable): `0:help` lists the verbs; the basic run is
+
+```
+-DBDTest="4:key=Down;5:key=Enter;14:key=W,3;17.5:log=walked;18:axis=MouseY,0.5,0.4;19:log=looked;21:key=LeftMouseButton;22:key=Escape;23:shotui=pause"
+```
+
+`key=` presses a real key through Slate, `axis=` feeds an axis (mouse, sticks) through the controller and the key bindings,
+`newgame` presses the menu's New Game. Expect footsteps (`Audio: Step`) and a moved position, the pitch going up, `Audio:
+Pulse`, and the pause menu in the screenshot. (Moving the mouse with `mouse=` does nothing off-screen: mouse look reads
+raw input from a captured window.)
+
 ### Playtest commands
 Press the backtick key (`) in a running game to open the console, then:
 
