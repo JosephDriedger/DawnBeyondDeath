@@ -172,16 +172,8 @@ public:
 	AActor* GetInteractTarget() const;
 
 	// -- Tuning (designers change these in BP_Auren; no recompile) ------------------------------------------
-	/** Health mended per second once he has gone HealthRegenDelay seconds without being hit. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Health", meta=(ClampMin="0"))
-	float HealthRegenPerSecond = 3.0f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Health", meta=(ClampMin="0"))
-	float HealthRegenDelay = 6.0f;
-
-	/** Fraction of Health he returns with after dying. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Health", meta=(ClampMin="0", ClampMax="1"))
-	float RespawnHealthFraction = 0.6f;
+	// Light is Auren's only vital resource (GDD 7.1): hits cost Light (ApplyDamage), and he dies when it runs out.
+	// The inherited Health value plays no part for him.
 
 	/** Distance between footsteps (cm) walking and sprinting. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Audio", meta=(ClampMin="50"))
@@ -211,8 +203,6 @@ protected:
 private:
 	bool bSprintHeld = false;
 	float StepDistance = 0.0f;
-	/** World time of the last hit he took: Health only mends after a few quiet seconds. */
-	float LastDamageTime = -100.0f;
 
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
