@@ -1,38 +1,262 @@
 #include "Game/DBDTestHarness.h"
-#include "Game/DBDCutscene.h"
 
-#include "Anim/DBDAnimInstance.h"
-#include "Characters/AurenCharacter.h"
-#include "Abilities/PulseAbility.h"
-#include "Characters/CorruptCharacter.h"
-#include "Characters/LurkerCharacter.h"
-#include "Characters/SorenCharacter.h"
-#include "Components/DeathSystemComponent.h"
-#include "World/DBDArenaPillar.h"
-#include "Camera/CameraActor.h"
-#include "Camera/CameraComponent.h"
-#include "Engine/Engine.h"
-#include "EngineUtils.h"
 #include "Abilities/BeamAbility.h"
 #include "Abilities/LightStepAbility.h"
 #include "Actors/ShrineActor.h"
+#include "Anim/DBDAnimInstance.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Characters/AurenCharacter.h"
+#include "Characters/CorruptCharacter.h"
+#include "Characters/LurkerCharacter.h"
+#include "Characters/SorenCharacter.h"
 #include "Components/DawnLightComponent.h"
+#include "Components/DeathSystemComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Game/DBDCutscene.h"
 #include "Game/DBDFinale.h"
 #include "Game/DBDGameInstance.h"
-#include "Game/DBDMemories.h"
 #include "Game/DBDHUD.h"
-#include "Interfaces/Interactable.h"
-#include "GameFramework/GameModeBase.h"
-#include "GameFramework/PlayerController.h"
-#include "World/DBDRegionActor.h"
-#include "Engine/World.h"
+#include "Game/DBDMemories.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "HAL/PlatformMisc.h"
+#include "Interfaces/Interactable.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
+#include "World/DBDArenaPillar.h"
+#include "World/DBDRegionActor.h"
+
+namespace
+{
+	/** "1,2.5,-3" -> {1, 2.5, -3}. Missing values are read with Arg(). */
+	TArray<float> TestArgFloats(const FString& Args)
+	{
+		TArray<FString> Parts;
+		Args.ParseIntoArray(Parts, TEXT(","), true);
+		TArray<float> Out;
+		for (const FString& P : Parts)
+		{
+			Out.Add(FCString::Atof(*P));
+		}
+		return Out;
+	}
+
+	float TestArg(const TArray<float>& F, int32 Index, float Default)
+	{
+		return F.IsValidIndex(Index) ? F[Index] : Default;
+	}
+
+	template <typename T>
+	T* FindLastActor(UWorld* World)
+	{
+		T* Found = nullptr;
+		for (TActorIterator<T> It(World); It; ++It) { Found = *It; }
+		return Found;
+	}
+
+	/** The main menu is the one map that spawns no pawn. */
+	bool IsPawnlessMap(const UWorld* World)
+	{
+		const AGameModeBase* GM = World ? World->GetAuthGameMode() : nullptr;
+		return GM && !GM->DefaultPawnClass;
+	}
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The verbs. Name, needs Auren, usage (printed by "help"), and what it does.
+
+TConstArrayView<UDBDTestHarness::FVerb> UDBDTestHarness::Verbs()
+{
+	using FH = UDBDTestHarness;
+	static const FVerb Table[] = {
+		// --- run control and capture
+		{ TEXT("help"), false, TEXT("help                       list every verb"), [](FH&, const FStep&, AAurenCharacter*)
+		{
+			for (const FVerb& V : Verbs()) UE_LOG(LogTemp, Display, TEXT("DBDTest HELP  %s%s"), V.Usage, V.bNeedsAuren ? TEXT("") : TEXT("   (also without Auren)"));
+		} },
+		{ TEXT("quit"), false, TEXT("quit                       exit"), [](FH&, const FStep&, AAurenCharacter*) { FPlatformMisc::RequestExit(false); } },
+		{ TEXT("shot"), false, TEXT("shot=<name>                screenshot to Saved/Screenshots/DBD_<name>.png"), [](FH&, const FStep& S, AAurenCharacter*)
+		{
+			FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Screenshots") / (TEXT("DBD_") + S.Args + TEXT(".png")), false, false);
+		} },
+		{ TEXT("shotui"), false, TEXT("shotui=<name>              the same, with the HUD"), [](FH&, const FStep& S, AAurenCharacter*)
+		{
+			FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Screenshots") / (TEXT("DBD_") + S.Args + TEXT(".png")), true, false);
+		} },
+		{ TEXT("exec"), false, TEXT("exec=<command>             console command, '_' for spaces (exec=DBDTp_10_-1380)"), [](FH& H, const FStep& S, AAurenCharacter* A)
+		{
+			const FString Cmd = S.Args.Replace(TEXT("_"), TEXT(" "));   // spaces cannot travel through the command line
+			if (APlayerController* PC = A ? H.GetWorld()->GetFirstPlayerController() : nullptr) { PC->ConsoleCommand(Cmd, false); }
+			else if (GEngine) { GEngine->Exec(H.GetWorld(), *Cmd); }
+			UE_LOG(LogTemp, Display, TEXT("DBDTest EXEC '%s'"), *Cmd);
+		} },
+		{ TEXT("log"), true, TEXT("log=<label>                position, speed, Light, loaded chunks, fps since the last log"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.LogState(S.Args, A); } },
+
+		// --- menus and saves
+		{ TEXT("pause"), false, TEXT("pause[=settings]           toggle the pause menu, or open Settings (put a shot on the same time: the harness stops when paused)"), [](FH& H, const FStep& S, AAurenCharacter*)
+		{
+			APlayerController* PC = H.GetWorld()->GetFirstPlayerController();
+			if (ADBDHUD* HUD = PC ? Cast<ADBDHUD>(PC->GetHUD()) : nullptr)
+			{
+				if (S.Args == TEXT("settings")) { HUD->OpenSettings(); } else { HUD->TogglePause(); }
+			}
+		} },
+		{ TEXT("continue"), false, TEXT("continue                   the main menu's Continue (only on the menu, so it doesn't re-fire after travel)"), [](FH& H, const FStep&, AAurenCharacter*)
+		{
+			UDBDGameInstance* GI = Cast<UDBDGameInstance>(H.GetWorld()->GetGameInstance());
+			if (GI && IsPawnlessMap(H.GetWorld()))
+			{
+				UE_LOG(LogTemp, Display, TEXT("DBDTest: continue -> %s"), GI->LoadSaveGameAndTravel() ? TEXT("travelling") : TEXT("no save"));
+			}
+		} },
+		{ TEXT("mercy"), false, TEXT("mercy=<purified>,<destroyed>  add to the run's counts (they decide the ending)"), [](FH& H, const FStep& S, AAurenCharacter*)
+		{
+			UDBDGameInstance* GI = Cast<UDBDGameInstance>(H.GetWorld()->GetGameInstance());
+			if (!GI) return;
+			const TArray<float> F = TestArgFloats(S.Args);
+			for (int32 i = 0; i < int32(TestArg(F, 0, 0.0f)); ++i) GI->RegisterCorruptPurified();
+			for (int32 i = 0; i < int32(TestArg(F, 1, 0.0f)); ++i) GI->RegisterCorruptDestroyed();
+			UE_LOG(LogTemp, Display, TEXT("DBDTest: mercy purified=%d destroyed=%d merciful=%d"), GI->GetPurifiedCount(), GI->GetDestroyedCount(), int32(GI->IsMercifulRun()));
+		} },
+		{ TEXT("unlock"), true, TEXT("unlock=beam|lightstep|sanctum  grant abilities silently (any combination)"), [](FH& H, const FStep& S, AAurenCharacter*)
+		{
+			UDBDGameInstance* GI = Cast<UDBDGameInstance>(H.GetWorld()->GetGameInstance());
+			if (!GI) return;
+			const FString Args = S.Args.ToLower();
+			if (Args.Contains(TEXT("beam"))) GI->UnlockAbility(EDBDAbility::Beam, false);
+			if (Args.Contains(TEXT("lightstep"))) GI->UnlockAbility(EDBDAbility::LightStep, false);
+			if (Args.Contains(TEXT("sanctum"))) GI->UnlockAbility(EDBDAbility::Sanctum, false);
+		} },
+
+		// --- moving Auren and the camera
+		{ TEXT("move"), true, TEXT("move=<fwd>,<right>,<seconds>  walk in camera space"), [](FH& H, const FStep& S, AAurenCharacter*)
+		{
+			const TArray<float> F = TestArgFloats(S.Args);
+			FMove M;
+			M.Axis = FVector2D(TestArg(F, 0, 1.0f), TestArg(F, 1, 0.0f));
+			M.Remaining = TestArg(F, 2, 1.0f);
+			H.Moves.Add(M);
+		} },
+		{ TEXT("look"), true, TEXT("look=<yaw>,<pitch>[,<armLength>]  aim the camera (orbits Auren)"), [](FH&, const FStep& S, AAurenCharacter* A)
+		{
+			const TArray<float> F = TestArgFloats(S.Args);
+			if (APlayerController* PC = A->GetController<APlayerController>()) { PC->SetControlRotation(FRotator(TestArg(F, 1, -10.0f), TestArg(F, 0, 0.0f), 0.0f)); }
+			if (F.IsValidIndex(2) && A->CameraBoom) { A->CameraBoom->TargetArmLength = F[2]; }
+		} },
+		{ TEXT("aim"), true, TEXT("aim=soren | aim=<x>,<y>[,<z above ground>]  turn Auren's view (and Beam) at it, metres"), [](FH& H, const FStep& S, AAurenCharacter* A)
+		{
+			FVector Target = FVector::ZeroVector;
+			if (S.Args == TEXT("soren"))
+			{
+				if (const ASorenCharacter* Soren = FindLastActor<ASorenCharacter>(H.GetWorld())) Target = Soren->GetActorLocation();
+			}
+			else
+			{
+				const TArray<float> F = TestArgFloats(S.Args);
+				Target = FVector(TestArg(F, 0, 0.0f) * 100.0f, TestArg(F, 1, 0.0f) * 100.0f, 0.0f);
+				Target.Z = H.GroundAt(Target.X, Target.Y) + TestArg(F, 2, 0.0f) * 100.0f;
+			}
+			if (APlayerController* PC = A->GetController<APlayerController>())
+			{
+				PC->SetControlRotation((Target - (A->GetActorLocation() + FVector(0.0f, 0.0f, 64.0f))).Rotation());
+			}
+		} },
+		{ TEXT("tp"), true, TEXT("tp=<x>,<y>[,<yaw>]         teleport Auren (metres) onto the region ground"), [](FH& H, const FStep& S, AAurenCharacter* A)
+		{
+			const TArray<float> F = TestArgFloats(S.Args);
+			const float X = TestArg(F, 0, 0.0f) * 100.0f, Y = TestArg(F, 1, 0.0f) * 100.0f;
+			A->SetActorLocation(FVector(X, Y, H.GroundAt(X, Y, true) + 130.0f), false, nullptr, ETeleportType::TeleportPhysics);
+			if (F.IsValidIndex(2))
+			{
+				if (APlayerController* PC = A->GetController<APlayerController>()) { PC->SetControlRotation(FRotator(-8.0f, F[2], 0.0f)); }
+			}
+		} },
+		{ TEXT("speed"), true, TEXT("speed=<cm/s>               clamp Auren's max walk speed (animation tests)"), [](FH&, const FStep& S, AAurenCharacter* A)
+		{
+			A->GetCharacterMovement()->MaxWalkSpeed = FCString::Atof(*S.Args);
+		} },
+		{ TEXT("cam"), false, TEXT("cam=<x>,<y>,<z>,<yaw>,<pitch>[,<fov>]  free camera, metres, z absolute; cam=off returns to Auren"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.FreeCamera(S.Args, false, A); } },
+		{ TEXT("camg"), false, TEXT("camg=<x>,<y>,<z>,<yaw>,<pitch>[,<fov>]  the same, z above the ground under the camera"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.FreeCamera(S.Args, true, A); } },
+		{ TEXT("camfigs"), true, TEXT("camfigs=<behindCm>         a camera at Auren's eye, pulled back, looking at the cutscene figures"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.FrameCutsceneFigures(FCString::Atof(*S.Args), A); } },
+
+		// --- what the player's buttons do
+		{ TEXT("pulse"), true, TEXT("pulse"), [](FH&, const FStep&, AAurenCharacter* A) { A->ActivatePulse(); } },
+		{ TEXT("beam"), true, TEXT("beam=<0|1>"), [](FH&, const FStep& S, AAurenCharacter* A) { if (S.Args == TEXT("0")) { A->BeamStop(); } else { A->BeamStart(); } } },
+		{ TEXT("lightstep"), true, TEXT("lightstep"), [](FH&, const FStep&, AAurenCharacter* A) { A->ActivateLightStep(); } },
+		{ TEXT("sanctum"), true, TEXT("sanctum"), [](FH&, const FStep&, AAurenCharacter* A) { A->ActivateSanctum(); } },
+		{ TEXT("sprint"), true, TEXT("sprint=<0|1>"), [](FH&, const FStep& S, AAurenCharacter* A) { if (S.Args == TEXT("0")) { A->SprintStop(); } else { A->SprintStart(); } } },
+		{ TEXT("jump"), true, TEXT("jump"), [](FH&, const FStep&, AAurenCharacter* A) { A->Jump(); } },
+		{ TEXT("kneel"), true, TEXT("kneel"), [](FH&, const FStep&, AAurenCharacter* A) { A->BeginKneel(); } },
+		{ TEXT("stand"), true, TEXT("stand"), [](FH&, const FStep&, AAurenCharacter* A) { A->EndKneel(); } },
+		{ TEXT("interact"), true, TEXT("interact                   what E would do: whatever Auren is facing"), [](FH&, const FStep&, AAurenCharacter* A)
+		{
+			AActor* Target = A->GetInteractTarget();
+			UE_LOG(LogTemp, Display, TEXT("DBDTest INTERACT target=%s"), Target ? *Target->GetName() : TEXT("none"));
+			if (Target) IInteractable::Execute_OnInteract(Target, A);
+		} },
+		{ TEXT("shrine"), true, TEXT("shrine                     interact with the nearest shrine, wherever Auren faces"), [](FH& H, const FStep&, AAurenCharacter* A)
+		{
+			AShrineActor* Nearest = nullptr;
+			float Best = TNumericLimits<float>::Max();
+			for (TActorIterator<AShrineActor> It(H.GetWorld()); It; ++It)
+			{
+				const float D = FVector::Dist(It->GetActorLocation(), A->GetActorLocation());
+				if (D < Best) { Best = D; Nearest = *It; }
+			}
+			if (Nearest)
+			{
+				UE_LOG(LogTemp, Display, TEXT("DBDTest: touching shrine %s at %.0f cm"), *Nearest->ShrineId.ToString(), Best);
+				IInteractable::Execute_OnInteract(Nearest, A);
+			}
+		} },
+
+		// --- Auren's state
+		{ TEXT("hit"), true, TEXT("hit=<amount>               damage Auren (costs Light: amount/100)"), [](FH&, const FStep& S, AAurenCharacter* A) { A->ApplyDamage(FCString::Atof(*S.Args), nullptr, TEXT("Test")); } },
+		{ TEXT("light"), true, TEXT("light=<fraction>           give Auren Light"), [](FH&, const FStep& S, AAurenCharacter* A) { if (A->DawnLight) A->DawnLight->RestoreLight(FCString::Atof(*S.Args)); } },
+		{ TEXT("abilities"), true, TEXT("abilities=<label>          log abilities, Light and the mercy counts"), [](FH& H, const FStep& S, AAurenCharacter* A)
+		{
+			const UDBDGameInstance* GI = Cast<UDBDGameInstance>(H.GetWorld()->GetGameInstance());
+			FString Have;
+			for (EDBDAbility Ab : {EDBDAbility::Pulse, EDBDAbility::Beam, EDBDAbility::LightStep, EDBDAbility::Sanctum})
+			{
+				if (A->HasAbility(Ab)) Have += DBDAbility::DisplayName(Ab).ToString() + TEXT(" ");
+			}
+			UE_LOG(LogTemp, Display, TEXT("DBDTest ABILITIES %s: [%s] beamActive=%d stepping=%d atShrine=%d light=%.2f purified=%d destroyed=%d"),
+			       *S.Args, *Have, A->Beam && A->Beam->bBeamActive, A->LightStep && A->LightStep->IsStepping(),
+			       A->DawnLight && A->DawnLight->bIsAtShrine, A->DawnLight ? A->DawnLight->CurrentLight : -1.0f,
+			       GI ? GI->GetPurifiedCount() : -1, GI ? GI->GetDestroyedCount() : -1);
+		} },
+		{ TEXT("bot"), true, TEXT("bot=<seconds>              a scripted defender (Pulses what is near, Beams Corrupts) and a tally"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.Bot.Start(A, H.Clock, FCString::Atof(*S.Args), false); } },
+		{ TEXT("botduel"), true, TEXT("botduel=<seconds>          the same, and it fights Soren"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.Bot.Start(A, H.Clock, FCString::Atof(*S.Args), true); } },
+
+		// --- enemies
+		{ TEXT("spawn"), true, TEXT("spawn=<Lurker|Spitter|Corrupt|KneelCorrupt|Soren>@<distance>[,<side>]  the spawned actor becomes \"e\""), [](FH& H, const FStep& S, AAurenCharacter*) { H.Spawn(S.Args); } },
+		{ TEXT("e"), false, TEXT("e=attack|hit|kill|purify|strike|wrath|finish|kneel|watch|idle  act on the spawned actor"), [](FH& H, const FStep& S, AAurenCharacter*) { H.Enemy(S.Args.ToLower()); } },
+
+		// --- the finale
+		{ TEXT("boss"), false, TEXT("boss=<label>               log Soren's phase, health, pillars, Lurkers"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.LogBoss(S.Args, A); } },
+		{ TEXT("bossdmg"), false, TEXT("bossdmg=<fraction>         damage Soren by that share of his health"), [](FH& H, const FStep& S, AAurenCharacter* A)
+		{
+			if (ASorenCharacter* Soren = FindLastActor<ASorenCharacter>(H.GetWorld())) Soren->ApplyDamage(Soren->MaxHealth * FCString::Atof(*S.Args), A, TEXT("Test"));
+		} },
+		{ TEXT("finale"), false, TEXT("finale=memory1|memory2|memory3|pure|elim  play that piece of the finale now"), [](FH& H, const FStep& S, AAurenCharacter*)
+		{
+			if (ADBDFinaleDirector* Finale = FindLastActor<ADBDFinaleDirector>(H.GetWorld())) { Finale->PlayForTest(S.Args); }
+			else { UE_LOG(LogTemp, Display, TEXT("DBDTest FINALE %s: no director (the fight hasn't started)"), *S.Args); }
+		} },
+		{ TEXT("act"), false, TEXT("act=<label>                log the finale's act and Auren's death state"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.LogAct(S.Args, A); } },
+		{ TEXT("memory"), true, TEXT("memory=<MemoryId>          play that memory 3 m ahead, with a side camera on it"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.PlayMemory(S.Args, A); } },
+	};
+	return Table;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 
 bool UDBDTestHarness::ShouldCreateSubsystem(UObject* Outer) const
 {
@@ -82,9 +306,7 @@ void UDBDTestHarness::Tick(float DeltaTime)
 	}
 	AAurenCharacter* Auren = GetAuren();
 	// Wait for Auren to spawn - unless this map spawns no pawn at all (the main menu).
-	const AGameModeBase* GM = GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr;
-	const bool bPawnlessMap = GM && !GM->DefaultPawnClass;
-	if (!Auren && !bPawnlessMap)
+	if (!Auren && !IsPawnlessMap(GetWorld()))
 	{
 		return;
 	}
@@ -103,12 +325,9 @@ void UDBDTestHarness::Tick(float DeltaTime)
 		}
 	}
 
-	if (BotUntil >= 0.0f)
-	{
-		BotTick(Auren, DeltaTime);
-	}
+	Bot.Tick(Auren, Clock, DeltaTime);
 
-	// active walks (camera-space input)
+	// Active walks (camera-space input).
 	if (APlayerController* PC = Auren ? Auren->GetController<APlayerController>() : nullptr)
 	{
 		const FRotator Yaw(0.0f, PC->GetControlRotation().Yaw, 0.0f);
@@ -124,490 +343,158 @@ void UDBDTestHarness::Tick(float DeltaTime)
 	}
 }
 
-void UDBDTestHarness::BotTick(AAurenCharacter* Auren, float DeltaTime)
-{
-	if (!Auren || !Auren->DawnLight || !Auren->GetDeathSystem()) return;
-	UWorld* World = GetWorld();
-
-	if (BotUntil > 0.0f && Clock >= BotUntil)
-	{
-		BotFinish(Auren);
-		BotUntil = -1.0f;
-		return;
-	}
-
-	// Defender: find the nearest living enemy.
-	ADBDCharacterBase* Nearest = nullptr;
-	float NearestD = TNumericLimits<float>::Max();
-	ACorruptCharacter* NearCorrupt = nullptr;
-	float NearCorruptD = TNumericLimits<float>::Max();
-	for (TActorIterator<ADBDCharacterBase> It(World); It; ++It)
-	{
-		ADBDCharacterBase* C = *It;
-		if (C == Auren || C->IsA<ASorenCharacter>()) continue;
-		const float D = FVector::Dist(C->GetActorLocation(), Auren->GetActorLocation());
-		if (D > 4000.0f) continue;
-		if (!BotSeen.Contains(C)) { BotSeen.Add(C); ++BotEnemiesSeen; }
-		if (!C->IsAlive())
-		{
-			if (!BotDead.Contains(C)) { BotDead.Add(C); ++BotKills; }
-			continue;
-		}
-		if (D < NearestD) { NearestD = D; Nearest = C; }
-		if (ACorruptCharacter* Cr = Cast<ACorruptCharacter>(C)) { if (D < NearCorruptD) { NearCorruptD = D; NearCorrupt = Cr; } }
-	}
-
-	BotStepCooldown -= DeltaTime;
-	ASorenCharacter* Duel = nullptr;
-	if (bBotDuel)
-	{
-		for (TActorIterator<ASorenCharacter> It(World); It; ++It) { if (It->IsFighting()) Duel = *It; }
-	}
-	if (Duel && Auren->GetDeathSystem()->IsAlive())
-	{
-		APlayerController* PC = Auren->GetController<APlayerController>();
-		const FVector ToS = Duel->GetActorLocation() - Auren->GetActorLocation();
-		const float Dist = ToS.Size2D();
-
-		// Out of Light: fall back to the nearest lit pillar (holy ground) and stand there until recharged.
-		const float LightNow = Auren->DawnLight->CurrentLight;
-		if (LightNow < 0.30f) bBotRecharging = true;
-		if (LightNow > 0.85f) bBotRecharging = false;
-		if (bBotRecharging)
-		{
-			ADBDArenaPillar* Best = nullptr;
-			float BestD = TNumericLimits<float>::Max();
-			for (TActorIterator<ADBDArenaPillar> It(World); It; ++It)
-			{
-				if (!It->IsLit()) continue;
-				const float D = FVector::Dist2D(It->GetActorLocation(), Auren->GetActorLocation());
-				if (D < BestD) { BestD = D; Best = *It; }
-			}
-			if (Best && BestD > 150.0f)
-			{
-				Auren->AddMovementInput((Best->GetActorLocation() - Auren->GetActorLocation()).GetSafeNormal2D(), 1.0f);
-			}
-			Auren->BeamStop();
-			if (Dist < 520.0f && Auren->Pulse) Auren->Pulse->ActivatePulse();
-			return;
-		}
-
-		if (PC) PC->SetControlRotation(((Duel->GetActorLocation() + FVector(0.0f, 0.0f, 20.0f)) - (Auren->GetActorLocation() + FVector(0.0f, 0.0f, 60.0f))).Rotation());   // yaw and pitch, so the Beam finds him
-		const FVector Dir = ToS.GetSafeNormal2D();
-		if (Dist > 520.0f) Auren->AddMovementInput(Dir, 1.0f);
-		else if (Dist < 300.0f) Auren->AddMovementInput(-Dir, 1.0f);
-		if (Dist < 260.0f && BotStepCooldown <= 0.0f && Auren->HasAbility(EDBDAbility::LightStep))
-		{
-			Auren->ActivateLightStep();
-			BotStepCooldown = 3.0f;
-		}
-		if (Dist < 1100.0f && Auren->HasAbility(EDBDAbility::Beam) && Auren->DawnLight->CurrentLight > 0.30f)
-		{
-			Auren->BeamStart();   // the Beam while there is Light to spend
-		}
-		else
-		{
-			Auren->BeamStop();
-			if (Dist < 520.0f && Auren->Pulse && Auren->Pulse->ActivatePulse()) ++BotPulses;
-		}
-	}
-
-	if (!Duel && Auren->GetDeathSystem()->IsAlive())
-	{
-		APlayerController* PC = Auren->GetController<APlayerController>();
-		const bool bBeamOnCorrupt = NearCorrupt && NearCorruptD < 1100.0f && Auren->HasAbility(EDBDAbility::Beam) && (!Nearest || Nearest == NearCorrupt || NearestD > 450.0f);
-		if (bBeamOnCorrupt && PC)
-		{
-			const FVector Eye = Auren->GetActorLocation() + FVector(0, 0, 60.0f);
-			PC->SetControlRotation((NearCorrupt->GetActorLocation() + FVector(0, 0, 60.0f) - Eye).Rotation());
-			Auren->BeamStart();
-		}
-		else
-		{
-			Auren->BeamStop();
-			if (Nearest && NearestD < 520.0f && Auren->Pulse)
-			{
-				Auren->ActivatePulse();
-				++BotPulses;
-			}
-		}
-	}
-
-	BotMinHealth = FMath::Min(BotMinHealth, Auren->CurrentHealth);
-	BotMinLight = FMath::Min(BotMinLight, Auren->DawnLight->CurrentLight);
-	if (Auren->CurrentHealth < BotLastHealth) BotDamageTaken += BotLastHealth - Auren->CurrentHealth;
-	BotLastHealth = Auren->CurrentHealth;
-
-	if (Clock >= BotNextLog)
-	{
-		BotNextLog = Clock + 5.0f;
-		if (Duel) UE_LOG(LogTemp, Display, TEXT("DBDTest DUEL soren hp=%.0f/%.0f phase=%d dist=%.0f pulses=%d"), Duel->CurrentHealth, Duel->MaxHealth, Duel->GetPhaseNumber(), FVector::Dist2D(Duel->GetActorLocation(), Auren->GetActorLocation()), BotPulses);
-		UE_LOG(LogTemp, Display, TEXT("DBDTest BOT t=%.0f health=%.0f light=%.2f enemies=%d killed=%d nearest=%.0f deaths=%d"), Clock - BotStart, Auren->CurrentHealth,
-		       Auren->DawnLight->CurrentLight, BotEnemiesSeen, BotKills, NearestD < 1e8f ? NearestD : -1.0f,
-		       Auren->GetDeathSystem()->DeathCount - BotDeaths0);
-	}
-}
-
-void UDBDTestHarness::BotFinish(AAurenCharacter* Auren)
-{
-	UE_LOG(LogTemp, Display, TEXT("DBDTest BOT SUMMARY: seconds=%.0f seen=%d killed=%d pulses=%d damageTaken=%.0f minHealth=%.0f deaths=%d light %.2f -> %.2f (min %.2f)"),
-	       Clock - BotStart, BotEnemiesSeen, BotKills, BotPulses, BotDamageTaken, BotMinHealth,
-	       Auren->GetDeathSystem()->DeathCount - BotDeaths0, BotLightStart, Auren->DawnLight->CurrentLight, BotMinLight);
-}
-
-static TArray<float> Floats(const FString& Args)
-{
-	TArray<FString> Parts;
-	Args.ParseIntoArray(Parts, TEXT(","), true);
-	TArray<float> Out;
-	for (const FString& P : Parts)
-	{
-		Out.Add(FCString::Atof(*P));
-	}
-	return Out;
-}
-
 void UDBDTestHarness::Run(const FStep& Step)
 {
+	UE_LOG(LogTemp, Display, TEXT("DBDTest %.2f: %s %s"), Clock, *Step.Verb, *Step.Args);
+	const FVerb* Verb = Verbs().FindByPredicate([&Step](const FVerb& V) { return Step.Verb == V.Name; });
+	if (!Verb)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("DBDTest: unknown verb '%s' (0:help lists them)"), *Step.Verb);
+		return;
+	}
 	AAurenCharacter* Auren = GetAuren();
-	const FString& V = Step.Verb;
-	UE_LOG(LogTemp, Display, TEXT("DBDTest %.2f: %s %s"), Clock, *V, *Step.Args);
+	if (Verb->bNeedsAuren && !Auren)
+	{
+		return;   // a map without Auren (the main menu) - the script runs again in the next level
+	}
+	Verb->Run(*this, Step, Auren);
+}
 
-	if (V == TEXT("shot") || V == TEXT("shotui"))
-	{
-		const FString Path = FPaths::ProjectSavedDir() / TEXT("Screenshots") / (TEXT("DBD_") + Step.Args + TEXT(".png"));
-		FScreenshotRequest::RequestScreenshot(Path, V == TEXT("shotui"), false);
-	}
-	else if (V == TEXT("quit"))
-	{
-		FPlatformMisc::RequestExit(false);
-	}
-	else if (V == TEXT("boss") || V == TEXT("bossdmg"))
-	{
-		ASorenCharacter* Boss = nullptr;
-		for (TActorIterator<ASorenCharacter> It(GetWorld()); It; ++It) { Boss = *It; }
-		if (!Boss)
-		{
-			UE_LOG(LogTemp, Display, TEXT("DBDTest BOSS %s: no Soren"), *Step.Args);
-		}
-		else if (V == TEXT("bossdmg"))
-		{
-			Boss->ApplyDamage(Boss->MaxHealth * FCString::Atof(*Step.Args), Auren, TEXT("Test"));
-		}
-		else
-		{
-			int32 Lurkers = 0, Lit = 0, AllPillars = 0;
-			float NearestLurker = -1.0f;
-			for (TActorIterator<ALurkerCharacter> It(GetWorld()); It; ++It)
-			{
-				if (!It->IsAlive()) continue;
-				++Lurkers;
-				const float D = Auren ? FVector::Dist2D(It->GetActorLocation(), Auren->GetActorLocation()) : -1.0f;
-				if (NearestLurker < 0.0f || D < NearestLurker) NearestLurker = D;
-			}
-			UE_LOG(LogTemp, Display, TEXT("DBDTest BOSS %s: nearestLurker=%.0f sorenHasController=%d soren=%s auren=%s sorenMode=%d"), *Step.Args, NearestLurker,
-			       Boss->GetController() != nullptr, *Boss->GetActorLocation().ToCompactString(), Auren ? *Auren->GetActorLocation().ToCompactString() : TEXT("-"),
-			       int32(Boss->GetCharacterMovement()->MovementMode));
-			for (TActorIterator<ADBDArenaPillar> It(GetWorld()); It; ++It) { ++AllPillars; if (It->IsLit()) ++Lit; }
-			const FVector A = Auren ? Auren->GetActorLocation() : FVector::ZeroVector;
-			UE_LOG(LogTemp, Display, TEXT("DBDTest BOSS %s: phase=%s(%d) hp=%.0f/%.0f dist=%.0f lurkers=%d pillars=%d/%d light=%.2f aurenDeaths=%d auren=(%.0f,%.0f)"),
-			       *Step.Args, *UEnum::GetValueAsString(Boss->Phase), Boss->GetPhaseNumber(), Boss->CurrentHealth, Boss->MaxHealth,
-			       Auren ? FVector::Dist2D(A, Boss->GetActorLocation()) : -1.0f, Lurkers, Lit, AllPillars,
-			       Auren && Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f,
-			       Auren && Auren->GetDeathSystem() ? Auren->GetDeathSystem()->DeathCount : -1, A.X, A.Y);
-		}
-	}
-	else if (V == TEXT("finale") || V == TEXT("act"))
-	{
-		// finale=memory1|memory2|memory3|pure|elim plays that piece now; act=<tag> logs what's on screen.
-		ADBDFinaleDirector* Finale = nullptr;
-		for (TActorIterator<ADBDFinaleDirector> It(GetWorld()); It; ++It) { Finale = *It; }
-		if (!Finale)
-		{
-			UE_LOG(LogTemp, Display, TEXT("DBDTest FINALE %s: no director (the fight hasn't started)"), *Step.Args);
-		}
-		else if (V == TEXT("finale"))
-		{
-			Finale->PlayForTest(Step.Args);
-		}
-		else
-		{
-			ASorenCharacter* Boss = nullptr;
-			for (TActorIterator<ASorenCharacter> It(GetWorld()); It; ++It) { Boss = *It; }
-			UE_LOG(LogTemp, Display, TEXT("DBDTest ACT %s: act=%s soren=%s hidden=%d aurenState=%s latched=%d resurrect=%d"), *Step.Args, *Finale->GetCurrentAct().ToString(),
-			       Boss ? *UEnum::GetValueAsString(Boss->Phase) : TEXT("-"), Boss ? int32(Boss->IsHidden()) : -1,
-			       Auren && Auren->GetDeathSystem() ? *UEnum::GetValueAsString(Auren->GetDeathSystem()->DeathState) : TEXT("-"),
-			       Auren && Auren->NativeAnim ? int32(Auren->NativeAnim->IsLatchedDead()) : -1,
-			       Auren && Auren->NativeAnim ? int32(Auren->NativeAnim->IsPlaying(TEXT("Resurrect"))) : -1);
-		}
-	}
-	else if (V == TEXT("memory") && Auren)
-	{
-		// memory=<MemoryId>: plays that memory 3 m in front of Auren, facing him (a stage for the camera to see).
-		ADBDMemoryVignette* Vig = GetWorld()->SpawnActor<ADBDMemoryVignette>(ADBDMemoryVignette::StaticClass(), Auren->GetActorLocation(), FRotator::ZeroRotator);
-		if (Vig)
-		{
-			Vig->MemoryId = *Step.Args;
-			Vig->BeatId = *(TEXT("Test.") + Step.Args);
-			Vig->bFixedStage = true;
-			Vig->StageYaw = Auren->GetActorRotation().Yaw;
-			Vig->StageOffset = Auren->GetActorForwardVector() * 300.0f;
-			Vig->PlayNow();
+// ---------------------------------------------------------------------------------------------------------------------
+// Shared helpers
 
-			// ... and a camera beside the stage, level with the figures, so the staging can be judged.
-			const FVector Origin = Auren->GetActorLocation() + Auren->GetActorForwardVector() * 300.0f;
-			const FVector Look = Origin + Auren->GetActorForwardVector() * 100.0f + FVector(0, 0, 100.0f);
-			const FVector Loc = Look - Auren->GetActorRightVector() * 520.0f + FVector(0, 0, 40.0f);
-			if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
-			{
-				if (!DebugCam.IsValid()) { DebugCam = GetWorld()->SpawnActor<ACameraActor>(FVector::ZeroVector, FRotator::ZeroRotator); }
-				if (ACameraActor* Cam = Cast<ACameraActor>(DebugCam.Get()))
-				{
-					Cam->SetActorLocationAndRotation(Loc, (Look - Loc).Rotation());
-					Cam->GetCameraComponent()->SetFieldOfView(60.0f);
-					PC->SetViewTarget(Cam);
-				}
-			}
-		}
-	}
-	else if (V == TEXT("camfigs") && Auren)
+void UDBDTestHarness::ViewFrom(const FVector& Location, const FRotator& Rotation, float Fov)
+{
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!PC) return;
+	if (!DebugCam.IsValid())
 	{
-		// camfigs=<behindCm>: a camera where the player would be (his eye, pulled back that far), looking at the cutscene figures.
-		FVector Sum = FVector::ZeroVector; int32 N = 0;
-		for (TActorIterator<ADBDCutsceneFigure> It(GetWorld()); It; ++It) { Sum += It->GetActorLocation(); ++N; }
+		DebugCam = GetWorld()->SpawnActor<ACameraActor>(FVector::ZeroVector, FRotator::ZeroRotator);
+	}
+	if (ACameraActor* Cam = Cast<ACameraActor>(DebugCam.Get()))
+	{
+		Cam->SetActorLocationAndRotation(Location, Rotation);
+		Cam->GetCameraComponent()->SetFieldOfView(Fov);
+		PC->SetViewTarget(Cam);
+	}
+}
+
+float UDBDTestHarness::GroundAt(float X, float Y, bool bEnsure) const
+{
+	ADBDRegionActor* Region = FindLastActor<ADBDRegionActor>(GetWorld());
+	if (!Region) return 0.0f;
+	if (bEnsure) Region->EnsureGroundAt(FVector(X, Y, 0.0f));
+	return Region->GetGroundHeight(X, Y);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The larger verbs
+
+void UDBDTestHarness::LogState(const FString& Tag, AAurenCharacter* Auren)
+{
+	const ADBDRegionActor* Region = FindLastActor<ADBDRegionActor>(GetWorld());
+	const double Now = FPlatformTime::Seconds();
+	const uint64 Frame = GFrameCounter;
+	const double Fps = LastLogTime > 0.0 ? (Frame - LastLogFrame) / FMath::Max(Now - LastLogTime, 1e-3) : 0.0;
+	LastLogTime = Now;
+	LastLogFrame = Frame;
+	const FVector P = Auren->GetActorLocation();
+	UE_LOG(LogTemp, Display, TEXT("DBDTest LOG %s: pos=(%.0f,%.0f,%.0f) speed=%.0f chunks=%d fps=%.1f falling=%d light=%.2f"), *Tag, P.X, P.Y, P.Z,
+	       Auren->GetVelocity().Size2D(), Region ? Region->GetLoadedChunkCount() : 0, Fps, Auren->GetCharacterMovement()->IsFalling() ? 1 : 0,
+	       Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f);
+}
+
+void UDBDTestHarness::LogBoss(const FString& Tag, AAurenCharacter* Auren)
+{
+	ASorenCharacter* Boss = FindLastActor<ASorenCharacter>(GetWorld());
+	if (!Boss)
+	{
+		UE_LOG(LogTemp, Display, TEXT("DBDTest BOSS %s: no Soren"), *Tag);
+		return;
+	}
+	int32 Lurkers = 0, Lit = 0, AllPillars = 0;
+	float NearestLurker = -1.0f;
+	for (TActorIterator<ALurkerCharacter> It(GetWorld()); It; ++It)
+	{
+		if (!It->IsAlive()) continue;
+		++Lurkers;
+		const float D = Auren ? FVector::Dist2D(It->GetActorLocation(), Auren->GetActorLocation()) : -1.0f;
+		if (NearestLurker < 0.0f || D < NearestLurker) NearestLurker = D;
+	}
+	for (TActorIterator<ADBDArenaPillar> It(GetWorld()); It; ++It) { ++AllPillars; if (It->IsLit()) ++Lit; }
+	const FVector A = Auren ? Auren->GetActorLocation() : FVector::ZeroVector;
+	UE_LOG(LogTemp, Display, TEXT("DBDTest BOSS %s: nearestLurker=%.0f sorenHasController=%d soren=%s auren=%s sorenMode=%d"), *Tag, NearestLurker,
+	       Boss->GetController() != nullptr, *Boss->GetActorLocation().ToCompactString(), Auren ? *A.ToCompactString() : TEXT("-"),
+	       int32(Boss->GetCharacterMovement()->MovementMode));
+	UE_LOG(LogTemp, Display, TEXT("DBDTest BOSS %s: phase=%s(%d) hp=%.0f/%.0f dist=%.0f lurkers=%d pillars=%d/%d light=%.2f aurenDeaths=%d auren=(%.0f,%.0f)"),
+	       *Tag, *UEnum::GetValueAsString(Boss->Phase), Boss->GetPhaseNumber(), Boss->CurrentHealth, Boss->MaxHealth,
+	       Auren ? FVector::Dist2D(A, Boss->GetActorLocation()) : -1.0f, Lurkers, Lit, AllPillars,
+	       Auren && Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f,
+	       Auren && Auren->GetDeathSystem() ? Auren->GetDeathSystem()->DeathCount : -1, A.X, A.Y);
+}
+
+void UDBDTestHarness::LogAct(const FString& Tag, AAurenCharacter* Auren)
+{
+	const ADBDFinaleDirector* Finale = FindLastActor<ADBDFinaleDirector>(GetWorld());
+	if (!Finale)
+	{
+		UE_LOG(LogTemp, Display, TEXT("DBDTest FINALE %s: no director (the fight hasn't started)"), *Tag);
+		return;
+	}
+	const ASorenCharacter* Boss = FindLastActor<ASorenCharacter>(GetWorld());
+	UE_LOG(LogTemp, Display, TEXT("DBDTest ACT %s: act=%s soren=%s hidden=%d aurenState=%s latched=%d resurrect=%d"), *Tag, *Finale->GetCurrentAct().ToString(),
+	       Boss ? *UEnum::GetValueAsString(Boss->Phase) : TEXT("-"), Boss ? int32(Boss->IsHidden()) : -1,
+	       Auren && Auren->GetDeathSystem() ? *UEnum::GetValueAsString(Auren->GetDeathSystem()->DeathState) : TEXT("-"),
+	       Auren && Auren->NativeAnim ? int32(Auren->NativeAnim->IsLatchedDead()) : -1,
+	       Auren && Auren->NativeAnim ? int32(Auren->NativeAnim->IsPlaying(TEXT("Resurrect"))) : -1);
+}
+
+void UDBDTestHarness::PlayMemory(const FString& MemoryId, AAurenCharacter* Auren)
+{
+	// The memory plays 3 m in front of Auren, facing him (a stage for the camera to see) ...
+	const FVector Fwd = Auren->GetActorForwardVector();
+	ADBDMemoryVignette* Vig = GetWorld()->SpawnActor<ADBDMemoryVignette>(ADBDMemoryVignette::StaticClass(), Auren->GetActorLocation(), FRotator::ZeroRotator);
+	if (!Vig) return;
+	Vig->MemoryId = *MemoryId;
+	Vig->BeatId = *(TEXT("Test.") + MemoryId);
+	Vig->bFixedStage = true;
+	Vig->StageYaw = Auren->GetActorRotation().Yaw;
+	Vig->StageOffset = Fwd * 300.0f;
+	Vig->PlayNow();
+
+	// ... with a camera beside the stage, level with the figures, so the staging can be judged.
+	const FVector Look = Auren->GetActorLocation() + Fwd * 400.0f + FVector(0, 0, 100.0f);
+	const FVector Loc = Look - Auren->GetActorRightVector() * 520.0f + FVector(0, 0, 40.0f);
+	ViewFrom(Loc, (Look - Loc).Rotation(), 60.0f);
+}
+
+void UDBDTestHarness::FrameCutsceneFigures(float BehindCm, AAurenCharacter* Auren)
+{
+	// Where the player would be (Auren's eye, pulled back), looking at the middle of the cutscene figures.
+	FVector Sum = FVector::ZeroVector;
+	int32 N = 0;
+	for (TActorIterator<ADBDCutsceneFigure> It(GetWorld()); It; ++It) { Sum += It->GetActorLocation(); ++N; }
+	if (N == 0) return;
+	const FVector Mid = Sum / N + FVector(0, 0, 90.0f);
+	const FVector Eye = Auren->GetActorLocation() + FVector(0, 0, 80.0f);
+	const FVector Loc = Eye + (Eye - Mid).GetSafeNormal2D() * BehindCm;
+	ViewFrom(Loc, (Mid - Loc).Rotation(), 70.0f);
+	UE_LOG(LogTemp, Display, TEXT("DBDTest camfigs: %d figures, mid %s, Auren %s"), N, *Mid.ToCompactString(), *Auren->GetActorLocation().ToCompactString());
+}
+
+void UDBDTestHarness::FreeCamera(const FString& Args, bool bAboveGround, AAurenCharacter* Auren)
+{
+	if (Args == TEXT("off"))
+	{
 		APlayerController* PC = GetWorld()->GetFirstPlayerController();
-		if (N > 0 && PC)
-		{
-			const FVector Mid = Sum / N + FVector(0, 0, 90.0f);
-			const FVector Eye = Auren->GetActorLocation() + FVector(0, 0, 80.0f);
-			FVector Dir = (Eye - Mid); Dir.Z = 0; Dir.Normalize();
-			const FVector Loc = Eye + Dir * FCString::Atof(*Step.Args);
-			if (!DebugCam.IsValid()) { DebugCam = GetWorld()->SpawnActor<ACameraActor>(FVector::ZeroVector, FRotator::ZeroRotator); }
-			if (ACameraActor* Cam = Cast<ACameraActor>(DebugCam.Get()))
-			{
-				Cam->SetActorLocationAndRotation(Loc, (Mid - Loc).Rotation());
-				Cam->GetCameraComponent()->SetFieldOfView(70.0f);
-				PC->SetViewTarget(Cam);
-			}
-			UE_LOG(LogTemp, Display, TEXT("DBDTest camfigs: %d figures, mid %s, Auren %s"), N, *Mid.ToCompactString(), *Auren->GetActorLocation().ToCompactString());
-		}
+		if (PC && Auren) PC->SetViewTarget(Auren);
+		return;
 	}
-	else if (V == TEXT("exec") && Auren)
-	{
-		// exec=<console command>, "_" standing for spaces, run as the player (e.g. exec=DBDTp_10_-1380)
-		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
-		{
-			const FString Cmd = Step.Args.Replace(TEXT("_"), TEXT(" "));   // spaces cannot travel through the command line
-			const bool bOk = PC->ConsoleCommand(Cmd, false).Len() >= 0;
-			UE_LOG(LogTemp, Display, TEXT("DBDTest EXEC '%s' ran=%d"), *Cmd, bOk ? 1 : 0);
-		}
-	}
-	else if ((V == TEXT("bot") || V == TEXT("botduel")) && Auren)
-	{
-		bBotDuel = V == TEXT("botduel");
-		BotStart = Clock;
-		BotUntil = Clock + FCString::Atof(*Step.Args);
-		BotNextLog = Clock;
-		BotMinHealth = Auren->CurrentHealth;
-		BotMinLight = Auren->DawnLight ? Auren->DawnLight->CurrentLight : 0.0f;
-		BotLightStart = BotMinLight;
-		BotHealthStart = Auren->CurrentHealth;
-		BotLastHealth = Auren->CurrentHealth;
-		BotDamageTaken = 0.0f;
-		BotPulses = 0; BotKills = 0; BotEnemiesSeen = 0;
-		BotSeen.Reset(); BotDead.Reset();
-		BotDeaths0 = Auren->GetDeathSystem() ? Auren->GetDeathSystem()->DeathCount : 0;
-	}
-	else if (V == TEXT("unlock") && Auren)
-	{
-		// unlock=beam|lightstep|sanctum  (silently - a fight test should not depend on having walked the road)
-		if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetWorld()->GetGameInstance()))
-		{
-			const FString A = Step.Args.ToLower();
-			if (A.Contains(TEXT("beam"))) GI->UnlockAbility(EDBDAbility::Beam, false);
-			if (A.Contains(TEXT("lightstep"))) GI->UnlockAbility(EDBDAbility::LightStep, false);
-			if (A.Contains(TEXT("sanctum"))) GI->UnlockAbility(EDBDAbility::Sanctum, false);
-		}
-	}
-	else if (V == TEXT("interact") && Auren)
-	{
-		// What the E key would do: whatever Auren is facing.
-		AActor* Target = Auren->GetInteractTarget();
-		UE_LOG(LogTemp, Display, TEXT("DBDTest INTERACT target=%s"), Target ? *Target->GetName() : TEXT("none"));
-		if (Target) IInteractable::Execute_OnInteract(Target, Auren);
-	}
-	else if (V == TEXT("mercy"))
-	{
-		// mercy=<purified>,<destroyed>: sets the run's counts (decides the ending).
-		FString P, D;
-		Step.Args.Split(TEXT(","), &P, &D);
-		if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetWorld()->GetGameInstance()))
-		{
-			for (int32 i = 0; i < FCString::Atoi(*P); ++i) GI->RegisterCorruptPurified();
-			for (int32 i = 0; i < FCString::Atoi(*D); ++i) GI->RegisterCorruptDestroyed();
-			UE_LOG(LogTemp, Display, TEXT("DBDTest: mercy purified=%d destroyed=%d merciful=%d"), GI->GetPurifiedCount(), GI->GetDestroyedCount(), int32(GI->IsMercifulRun()));
-		}
-	}
-	else if (Auren && V == TEXT("aim"))
-	{
-		// aim=soren, or aim=<x>,<y>,<z above ground> in metres: turns Auren's view (and so Beam) at it.
-		FVector Target = FVector::ZeroVector;
-		if (Step.Args == TEXT("soren"))
-		{
-			for (TActorIterator<ASorenCharacter> It(GetWorld()); It; ++It) { Target = It->GetActorLocation(); }
-		}
-		else
-		{
-			const TArray<float> F = Floats(Step.Args);
-			Target = FVector(F.IsValidIndex(0) ? F[0] * 100.0f : 0.0f, F.IsValidIndex(1) ? F[1] * 100.0f : 0.0f, 0.0f);
-			for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It) { Target.Z = It->GetGroundHeight(Target.X, Target.Y); }
-			Target.Z += F.IsValidIndex(2) ? F[2] * 100.0f : 0.0f;
-		}
-		if (APlayerController* PC = Auren->GetController<APlayerController>())
-		{
-			PC->SetControlRotation((Target - (Auren->GetActorLocation() + FVector(0.0f, 0.0f, 64.0f))).Rotation());
-		}
-	}
-	else if (Auren && V == TEXT("light") && Auren->DawnLight) { Auren->DawnLight->RestoreLight(FCString::Atof(*Step.Args)); }
-	else if (Auren && V == TEXT("lightstep")) { Auren->ActivateLightStep(); }
-	else if (Auren && V == TEXT("sanctum")) { Auren->ActivateSanctum(); }
-	else if (V == TEXT("abilities") && Auren)
-	{
-		const UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetWorld()->GetGameInstance());
-		FString Have;
-		for (EDBDAbility A : {EDBDAbility::Pulse, EDBDAbility::Beam, EDBDAbility::LightStep, EDBDAbility::Sanctum})
-		{
-			if (Auren->HasAbility(A)) Have += DBDAbility::DisplayName(A).ToString() + TEXT(" ");
-		}
-		UE_LOG(LogTemp, Display, TEXT("DBDTest ABILITIES %s: [%s] beamActive=%d stepping=%d atShrine=%d light=%.2f purified=%d destroyed=%d"),
-		       *Step.Args, *Have, Auren->Beam && Auren->Beam->bBeamActive, Auren->LightStep && Auren->LightStep->IsStepping(),
-		       Auren->DawnLight && Auren->DawnLight->bIsAtShrine, Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f,
-		       GI ? GI->GetPurifiedCount() : -1, GI ? GI->GetDestroyedCount() : -1);
-	}
-	else if (V == TEXT("shrine") && Auren)
-	{
-		// Interact with the nearest shrine, exactly as pressing E in front of it would.
-		AShrineActor* Nearest = nullptr;
-		float Best = TNumericLimits<float>::Max();
-		for (TActorIterator<AShrineActor> It(GetWorld()); It; ++It)
-		{
-			const float D = FVector::Dist(It->GetActorLocation(), Auren->GetActorLocation());
-			if (D < Best) { Best = D; Nearest = *It; }
-		}
-		if (Nearest)
-		{
-			UE_LOG(LogTemp, Display, TEXT("DBDTest: touching shrine %s at %.0f cm"), *Nearest->ShrineId.ToString(), Best);
-			IInteractable::Execute_OnInteract(Nearest, Auren);
-		}
-	}
-	else if (V == TEXT("continue"))
-	{
-		// The main menu's Continue button. Only on the pawnless menu map, so it doesn't re-fire
-		// when the harness re-runs the same steps in the level Continue travels to.
-		const AGameModeBase* GM = GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr;
-		UDBDGameInstance* GI = GM ? Cast<UDBDGameInstance>(GetWorld()->GetGameInstance()) : nullptr;
-		if (GM && !GM->DefaultPawnClass && GI)
-		{
-			UE_LOG(LogTemp, Display, TEXT("DBDTest: continue -> %s"), GI->LoadSaveGameAndTravel() ? TEXT("travelling") : TEXT("no save"));
-		}
-	}
-	else if (V == TEXT("pause"))
-	{
-		// The harness stops ticking once the world pauses - put any shot on the same step time.
-		APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-		if (ADBDHUD* HUD = PC ? Cast<ADBDHUD>(PC->GetHUD()) : nullptr)
-		{
-			if (Step.Args == TEXT("settings")) { HUD->OpenSettings(); } else { HUD->TogglePause(); }
-		}
-	}
-	else if (V == TEXT("look") && Auren)
-	{
-		const TArray<float> F = Floats(Step.Args);
-		if (APlayerController* PC = Auren->GetController<APlayerController>())
-		{
-			PC->SetControlRotation(FRotator(F.IsValidIndex(1) ? F[1] : -10.0f, F.IsValidIndex(0) ? F[0] : 0.0f, 0.0f));
-		}
-		if (F.IsValidIndex(2) && Auren->CameraBoom)
-		{
-			Auren->CameraBoom->TargetArmLength = F[2];
-		}
-	}
-	else if (V == TEXT("move"))
-	{
-		const TArray<float> F = Floats(Step.Args);
-		FMove M;
-		M.Axis = FVector2D(F.IsValidIndex(0) ? F[0] : 1.0f, F.IsValidIndex(1) ? F[1] : 0.0f);
-		M.Remaining = F.IsValidIndex(2) ? F[2] : 1.0f;
-		Moves.Add(M);
-	}
-	else if (Auren && V == TEXT("sprint"))
-	{
-		if (Step.Args == TEXT("0")) { Auren->SprintStop(); } else { Auren->SprintStart(); }
-	}
-	else if (Auren && V == TEXT("pulse")) { Auren->ActivatePulse(); }
-	else if (Auren && V == TEXT("beam")) { if (Step.Args == TEXT("0")) { Auren->BeamStop(); } else { Auren->BeamStart(); } }
-	else if (Auren && V == TEXT("jump")) { Auren->Jump(); }
-	else if (Auren && V == TEXT("hit")) { Auren->ApplyDamage(FCString::Atof(*Step.Args), nullptr, TEXT("Test")); }
-	else if (Auren && V == TEXT("kneel")) { Auren->BeginKneel(); }
-	else if (Auren && V == TEXT("stand")) { Auren->EndKneel(); }
-	else if (Auren && V == TEXT("speed")) { Auren->GetCharacterMovement()->MaxWalkSpeed = FCString::Atof(*Step.Args); }
-	else if (V == TEXT("tp") && Auren)
-	{
-		// tp=<x>,<y>[,<yaw>]  in metres; lands on the region's ground
-		const TArray<float> F = Floats(Step.Args);
-		const float X = (F.IsValidIndex(0) ? F[0] : 0.0f) * 100.0f, Y = (F.IsValidIndex(1) ? F[1] : 0.0f) * 100.0f;
-		float Z = 0.0f;
-		for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It) { It->EnsureGroundAt(FVector(X, Y, 0.0f)); Z = It->GetGroundHeight(X, Y); }
-		Auren->SetActorLocation(FVector(X, Y, Z + 130.0f), false, nullptr, ETeleportType::TeleportPhysics);
-		if (F.IsValidIndex(2))
-		{
-			if (APlayerController* PC = Auren->GetController<APlayerController>()) { PC->SetControlRotation(FRotator(-8.0f, F[2], 0.0f)); }
-		}
-	}
-	else if (V == TEXT("cam") || V == TEXT("camg"))
-	{
-		// cam=<x>,<y>,<z>,<yaw>,<pitch>[,<fov>]  in metres (z absolute); detaches the view from Auren. cam=off returns.
-		APlayerController* PC = GetWorld()->GetFirstPlayerController();
-		if (!PC) return;
-		if (Step.Args == TEXT("off"))
-		{
-			if (Auren) PC->SetViewTarget(Auren);
-			return;
-		}
-		const TArray<float> F = Floats(Step.Args);
-		if (F.Num() < 5) return;
-		float ZAbs = F[2] * 100.0f;
-		if (V == TEXT("camg"))
-		{
-			// camg: z is metres above the ground under the camera
-			for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It) { ZAbs += It->GetGroundHeight(F[0] * 100.0f, F[1] * 100.0f); }
-		}
-		if (!DebugCam.IsValid())
-		{
-			DebugCam = GetWorld()->SpawnActor<ACameraActor>(FVector::ZeroVector, FRotator::ZeroRotator);
-		}
-		if (ACameraActor* Cam = Cast<ACameraActor>(DebugCam.Get()))
-		{
-			Cam->SetActorLocationAndRotation(FVector(F[0] * 100.0f, F[1] * 100.0f, ZAbs), FRotator(F[4], F[3], 0.0f));
-			Cam->GetCameraComponent()->SetFieldOfView(F.IsValidIndex(5) ? F[5] : 70.0f);
-			PC->SetViewTarget(Cam);
-		}
-	}
-	else if (V == TEXT("log") && Auren)
-	{
-		int32 Chunks = 0;
-		for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It) { Chunks = It->GetLoadedChunkCount(); }
-		const double Now = FPlatformTime::Seconds();
-		const uint64 Frame = GFrameCounter;
-		const double Fps = LastLogTime > 0.0 ? (Frame - LastLogFrame) / FMath::Max(Now - LastLogTime, 1e-3) : 0.0;
-		LastLogTime = Now; LastLogFrame = Frame;
-		const FVector P = Auren->GetActorLocation();
-		UE_LOG(LogTemp, Display, TEXT("DBDTest LOG %s: pos=(%.0f,%.0f,%.0f) speed=%.0f chunks=%d fps=%.1f falling=%d health=%.0f"), *Step.Args, P.X, P.Y, P.Z,
-		       Auren->GetVelocity().Size2D(), Chunks, Fps, Auren->GetCharacterMovement()->IsFalling() ? 1 : 0, Auren->CurrentHealth);
-	}
-	else if (V == TEXT("spawn")) { Spawn(Step.Args); }
-	else if (V == TEXT("e")) { Enemy(Step.Args.ToLower()); }
-	else if (V == TEXT("exec") && GEngine) { GEngine->Exec(GetWorld(), *Step.Args); }
+	const TArray<float> F = TestArgFloats(Args);
+	if (F.Num() < 5) return;
+	const float X = F[0] * 100.0f, Y = F[1] * 100.0f;
+	const float Z = F[2] * 100.0f + (bAboveGround ? GroundAt(X, Y) : 0.0f);
+	ViewFrom(FVector(X, Y, Z), FRotator(F[4], F[3], 0.0f), TestArg(F, 5, 70.0f));
 }
 
 void UDBDTestHarness::Spawn(const FString& Args)
@@ -623,9 +510,9 @@ void UDBDTestHarness::Spawn(const FString& Args)
 		Kind = Args;
 		Where = TEXT("500");
 	}
-	const TArray<float> W = Floats(Where);
-	const float Dist = W.IsValidIndex(0) ? W[0] : 500.0f;
-	const float Side = W.IsValidIndex(1) ? W[1] : 0.0f;
+	const TArray<float> W = TestArgFloats(Where);
+	const float Dist = TestArg(W, 0, 500.0f);
+	const float Side = TestArg(W, 1, 0.0f);
 
 	const TCHAR* Path = TEXT("/Game/Characters/Lurker/BP_Lurker.BP_Lurker_C");
 	const FString K = Kind.ToLower();
@@ -638,26 +525,17 @@ void UDBDTestHarness::Spawn(const FString& Args)
 		return;
 	}
 	const FVector Loc = Auren->GetActorLocation() + Auren->GetActorForwardVector() * Dist + Auren->GetActorRightVector() * Side + FVector(0, 0, 40);
-	const FRotator Rot = (Auren->GetActorLocation() - Loc).Rotation();
-	const bool bKneeling = K.Contains(TEXT("kneel"));
-	AActor* Actor = GetWorld()->SpawnActorDeferred<AActor>(Class, FTransform(FRotator(0, Rot.Yaw, 0), Loc), nullptr, nullptr,
-	                                                        ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+	const FTransform Xf(FRotator(0, (Auren->GetActorLocation() - Loc).Rotation().Yaw, 0), Loc);
+	AActor* Actor = GetWorld()->SpawnActorDeferred<AActor>(Class, Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
 	if (!Actor)
 	{
 		return;
 	}
-	if (K.Contains(TEXT("spitter")))
-	{
-		if (ALurkerCharacter* L = Cast<ALurkerCharacter>(Actor)) L->bSpitter = true;
-	}
-	if (bKneeling)
-	{
-		if (ACorruptCharacter* C = Cast<ACorruptCharacter>(Actor))
-		{
-			C->bStartKneeling = true;
-		}
-	}
-	Actor->FinishSpawning(FTransform(FRotator(0, Rot.Yaw, 0), Loc));
+	ALurkerCharacter* Lurker = Cast<ALurkerCharacter>(Actor);
+	if (Lurker && K.Contains(TEXT("spitter"))) { Lurker->bSpitter = true; }
+	ACorruptCharacter* Corrupt = Cast<ACorruptCharacter>(Actor);
+	if (Corrupt && K.Contains(TEXT("kneel"))) { Corrupt->bStartKneeling = true; }
+	Actor->FinishSpawning(Xf);
 	Spawned = Actor;
 }
 

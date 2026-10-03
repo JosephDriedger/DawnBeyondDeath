@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Game/DBDTestBot.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DBDTestHarness.generated.h"
 
@@ -13,18 +14,8 @@ class AAurenCharacter;
  *   UnrealEditor.exe Project.uproject /Game/Maps/... -game -DBDTest="2:shot=a;3:move=1,0,2;6:pulse;7:shot=b;9:quit"
  *
  * Grammar: "<seconds>:<verb>[=<args>]" separated by ';'. Times are seconds since the player pawn first exists.
- *   shot=<name>            screenshot to Saved/Screenshots/DBD_<name>.png
- *   quit                   exit
- *   look=<yaw>,<pitch>[,<armLength>]   aim the camera (orbits Auren)
- *   move=<fwd>,<right>,<seconds>       walk in camera space
- *   sprint=<0|1>  pulse  beam=<0|1>  jump  hit=<amount>  kneel  stand
- *   speed=<cm/s>           clamp Auren's max walk speed (animation tests)
- *   spawn=<Lurker|Corrupt|KneelCorrupt|Soren>@<distance>[,<sideOffset>]   the spawned actor becomes "e"
- *   e=attack|hit|kill|purify|strike|wrath|finish|kneel|watch|idle
- *   tp=<x>,<y>[,<yaw>]     teleport Auren (metres) onto the region ground
- *   cam=<x>,<y>,<z>,<yaw>,<pitch>[,<fov>]   free debug camera (metres; z absolute); cam=off returns to Auren
- *   log=<label>            print position, speed, loaded chunk count, fps since the previous log
- *   exec=<console command>
+ * The script restarts on every level load. The verbs, with their usage, are the table in DBDTestHarness.cpp;
+ * "0:help" prints them. A new verb is one entry in that table.
  */
 UCLASS()
 class DAWNBEYONDDEATH_API UDBDTestHarness : public UTickableWorldSubsystem
@@ -51,6 +42,16 @@ private:
 		float Remaining = 0.0f;
 	};
 
+	/** One script verb. Run gets Auren, or null on a map without him (only verbs with bNeedsAuren = false run there). */
+	struct FVerb
+	{
+		const TCHAR* Name;
+		bool bNeedsAuren;
+		const TCHAR* Usage;
+		void (*Run)(UDBDTestHarness& H, const FStep& Step, AAurenCharacter* Auren);
+	};
+	static TConstArrayView<FVerb> Verbs();
+
 	TArray<FStep> Steps;
 	TArray<FMove> Moves;
 	bool bParsed = false;
@@ -59,33 +60,24 @@ private:
 	TWeakObjectPtr<AActor> DebugCam;
 	double LastLogTime = 0.0;
 	uint64 LastLogFrame = 0;
-
-	// bot=<seconds>: a scripted defender (stands still, Pulses what is near, Beams Corrupts) and a tally of the fight.
-	float BotUntil = -1.0f;
-	/** botduel: the defender also fights Soren (keeps 3-5 m from him, Pulses, Light Steps away when he closes in). */
-	bool bBotDuel = false;
-	float BotStepCooldown = 0.0f;
-	bool bBotRecharging = false;
-	float BotStart = 0.0f;
-	float BotNextLog = 0.0f;
-	float BotMinHealth = 1e9f;
-	float BotMinLight = 1e9f;
-	float BotLightStart = 0.0f;
-	float BotHealthStart = 0.0f;
-	float BotDamageTaken = 0.0f;
-	float BotLastHealth = 0.0f;
-	int32 BotDeaths0 = 0;
-	int32 BotPulses = 0;
-	int32 BotKills = 0;
-	int32 BotEnemiesSeen = 0;
-	TSet<TWeakObjectPtr<AActor>> BotSeen;
-	TSet<TWeakObjectPtr<AActor>> BotDead;
-	void BotTick(AAurenCharacter* Auren, float DeltaTime);
-	void BotFinish(AAurenCharacter* Auren);
+	FDBDTestBot Bot;
 
 	void Parse();
 	void Run(const FStep& Step);
 	AAurenCharacter* GetAuren() const;
+
+	// The larger verbs.
+	void LogBoss(const FString& Tag, AAurenCharacter* Auren);
+	void LogAct(const FString& Tag, AAurenCharacter* Auren);
+	void PlayMemory(const FString& MemoryId, AAurenCharacter* Auren);
+	void FrameCutsceneFigures(float BehindCm, AAurenCharacter* Auren);
+	void FreeCamera(const FString& Args, bool bAboveGround, AAurenCharacter* Auren);
+	void LogState(const FString& Tag, AAurenCharacter* Auren);
 	void Spawn(const FString& Args);
 	void Enemy(const FString& Verb);
+
+	/** Moves the debug camera (spawning it the first time) and views through it. */
+	void ViewFrom(const FVector& Location, const FRotator& Rotation, float Fov);
+	/** Height of the region's ground at (X, Y) in cm, streaming it in first if bEnsure. 0 without a region. */
+	float GroundAt(float X, float Y, bool bEnsure = false) const;
 };

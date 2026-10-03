@@ -513,7 +513,8 @@ Principles and layering: [ARCHITECTURE.md](ARCHITECTURE.md) (one responsibility 
 | `UDBDGameInstance`, `UDBDSaveGame` | Run state: abilities, mercy counts, beats, last shrine; save/continue |
 | `DBDAudio` (`UDBDAudioLibrary`, `UDBDAudioDirector`) | Sound: cues, beds, ducking |
 | `DBDAssets` | Shared asset paths, glow materials, the palette |
-| `UDBDTestHarness` | Headless scripted test runs (`-DBDTest=`) |
+| `UDBDTestHarness` | Headless scripted test runs (`-DBDTest=`); its verbs are a table, `0:help` lists them |
+| `FDBDTestBot` | The harness's scripted player (`bot=`, `botduel=`) |
 
 ### 16.2 Rendering
 

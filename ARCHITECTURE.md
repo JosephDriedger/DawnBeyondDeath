@@ -34,12 +34,11 @@ Lower layers do not know the higher ones: components know nothing of the HUD; th
 - **Asset paths** are spelled once (`DBDAssets`) or, for a single use, next to it with a comment.
 - **Never load Blueprints from a constructor** (Niagara has not finished initialising; it crashed a packaged build). Load at spawn.
 - **Source files are CRLF.** Use the editor, or a script that normalises line endings; a plain `\n` search/replace will not match.
-- **Tests** are headless: `-DBDTest="t:verb=args;..."` (see the header of `DBDTestHarness.h`), always through a hidden launcher with `-RenderOffScreen -nosound -nocursor`.
+- **Tests** are headless: `-DBDTest="t:verb=args;..."` (`0:help` prints every verb; a new verb is one entry in the table in `DBDTestHarness.cpp`), always through a hidden launcher with `-RenderOffScreen -nosound -nocursor`.
 
 ## 4. Known deviations (honest list)
 
 - `AAurenCharacter` still owns movement, interaction, death/respawn and ability input. (Footsteps and the opening hint moved to `UAurenFeedbackComponent`, 2026-10-02.)
 - Auren inherits a Health value from `ADBDCharacterBase` that plays no part for him (Light is his only vital resource); it would be clearer to move Health down to the enemies.
-- `DBDTestHarness.cpp` (700 lines) is a big switch; it should become a table of verbs.
 - Region-specific materials (`MI_<Region>_*`) are still spelled at their single point of use. (The shared glow, crack and restore materials all go through `DBDAssets` since 2026-10-02.)
 - `DBDCutscene.cpp` (about 1000 lines) mixes playback, camera and prop spawning.
