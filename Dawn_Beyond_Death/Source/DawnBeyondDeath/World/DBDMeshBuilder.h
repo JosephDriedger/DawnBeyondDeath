@@ -41,6 +41,29 @@ struct FDBDSectionData
  * Vertex colour convention for the structure materials:
  *   R = tint variation   G = ember-crack / glow amount   B = wetness / moss / soot   A = 255
  */
+/**
+ * A ruined building (WASTELAND.md §2): a shell of facades with window openings, broken off bay by bay, floors hanging where
+ * the walls went, rebar, fires in the windows, rubble at its foot. All sizes in cm, in the building's own frame (X along Width).
+ */
+struct FDBDRuinSpec
+{
+	FVector Base = FVector::ZeroVector;   // ground centre of the footprint
+	float Yaw = 0.0f;
+	float Width = 1600.0f;
+	float Depth = 1200.0f;
+	int32 Floors = 4;
+	float FloorHeight = 380.0f;
+	float Damage = 0.5f;                  // 0 whole .. 1 a stump
+	float LeanDeg = 0.0f;                 // the whole building tilting on its base...
+	float LeanDir = 0.0f;                 // ...toward this local yaw
+	float Burning = 0.0f;                 // chance a standing window glows with fire
+	float Frozen = 0.0f;                  // 0: what broke off is gone; >0: it hangs in the air, flung out and up (the Cathedral)
+	FColor Col = FColor(120, 0, 60, 255);
+	uint32 Seed = 1;
+	int32 WallSection = DBDSection::DarkStone;
+	int32 SlabSection = DBDSection::Stone;
+};
+
 class FDBDMeshBuilder
 {
 public:
@@ -114,6 +137,10 @@ public:
 	void Statue(const FVector& Base, float YawDeg, float Height, FColor Col, uint32 Seed, bool bHeadless, int32 Pose = 0, int32 Section = DBDSection::Special);
 	/** Scattered rock. */
 	void Rock(const FVector& Center, float Size, FColor Col, uint32 Seed, int32 Section = DBDSection::DarkStone);
+	/** See FDBDRuinSpec. Implemented in DBDMeshBuilder_Ruins.cpp. */
+	void RuinedBuilding(const FDBDRuinSpec& Spec);
+	/** Pancaked floors and piled blocks where a building came all the way down. */
+	void RubbleHeap(const FVector& Base, float Radius, float Height, FColor Col, uint32 Seed, int32 Section = DBDSection::DarkStone);
 	/** A gnarled, branching dead tree. */
 	void DeadTree(const FVector& Base, float Height, float Girth, uint32 Seed, FColor Col, int32 Depth = 3, int32 Section = DBDSection::Wood);
 

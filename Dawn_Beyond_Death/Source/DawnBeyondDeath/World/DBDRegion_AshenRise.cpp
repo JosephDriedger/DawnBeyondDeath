@@ -30,6 +30,7 @@ namespace
 			PlayerStart = M2(0, -1400);
 			PlayerStartYaw = 90.0f;      // faces north (+Y)
 			AmbientDrain = 0.0012f;
+			bCatastrophe = true;         // the city is still falling (WASTELAND.md §4)
 			DarknessDrain = 0.003f;
 
 			// Shrines (S1..S6)
@@ -254,6 +255,8 @@ namespace
 
 	private:
 		void Landmarks(const FBox2D& Bounds, FDBDMeshBuilder& B) const;
+		void City(const FBox2D& Bounds, FDBDMeshBuilder& B) const;
+		float CityDensity(float Xm, float Ym) const;
 		void Scatter(const FIntPoint& Coord, const FBox2D& Bounds, FDBDMeshBuilder& B) const;
 		void RoadStatues(const FBox2D& Bounds, FDBDMeshBuilder& B) const;
 		void Colonnade(FDBDMeshBuilder& B) const;
@@ -285,6 +288,101 @@ void FAshenRise::BuildChunk(const FIntPoint& Coord, const FBox2D& Bounds, FDBDMe
 	Scatter(Coord, Bounds, B);
 	Landmarks(Bounds, B);
 	RoadStatues(Bounds, B);
+	City(Bounds, B);
+}
+
+// ── the city that was (WASTELAND.md) ─────────────────────────────────────────
+float FAshenRise::CityDensity(float Xm, float Ym) const
+{
+	auto Outside = [](float R, float Inner, float Outer) { return SmoothStep(Inner, Outer, R); };
+	auto Dist = [](float X, float Y, float Cx, float Cy) { return FMath::Sqrt(FMath::Square(X - Cx) + FMath::Square(Y - Cy)); };
+
+	// districts: dense blocks and thinner ones, everywhere the land is not something else
+	float D = 0.45f + 0.55f * (DBDNoise::Fbm2D(Xm / 320.0f, Ym / 320.0f, Seed + 101, 3) * 0.5f + 0.5f);
+	D *= Outside(FMath::Abs(Xm - RoadX(Ym)), 30.0f, 70.0f);                   // the Processional Way stays open
+	D *= Outside(Dist(Xm, Ym, 0.0f, -1400.0f), 150.0f, 230.0f);               // the crater where he wakes
+	D *= Outside(Dist(Xm, Ym, 700.0f, -100.0f), 300.0f, 380.0f);              // the ash sea round the Colossus
+	D *= Outside(Dist(Xm, Ym, -1100.0f, 400.0f), 250.0f, 300.0f);             // the Ember Quarter has its own streets
+	D *= Outside(Dist(Xm, Ym, -400.0f, 900.0f), 170.0f, 230.0f);              // the Hollow Grove
+	D *= Outside(FMath::Max(FMath::Abs(Xm) / 130.0f, FMath::Abs(Ym + 550.0f) / 105.0f), 1.5f, 1.9f);   // the Colonnade court
+	{
+		const float Yc = -300.0f + 30.0f * FMath::Sin(Xm / 210.0f);                                     // the Aqueduct ravine
+		if (Xm > -1000.0f && Xm < 640.0f) D *= Outside(FMath::Abs(Ym - Yc), 60.0f, 90.0f);
+	}
+	// the Cinder Fields were the blast: only stumps there
+	const float Glass = FMath::Sqrt(FMath::Square((Xm - 850.0f) / 520.0f) + FMath::Square((Ym - 600.0f) / 330.0f));
+	D *= 0.25f + 0.75f * Outside(Glass, 0.8f, 1.1f);
+	if (Ym > 1060.0f) D *= 1.0f - SmoothStep(1060.0f, 1120.0f, Ym) * (1.0f - Outside(FMath::Abs(Xm - RoadX(Ym)), 170.0f, 230.0f));   // the arch pass
+	D *= 1.0f - SmoothStep(1400.0f, 1460.0f, FMath::Abs(Xm));                 // the escarpments
+	D *= SmoothStep(-1480.0f, -1420.0f, Ym) * (1.0f - SmoothStep(1440.0f, 1480.0f, Ym));
+	return FMath::Clamp(D, 0.0f, 1.0f);
+}
+
+void FAshenRise::City(const FBox2D& Bounds, FDBDMeshBuilder& B) const
+{
+	// Blocks on a street grid; each cell holds one building (or the heap where one stood). Every chunk the building
+	// reaches walks the same cells, so the clip keeps the pieces that fall inside it.
+	constexpr float Cell = 46.0f;
+	constexpr float Reach = 45.0f;
+	const int32 X0 = FMath::FloorToInt((Bounds.Min.X / 100.0f - Reach) / Cell), X1 = FMath::CeilToInt((Bounds.Max.X / 100.0f + Reach) / Cell);
+	const int32 Y0 = FMath::FloorToInt((Bounds.Min.Y / 100.0f - Reach) / Cell), Y1 = FMath::CeilToInt((Bounds.Max.Y / 100.0f + Reach) / Cell);
+	for (int32 gx = X0; gx <= X1; ++gx)
+	{
+		for (int32 gy = Y0; gy <= Y1; ++gy)
+		{
+			FDBDRng R(gx, gy, Seed + 202);
+			const float Xm = (gx + 0.5f) * Cell + R.Range(-5.0f, 5.0f);
+			const float Ym = (gy + 0.5f) * Cell + R.Range(-5.0f, 5.0f);
+			const float Density = CityDensity(Xm, Ym);
+			if (NearAuthored(M(Xm), M(Ym), M(28.0f))) continue;
+			if (!R.Chance(Density * 0.9f))
+			{
+				// an empty lot or a street: what fell into it, and now and then something still burning
+				if (Density > 0.15f && R.Chance(0.5f))
+				{
+					const FVector G = FVector(M(Xm), M(Ym), M(HeightM(Xm, Ym)));
+					B.RubbleHeap(G, R.Range(250.0f, 700.0f), R.Range(80.0f, 300.0f), DBDColor(static_cast<uint8>(R.Range(50, 120)), 0, 120), gx * 31 + gy * 977);
+					if (R.Chance(0.35f))
+					{
+						B.Ellipsoid(DBDSection::Glow, G + FVector(0, 0, 90), FVector(R.Range(80, 160), R.Range(80, 160), R.Range(60, 140)), FQuat::Identity, 7, 4, DBDColor(255, 255, 0), 0.35f, gx * 13 + gy);
+					}
+				}
+				continue;
+			}
+
+			// now and then a tower stands over the blocks: the skyline needs teeth
+			const bool bTower = Density > 0.55f && R.Chance(0.12f);
+			const float W = bTower ? R.Range(16.0f, 22.0f) : R.Range(14.0f, 30.0f), D = bTower ? R.Range(16.0f, 22.0f) : R.Range(12.0f, 26.0f);
+			// Sit it on the lowest corner, so a slope never leaves it floating.
+			float Low = HeightM(Xm, Ym);
+			for (int32 c = 0; c < 4; ++c) Low = FMath::Min(Low, HeightM(Xm + ((c & 1) ? W : -W) * 0.5f, Ym + ((c & 2) ? D : -D) * 0.5f));
+			const FColor Col = DBDColor(static_cast<uint8>(R.Range(60, 150)), static_cast<uint8>(R.Chance(0.2f) ? R.Range(40, 120) : 0), static_cast<uint8>(R.Range(60, 150)));
+
+			if (!bTower && R.Chance(0.18f))
+			{
+				B.RubbleHeap(FVector(M(Xm), M(Ym), M(Low)), M(FMath::Max(W, D) * 0.6f), R.Range(300.0f, 900.0f), Col, gx * 7919 + gy * 104729);
+				continue;
+			}
+			FDBDRuinSpec Ruin;
+			Ruin.Base = FVector(M(Xm), M(Ym), M(Low) - 60.0f);
+			Ruin.Yaw = R.Range(-4.0f, 4.0f) + (R.Chance(0.5f) ? 90.0f : 0.0f);
+			Ruin.Width = M(W);
+			Ruin.Depth = M(D);
+			// taller away from the road and in the dense districts: a broken skyline either side of the Way
+			Ruin.Floors = bTower ? R.Int(14, 24) : 2 + R.Int(0, 3) + FMath::RoundToInt(Density * R.Range(2.0f, 9.0f));
+			Ruin.FloorHeight = R.Range(340.0f, 420.0f);
+			Ruin.Damage = R.Range(0.3f, 0.95f);
+			if (R.Chance(bTower ? 0.3f : 0.12f))
+			{
+				Ruin.LeanDeg = R.Range(5.0f, 16.0f);
+				Ruin.LeanDir = R.Range(0.0f, 360.0f);
+			}
+			Ruin.Burning = R.Chance(0.4f) ? R.Range(0.05f, 0.3f) : 0.0f;
+			Ruin.Col = Col;
+			Ruin.Seed = static_cast<uint32>(gx * 92821 + gy * 68917 + Seed);
+			B.RuinedBuilding(Ruin);
+		}
+	}
 }
 
 void FAshenRise::Scatter(const FIntPoint& Coord, const FBox2D& Bounds, FDBDMeshBuilder& B) const

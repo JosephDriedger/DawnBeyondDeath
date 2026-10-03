@@ -237,6 +237,9 @@ public:
 	TArray<FDBDMemoryVignetteSpawn> MemoryVignettes;
 	TArray<FDBDKeepsakeLanternSpawn> KeepsakeLanterns;
 
+	/** The world still coming down around Auren - falling debris, distant collapses (ADBDCatastrophe, WASTELAND.md §4). */
+	bool bCatastrophe = false;
+
 	/** Light pacing (fraction of full Light per second): open ground and dark zones. WORLDS.md §0.6 */
 	float AmbientDrain = 0.0012f;
 	float DarknessDrain = 0.003f;
@@ -264,6 +267,30 @@ public:
 	// helpers -----------------------------------------------------------------
 	FVector GroundAt(float X, float Y, float Lift = 0.0f) const { return FVector(X, Y, Height(X, Y) + Lift); }
 	bool InRegion(float X, float Y) const { return FMath::Abs(X) <= HalfExtent.X && FMath::Abs(Y) <= HalfExtent.Y; }
+
+	/**
+	 * True if (X, Y) (cm) is within Clear (cm) of anything authored - the start, a shrine, nest, Corrupt, gate, memory,
+	 * keepsake, Soren scene or Grace event. Generated clutter (the wasteland's ruins) keeps off these, so nothing authored is
+	 * buried and no Lurker spawns inside a wall.
+	 */
+	bool NearAuthored(float X, float Y, float Clear) const
+	{
+		const FVector2D P(X, Y);
+		const float C2 = Clear * Clear;
+		auto Near = [&](const FVector2D& Q) { return FVector2D::DistSquared(P, Q) < C2; };
+		if (Near(PlayerStart)) return true;
+		for (const FDBDShrineSpawn& S : Shrines) if (Near(S.Pos)) return true;
+		for (const FDBDNestSpawn& S : Nests) if (Near(S.Pos)) return true;
+		for (const FDBDCorruptSpawn& S : Corrupts) if (Near(S.Pos)) return true;
+		for (const FDBDGateSpawn& S : Gates) if (Near(S.Pos)) return true;
+		for (const FDBDMemoryVignetteSpawn& S : MemoryVignettes) if (Near(S.Pos)) return true;
+		for (const FDBDKeepsakeLanternSpawn& S : KeepsakeLanterns) if (Near(S.Pos)) return true;
+		for (const FDBDSorenSceneSpawn& S : SorenScenes) if (Near(S.TriggerPos) || Near(S.SorenPos)) return true;
+		for (const FDBDGraceSpawn& S : GraceEvents) if (Near(S.Pos)) return true;
+		for (const FDBDMemoryEchoSceneSpawn& S : MemoryEchoScenes) if (Near(S.TriggerPos)) return true;
+		for (const FDBDCorruptGraceSceneSpawn& S : CorruptGraceScenes) if (Near(S.TriggerPos) || Near(S.StepToPos)) return true;
+		return false;
+	}
 };
 
 /** Factory. */
