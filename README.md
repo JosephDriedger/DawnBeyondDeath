@@ -191,6 +191,15 @@ game unplayable): `0:help` lists the verbs; the basic run is
 Pulse`, and the pause menu in the screenshot. (Moving the mouse with `mouse=` does nothing off-screen: mouse look reads
 raw input from a captured window.)
 
+### Profiling
+The CSV profiler runs from the same script runner: `exec=csvprofile_start` and `exec=csvprofile_stop` write a file to
+`Saved/Profiling/CSV`. Run at 1920x1080 (`-ResX=1920 -ResY=1080`) and move through the world with real keys, e.g.
+`-DBDTest="12:exec=csvprofile_start;12.5:key=LeftShift,45;12.6:key=W,45;58:exec=csvprofile_stop;60:quit"`. Besides the
+engine's own columns (`FrameTime`, `GameThreadTime`, `Exclusive/GameThread/*`, `RHI/DrawCalls`), the region's work shows
+as `DBD/GameThread/CommitChunk`, `SpawnEncounters`, `EnsureGroundAt`, `BlockingBuild`, `UnloadChunk`, `ShadowCasters` and
+`RegionTick`. The file repeats its header at the end with every column that appeared (read that one), and a chunk whose
+encounters take over 8 ms to spawn is logged (`DBDRegion: chunk (x,y) took N ms`).
+
 ### Playtest commands
 Press the backtick key (`) in a running game to open the console, then:
 

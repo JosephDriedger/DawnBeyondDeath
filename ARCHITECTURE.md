@@ -34,6 +34,10 @@ Lower layers do not know the higher ones: components know nothing of the HUD; th
 - **Asset paths** are spelled once (`DBDAssets`) or, for a single use, next to it with a comment.
 - **Never load Blueprints from a constructor** (Niagara has not finished initialising; it crashed a packaged build). Load at spawn.
 - **Line endings differ by file** (some CRLF, most LF). Keep each file's own; a script that edits by search/replace must match it.
+- **Nothing heavy in one frame:** streaming commits two chunks a frame and spawns one chunk's encounters a frame; assets a
+  region's encounters need are loaded on arrival (`ADBDRegionActor::PreloadEncounterAssets`), not at the first spawn;
+  enemies past `RestDistance` stop ticking. A new kind of encounter goes into the preload; a "start" that can be called
+  twice (an ability, a loop sound) checks that it is not already running. Measure with the CSV profiler (README, "Profiling").
 - **Tests** are headless: `-DBDTest="t:verb=args;..."` (`0:help` prints every verb; a new verb is one entry in the table in `DBDTestHarness.cpp`), always through a hidden launcher with `-RenderOffScreen -nosound -nocursor`.
 
 ## 4. Known deviations (honest list)

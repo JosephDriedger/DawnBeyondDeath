@@ -525,11 +525,20 @@ Material Parameter Collections driven from C++ for Light and Repentance.
 
 ### 16.3 Performance
 
-| Target | Spec | Measured (2026-10-02, RTX 5080, 1280 × 720 off-screen) |
+| Target | Spec | Measured (2026-10-03, RTX 5080, 1920 × 1080 off-screen, CSV profiles) |
 |---|---|---|
-| 60 FPS | 1080p, RTX 3060 equivalent | 210–280 FPS in all three regions measured; not yet measured on target hardware |
+| 60 FPS | 1080p, RTX 3060 equivalent | 3.5–3.9 ms average frame in every region and the finale fight (p99 under 5 ms, no frame over 26 ms while playing); not yet measured on target hardware |
 | 30 FPS minimum | 1440p, same hardware | — |
+| Memory | Under 8 GB RAM | about 5 GB for the editor running the game (a packaged build uses less) |
 | Build size | Under 5 GB packaged | 3.2 GB (Development) |
+
+The pass that produced these (2026-10-03) fixed: the Beam leaking a sound and an effect each time it was started while
+already on (the fight's draw calls reached 4,400); every enemy within ~800 m hunting and animating at full rate (now they
+rest beyond 90 m); a far respawn stalling a quarter of a second while it waited for unrelated chunk builds (now it builds
+only the ground he lands on, in parallel, behind a fade to black); a chunk's worth of enemies spawning at once, and the
+first Corrupt loading its assets mid-play (now one chunk's encounters a frame, and enemy assets load on arrival). The
+only frames over 33 ms left are the instant of a teleport, which in play happens only during the respawn fade. How to
+profile: README, "Profiling".
 
 ### 16.4 Stability
 
