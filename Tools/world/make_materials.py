@@ -521,6 +521,36 @@ return saturate(soft * VC.b * (0.35 + 0.9 * N) * D);
     return m
 
 
+def build_pulse_sprite():
+    """Pulse's burst (NS_PulseBurst) drew every particle as a flat square: the sprite material had no shape. Rebuilt in
+    place (the Niagara system keeps its reference): a soft round glow, hot at the centre, in the particle's colour and
+    fading with its alpha."""
+    path = "/Game/VFX/Abilities/M_PulseSprite"
+    m = unreal.load_asset(path)
+    mel.delete_all_material_expressions(m)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("used_with_niagara_sprites", True)
+    uv = node(m, unreal.MaterialExpressionTextureCoordinate, -900, 0)
+    pc = node(m, unreal.MaterialExpressionParticleColor, -900, 200)
+    st = scalar_param(m, "Intensity", 6.0, -900, 400)
+    e = custom(m, """
+float r = length(UV - 0.5) * 2.0;
+float soft = saturate(1.0 - r);
+float glow = soft * soft * 0.7 + pow(soft, 8.0) * 1.6;      // a soft halo and a hot core
+return PC * PA * glow * S;
+""", ["UV", "PC", "PA", "S"], F3, -400, 100, "PulseSpriteGlow")
+    wire(uv, "", e, "UV")
+    wire(pc, "", e, "PC")
+    wire(pc, "A", e, "PA")                                  # the colour pin is RGB only; alpha has its own
+    wire(st, "", e, "S")
+    mel.connect_material_property(e, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    eal.save_asset(path, only_if_is_dirty=False)
+    return m
+
+
 def build_restore():
     """Restoration (concept art 04): the armour turns to gold from the feet up, with a bright seam at the front.
     An overlay for skeletal meshes, driven by one scalar (ADBDCharacterBase::BeginRestoration)."""
@@ -608,11 +638,11 @@ PALETTES = {
         beam=dict(v=dict(Color=(1.0, 0.5, 0.2)), s=dict(Strength=1.0)),
     ),
     "Veil": dict(
-        terrain=dict(v=dict(AshColor=(0.010, 0.020, 0.018), AshColor2=(0.028, 0.050, 0.045), RockColor=(0.024, 0.020, 0.024), RoadColor=(0.05, 0.05, 0.056), EmberColor=(0.3, 1.0, 0.7)), s=dict(EmberStrength=3.6)),
+        terrain=dict(v=dict(AshColor=(0.010, 0.020, 0.018), AshColor2=(0.028, 0.050, 0.045), RockColor=(0.024, 0.020, 0.024), RoadColor=(0.05, 0.05, 0.056), EmberColor=(0.3, 1.0, 0.7)), s=dict(EmberStrength=1.7)),   # Veilwood runs +0.9 EV brighter: glow toned down to match
         stone=dict(v=dict(BaseColor=(0.05, 0.055, 0.06), BaseColor2=(0.12, 0.13, 0.13), SootColor=(0.01, 0.02, 0.02), EmberColor=(0.3, 1.0, 0.7)), s=dict(EmberStrength=6.0, Roughness=0.88)),
         dark=dict(v=dict(BaseColor=(0.03, 0.035, 0.04), BaseColor2=(0.08, 0.09, 0.09), SootColor=(0.008, 0.016, 0.016), EmberColor=(0.3, 1.0, 0.7)), s=dict(EmberStrength=6.0, Roughness=0.9)),
         wood=dict(v=dict(BaseColor=(0.035, 0.032, 0.036), BaseColor2=(0.15, 0.13, 0.14), SootColor=(0.01, 0.02, 0.02), EmberColor=(0.35, 1.0, 0.7)), s=dict(EmberStrength=0.0, Roughness=0.86)),
-        glow=dict(v=dict(Color=(0.35, 1.0, 0.75)), s=dict(Strength=9.0, Pulse=0.35)),
+        glow=dict(v=dict(Color=(0.35, 1.0, 0.75)), s=dict(Strength=5.0, Pulse=0.35)),
         special=dict(v=dict(BaseColor=(0.006, 0.014, 0.011), BaseColor2=(0.02, 0.04, 0.03), SootColor=(0.004, 0.01, 0.008), EmberColor=(0.3, 1.0, 0.7)), s=dict(EmberStrength=0.0, Roughness=0.95)),
         water=dict(v=dict(WaterColor=(0.004, 0.012, 0.014)), s={}),
         beam=dict(v=dict(Color=(0.45, 0.9, 0.85)), s=dict(Strength=1.2)),
@@ -669,8 +699,13 @@ def main():
         eal.make_directory(PATH)
     # DBD_MAT_ONLY=restore rebuilds just that material and leaves everything else alone.
     only = os.environ.get("DBD_MAT_ONLY")
-    if only in ("restore", "cracks", "smoke"):
-        fn = {"restore": build_restore, "cracks": build_cracks, "smoke": build_smoke}[only]
+    if only in ("restore", "cracks", "smoke", "pulse", "instances"):
+        if only == "instances":
+            region_instances()
+            log("instances done")
+            open("D:/DawnBeyondDeath/Tools/world/_last_materials.txt", "w").write("\n".join(LOG))
+            return
+        fn = {"restore": build_restore, "cracks": build_cracks, "smoke": build_smoke, "pulse": build_pulse_sprite}[only]
         fn()
         log("built " + fn.__name__)
         open("D:/DawnBeyondDeath/Tools/world/_last_materials.txt", "w").write("\n".join(LOG))
