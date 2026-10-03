@@ -192,7 +192,7 @@ void UDBDTestHarness::BotTick(AAurenCharacter* Auren, float DeltaTime)
 			return;
 		}
 
-		if (PC) PC->SetControlRotation(FRotator(0.0f, ToS.Rotation().Yaw, 0.0f));
+		if (PC) PC->SetControlRotation(((Duel->GetActorLocation() + FVector(0.0f, 0.0f, 20.0f)) - (Auren->GetActorLocation() + FVector(0.0f, 0.0f, 60.0f))).Rotation());   // yaw and pitch, so the Beam finds him
 		const FVector Dir = ToS.GetSafeNormal2D();
 		if (Dist > 520.0f) Auren->AddMovementInput(Dir, 1.0f);
 		else if (Dist < 300.0f) Auren->AddMovementInput(-Dir, 1.0f);

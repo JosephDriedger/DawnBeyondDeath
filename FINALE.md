@@ -155,6 +155,8 @@ the dark rooms), which still wants real playtesting.
 
 **Two fixes that came out of the duel (2026-10-02).** (1) Auren's Health never recovered: nothing healed him, and a death put him back at 30 %, so after the first death every Strike (18) was nearly fatal for the rest of the game. Health now mends 3 per second after six quiet seconds, kneeling at a shrine restores it fully, and a respawn is at 60 %. (2) The ring of pillar-lights now stands from phase 1 (lit holy ground to fall back to and recharge on; the duelist went from 0.4 to 0.85 Light in about 16 s standing in one); in phase 3 Soren still puts them out one by one.
 
+**Duelist again, with the Beam aimed (yaw and pitch) and pillars to recharge on:** each burst from a full bar (about 6 s of Beam) took 45-75 off Soren's 900 before Light ran low and it fell back to a pillar; refilling from about 0.4 to 0.85 took 16 s. So one phase (300) is roughly four to six bursts, around two minutes if nothing goes wrong, and the script still died seven times in 400 s (Light reaching 0 while walking to a pillar, and Strikes). That is long but not impossible; a human who times Pulses and uses Light Step should do better. The Beam seems to deal well under its 30 per second (it scales with Light like Pulse). If the fight is too long in play, raise Beam/Pulse damage first.
+
 Where it lives: `ASorenCharacter` runs the fight; `ADBDFinaleDirector` (Game/DBDFinale.cpp) holds the scripts for
 the three memories, the break scenes and both endings, and listens to `OnPhaseBroken` / `OnSorenDefeated`;
 `ADBDCutscenePlayer` (Game/DBDCutscene.cpp) plays any `FDBDCutsceneDef` (acts of shots, figures, props, timed actions,
