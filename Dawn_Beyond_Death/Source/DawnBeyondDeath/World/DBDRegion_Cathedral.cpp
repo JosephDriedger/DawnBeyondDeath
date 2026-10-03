@@ -184,6 +184,8 @@ namespace
 		void Crypts(FDBDMeshBuilder& B) const;
 		void ChoirLoft(FDBDMeshBuilder& B) const;
 		void Precinct(FDBDMeshBuilder& B, const FBox2D& Bounds) const;
+		void ShatteredPrecinct(FDBDMeshBuilder& B, const FBox2D& Bounds) const;
+		bool IsOpenGround(float Xm, float Ym) const;
 		void ShrineDressing(FDBDMeshBuilder& B) const;
 	};
 
@@ -207,6 +209,7 @@ void FCathedral::BuildChunk(const FIntPoint& Coord, const FBox2D& Bounds, FDBDMe
 	if (NearCath(Bounds, -100, -250, 110)) Crypts(B);
 	if (NearCath(Bounds, -600, 0, 90)) ChoirLoft(B);
 	Precinct(B, Bounds);
+	ShatteredPrecinct(B, Bounds);
 	ShrineDressing(B);
 
 	// rubble and fallen columns strewn across the floors
@@ -541,6 +544,59 @@ void FCathedral::Precinct(FDBDMeshBuilder& B, const FBox2D& Bounds) const
 		Seg(A, -L, Bp, -L, 1 + i);      // south
 		Seg(A, L, Bp, L, 40 + i);       // north
 		if (!(A > -30.0f && A < 30.0f)) { Seg(L, A, L, Bp, 80 + i); Seg(-L, A, -L, Bp, 120 + i); }   // east / west with gate gaps
+	}
+}
+
+// ── the shattered precinct (WASTELAND.md) ───────────────────────────────────
+bool FCathedral::IsOpenGround(float Xm, float Ym) const
+{
+	// Where the named places are, and the line Auren walks: east gate, plaza, nave, choir, west gate.
+	auto Within = [&](float Cx, float Cy, float R) { return FMath::Square(Xm - Cx) + FMath::Square(Ym - Cy) < R * R; };
+	if (FMath::Abs(Ym) < 75.0f) return true;                                  // the processional line and the nave
+	if (FMath::Abs(Xm) < 250.0f && FMath::Abs(Ym) < 90.0f) return true;
+	if (Within(950.0f, 0.0f, 250.0f) || Within(-1150.0f, 0.0f, 90.0f)) return true;   // plaza, west gate
+	for (int32 sx = -1; sx <= 1; sx += 2)
+		for (int32 sy = -1; sy <= 1; sy += 2)
+			if (Within(sx * 800.0f, sy * 500.0f, 115.0f)) return true;         // the cloister gardens
+	return Within(350.0f, -550.0f, 90.0f) || Within(-700.0f, -550.0f, 115.0f) || Within(-100.0f, -250.0f, 125.0f) ||
+	       Within(-600.0f, 0.0f, 100.0f) || Within(200.0f, 550.0f, 95.0f) || Within(400.0f, 550.0f, 70.0f) || Within(50.0f, -550.0f, 85.0f);
+}
+
+void FCathedral::ShatteredPrecinct(FDBDMeshBuilder& B, const FBox2D& Bounds) const
+{
+	// The houses of the holy city around the cathedral, broken open by the same catastrophe as Ashen Rise - but here it
+	// was held: what broke off hangs in the air where the blow left it, and the dust has not settled (Frozen).
+	constexpr float Cell = 52.0f;
+	constexpr float Reach = 60.0f;
+	const int32 X0 = FMath::FloorToInt((Bounds.Min.X / 100.0f - Reach) / Cell), X1 = FMath::CeilToInt((Bounds.Max.X / 100.0f + Reach) / Cell);
+	const int32 Y0 = FMath::FloorToInt((Bounds.Min.Y / 100.0f - Reach) / Cell), Y1 = FMath::CeilToInt((Bounds.Max.Y / 100.0f + Reach) / Cell);
+	for (int32 gx = X0; gx <= X1; ++gx)
+	{
+		for (int32 gy = Y0; gy <= Y1; ++gy)
+		{
+			FDBDRng R(gx, gy, Seed + 303);
+			const float Xm = (gx + 0.5f) * Cell + R.Range(-6.0f, 6.0f);
+			const float Ym = (gy + 0.5f) * Cell + R.Range(-6.0f, 6.0f);
+			if (FMath::Abs(Xm) > 1110.0f || FMath::Abs(Ym) > 1110.0f) continue;   // inside the precinct wall
+			if (IsOpenGround(Xm, Ym) || NearAuthored(M(Xm), M(Ym), M(30.0f))) continue;
+			if (!R.Chance(0.75f)) continue;
+
+			FDBDRuinSpec Ruin;
+			const float W = R.Range(16.0f, 32.0f), D = R.Range(14.0f, 26.0f);
+			Ruin.Base = FVector(M(Xm), M(Ym), M(HeightM(Xm, Ym)) - 40.0f);
+			Ruin.Yaw = (R.Chance(0.5f) ? 90.0f : 0.0f) + R.Range(-2.0f, 2.0f);
+			Ruin.Width = M(W);
+			Ruin.Depth = M(D);
+			Ruin.Floors = R.Int(3, 9);
+			Ruin.FloorHeight = R.Range(430.0f, 520.0f);   // holy houses: tall storeys
+			Ruin.Damage = R.Range(0.35f, 0.85f);
+			Ruin.Frozen = R.Chance(0.75f) ? R.Range(0.5f, 1.1f) : 0.0f;
+			Ruin.Col = Cold(R);
+			Ruin.Seed = static_cast<uint32>(gx * 71933 + gy * 15485863 + Seed);
+			Ruin.WallSection = R.Chance(0.6f) ? DBDSection::Stone : DBDSection::DarkStone;
+			Ruin.SlabSection = DBDSection::Stone;
+			B.RuinedBuilding(Ruin);
+		}
 	}
 }
 

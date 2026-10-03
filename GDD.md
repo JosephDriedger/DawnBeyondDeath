@@ -173,7 +173,7 @@ The world's visual state in each region responds to the Repentance system (fog, 
 
 The opening region. Auren wakes here, in a crater, beside a cold lantern.
 
-**Atmosphere:** Ash, ruin, colossal winged statues, obelisks with ember cracks, debris hanging in the air. The sunrise glows on the horizon ahead — the way out.
+**Atmosphere:** A burning city in collapse, to the horizon on both sides of the road: broken apartment blocks and leaning towers with fire in their windows, rubble in the streets, colossal winged statues along the Processional Way, obelisks with ember cracks, debris hanging in the air. The city is still falling: burning blocks streak down and strike around Auren, and now and then something far off comes down with a rumble and the horizon flares. The sunrise glows ahead — the way out. ([WASTELAND.md](WASTELAND.md))
 
 **Story function:** Disorientation. The Light system and death are introduced through experience; a single on-screen line shows the controls a few seconds after Auren wakes.
 
@@ -203,7 +203,7 @@ The middle region. Dense, obscured, hostile.
 
 The late-game region. Grand, austere, the record of the fall.
 
-**Atmosphere:** Enormous interior architecture; frozen Angelic forms in the walls; a library of names; two plinths for two Angels, one fallen toward the other.
+**Atmosphere:** Enormous interior architecture; frozen Angelic forms in the walls; a library of names; two plinths for two Angels, one fallen toward the other. Around the cathedral, the holy city lies shattered by the same catastrophe as Ashen Rise — but held: what broke off its houses hangs in the air where the blow left it, and the dust has not settled. Chaos, stopped in silence.
 
 **Story function:** The full truth. Three Echo memories (the Vigil, the Refusal, the Fall), Soren's revelation, the Sickness memory (the first black veins at his wrist, hidden in his sleeve).
 
@@ -438,7 +438,7 @@ Graphics quality, display mode, resolution, VSync, look sensitivity, invert look
 
 ## 13. Audio
 
-**Changed in v2.0:** every sound is synthesised by `Tools/audio/make_audio.py` (34 cues) and played through `DBDAudio` — a complete placeholder pass for a composer to replace. Cue list and recipes: [AUDIO.md](AUDIO.md).
+**Changed in v2.0:** every sound is synthesised by `Tools/audio/make_audio.py` (38 cues) and played through `DBDAudio` — a complete placeholder pass for a composer to replace. Cue list and recipes: [AUDIO.md](AUDIO.md).
 
 - **Beds** per region (Ashen Rise wind and embers; Veilwood hush and chimes; the Cathedral a cold pad with long silences; the Dawn a warm rising pad; a menu pad)
 - **Light shimmer** — a high layer whose volume follows Auren's Light
