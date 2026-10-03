@@ -1,4 +1,5 @@
 #include "World/DBDWrathRing.h"
+#include "Game/DBDAssets.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -13,7 +14,7 @@ ADBDWrathRing::ADBDWrathRing()
 	Disc = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Disc"));
 	SetRootComponent(Disc);
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> BeamMat(TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam"));
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> BeamMat(DBDAssets::GlowMaterialPath);
 	if (Cylinder.Succeeded()) Disc->SetStaticMesh(Cylinder.Object);
 	if (BeamMat.Succeeded()) Disc->SetMaterial(0, BeamMat.Object);
 	Disc->SetCollisionEnabled(ECollisionEnabled::NoCollision);

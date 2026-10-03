@@ -1,4 +1,5 @@
 #include "Characters/AurenCharacter.h"
+#include "Components/AurenFeedbackComponent.h"
 #include "Game/DBDAudio.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
@@ -49,6 +50,7 @@ AAurenCharacter::AAurenCharacter()
 	Beam  = CreateDefaultSubobject<UBeamAbility>(TEXT("BeamAbility"));
 	LightStep = CreateDefaultSubobject<ULightStepAbility>(TEXT("LightStepAbility"));
 	Sanctum   = CreateDefaultSubobject<USanctumAbility>(TEXT("SanctumAbility"));
+	Feedback  = CreateDefaultSubobject<UAurenFeedbackComponent>(TEXT("Feedback"));
 
 	// Created by Tools/input/make_ability_inputs.py; BP_Auren inherits these defaults.
 	static ConstructorHelpers::FObjectFinder<UInputAction> LightStepIA(TEXT("/Game/Input/Actions/IA_LightStep.IA_LightStep"));
@@ -185,28 +187,6 @@ void AAurenCharacter::BeginPlay()
 
 	ADBDKeepsakeLantern::RestoreCarried(this);
 
-	// The first thing a new player needs: how to move. Shown once per playthrough, a few seconds after he wakes.
-	if (UDBDGameInstance* GI2 = Cast<UDBDGameInstance>(GetGameInstance()))
-	{
-		if (GetWorld() && GetWorld()->GetMapName().Contains(TEXT("AshenRise")) && !GI2->HasStoryBeatFired(TEXT("Ash.Controls")))
-		{
-			FTimerHandle H;
-			GetWorldTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this]()
-			{
-				UDBDGameInstance* GI3 = Cast<UDBDGameInstance>(GetGameInstance());
-				APlayerController* PC = Cast<APlayerController>(Controller);
-				if (GI3 && PC && !GI3->HasStoryBeatFired(TEXT("Ash.Controls")))
-				{
-					GI3->RegisterStoryBeatFired(TEXT("Ash.Controls"));
-					if (ADBDHUD* HUD = Cast<ADBDHUD>(PC->GetHUD()))
-					{
-						HUD->ShowHint(NSLOCTEXT("DawnBeyondDeath", "ControlsTitle", "Rise"), NSLOCTEXT("DawnBeyondDeath", "ControlsHint", "WASD  move   -   Mouse  look   -   Left Mouse  Pulse   -   E  kneel at a shrine"));
-					}
-				}
-			}), 6.0f, false);
-		}
-	}
-
 	if (APlayerController* PC = Cast<APlayerController>(Controller))
 	{
 		if (UEnhancedInputLocalPlayerSubsystem* Subsystem =
@@ -244,18 +224,6 @@ void AAurenCharacter::Tick(float DeltaTime)
 	if (DawnLight && AurenPointLight)
 	{
 		AurenPointLight->SetIntensity(DawnLight->CurrentLight * MaxLightIntensity);
-	}
-
-	// footsteps: one soft tap per stride while he walks on the ground
-	if (GetCharacterMovement() && GetCharacterMovement()->IsMovingOnGround())
-	{
-		StepDistance += GetVelocity().Size2D() * DeltaTime;
-		const float Stride = bSprintHeld ? SprintStride : WalkStride;
-		if (StepDistance >= Stride)
-		{
-			StepDistance = 0.0f;
-			DBDAudio::Play(this, TEXT("Step"), 0.35f, FMath::RandRange(0.85f, 1.15f));
-		}
 	}
 }
 

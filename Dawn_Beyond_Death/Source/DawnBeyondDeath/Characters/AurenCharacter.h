@@ -171,16 +171,12 @@ public:
 	UFUNCTION(BlueprintPure, Category="Dawn|Interact")
 	AActor* GetInteractTarget() const;
 
-	// -- Tuning (designers change these in BP_Auren; no recompile) ------------------------------------------
 	// Light is Auren's only vital resource (GDD 7.1): hits cost Light (ApplyDamage), and he dies when it runs out.
 	// The inherited Health value plays no part for him.
 
-	/** Distance between footsteps (cm) walking and sprinting. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Audio", meta=(ClampMin="50"))
-	float WalkStride = 170.0f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Audio", meta=(ClampMin="50"))
-	float SprintStride = 230.0f;
+	/** Footsteps and the opening controls hint (tuning lives on the component). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Feedback")
+	TObjectPtr<class UAurenFeedbackComponent> Feedback;
 
 	// -- Playtest console commands (open the console with the backtick key; do nothing in Shipping) ---------------
 	/** DBDGoto Ashen|Veil|Cathedral|Dawn - loads that region with the abilities Auren would have by then. */
@@ -202,7 +198,6 @@ protected:
 
 private:
 	bool bSprintHeld = false;
-	float StepDistance = 0.0f;
 
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);

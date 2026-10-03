@@ -1,4 +1,5 @@
 #include "Abilities/SanctumAbility.h"
+#include "Game/DBDAssets.h"
 #include "Game/DBDAudio.h"
 
 #include "Characters/AurenCharacter.h"
@@ -26,7 +27,7 @@ ADBDSanctumPillar::ADBDSanctumPillar()
 	Area->SetGenerateOverlapEvents(true);
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> BeamMat(TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam"));
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> BeamMat(DBDAssets::GlowMaterialPath);
 
 	// A thin column of light rising from the spot, and a faint disc marking the holy ground.
 	Column = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Column"));

@@ -1,4 +1,5 @@
 #include "Characters/DBDCharacterBase.h"
+#include "Game/DBDAssets.h"
 #include "Components/DeathSystemComponent.h"
 #include "Components/GraceComponent.h"
 #include "Components/EchoComponent.h"
@@ -48,7 +49,7 @@ void ADBDCharacterBase::BeginRestoration(float Seconds, float Delay)
 {
 	if (!RestoreMID)
 	{
-		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Restore.M_DBD_Restore"));
+		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, DBDAssets::RestoreMaterialPath);
 		if (!Base || !GetMesh()) return;
 		RestoreMID = UMaterialInstanceDynamic::Create(Base, this);
 		RestoreMID->SetScalarParameterValue(TEXT("Restoration"), 0.0f);

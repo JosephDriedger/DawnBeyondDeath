@@ -439,7 +439,7 @@ void ADBDCutscenePlayer::SpawnFigure(const FDBDCutFigureDef& F)
 	}
 	if (F.bYoung && S.bSpawned && C->GetMesh())
 	{
-		if (UMaterialInterface* Gold = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Restore.M_DBD_Restore")))
+		if (UMaterialInterface* Gold = LoadObject<UMaterialInterface>(nullptr, DBDAssets::RestoreMaterialPath))
 		{
 			UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Gold, this);
 			MID->SetScalarParameterValue(TEXT("Restoration"), 1.0f);

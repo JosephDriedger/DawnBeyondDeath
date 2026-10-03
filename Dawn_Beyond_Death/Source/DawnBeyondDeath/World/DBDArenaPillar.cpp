@@ -1,4 +1,5 @@
 #include "World/DBDArenaPillar.h"
+#include "Game/DBDAssets.h"
 
 #include "Characters/AurenCharacter.h"
 #include "Components/CapsuleComponent.h"
@@ -35,7 +36,7 @@ ADBDArenaPillar::ADBDArenaPillar()
 	BeamTarget->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> BeamMat(TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam"));
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> BeamMat(DBDAssets::GlowMaterialPath);
 
 	Column = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Column"));
 	Column->SetupAttachment(Area);
