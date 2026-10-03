@@ -29,6 +29,9 @@ void UBeamAbility::StartBeam()
 {
 	AActor* Owner = GetOwner();
 	if (!Owner) return;
+	// Already shining (two bindings of the action, or a caller pressing it every frame): starting again leaked the
+	// running hum and impact sparks, one more of each per call, playing and drawing until the level ended.
+	if (bBeamActive) return;
 
 	// Refuse to fire if light is below lock threshold
 	if (UDawnLightComponent* Light = Owner->FindComponentByClass<UDawnLightComponent>())
