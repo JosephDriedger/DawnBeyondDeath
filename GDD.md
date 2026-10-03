@@ -426,7 +426,7 @@ No ammo, kill counter, score, or quest markers.
 
 ### 12.3 Menus
 
-**Main menu:** Continue (when a save exists), New Game, Controls, Settings, Quit - a left-hand column over the live world (the burning city, a camera drifting over it)  
+**Main menu:** Continue (when a save exists), New Game (which asks "Begin again?" first when there is a journey to lose), Controls, Settings, Quit - a left-hand column over the live world (the burning city, a camera drifting over it)  
 **Pause menu:** Resume, Controls, Settings, Leave (saves and returns to the main menu), over the dimmed game  
 **Controls:** every action with its keyboard/mouse keys and its gamepad button, grouped; in play, abilities not yet found are listed dimmed. Generated from the input asset, so it is always right. (PRESENTATION.md)
 

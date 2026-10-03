@@ -39,7 +39,7 @@ public:
 		SLATE_EVENT(FDBDMainMenuAction, OnQuit)
 	SLATE_END_ARGS()
 
-	enum EPage : int32 { Main = 0, Settings = 1, Controls = 2 };
+	enum EPage : int32 { Main = 0, Settings = 1, Controls = 2, ConfirmNew = 3 };
 
 	void Construct(const FArguments& InArgs)
 	{
@@ -56,7 +56,12 @@ public:
 		{
 			FirstEntry = AddEntry(LOCTEXT("Continue", "Continue"), FDBDMenuClicked::CreateLambda([Continue]() { Continue.ExecuteIfBound(); }));
 		}
-		TSharedRef<SDBDMenuButton> NewGameEntry = AddEntry(LOCTEXT("NewGame", "New Game"), FDBDMenuClicked::CreateLambda([NewGame]() { NewGame.ExecuteIfBound(); }));
+		// With a journey to lose, New Game asks first.
+		const bool bHasSave = InArgs._bShowContinue;
+		TSharedRef<SDBDMenuButton> NewGameEntry = AddEntry(LOCTEXT("NewGame", "New Game"), FDBDMenuClicked::CreateLambda([this, NewGame, bHasSave]()
+		{
+			if (bHasSave) { ShowPage(ConfirmNew); } else { NewGame.ExecuteIfBound(); }
+		}));
 		if (!FirstEntry.IsValid()) FirstEntry = NewGameEntry;
 		AddEntry(LOCTEXT("Controls", "Controls"), FDBDMenuClicked::CreateLambda([this]() { ShowPage(Controls); }));
 		AddEntry(LOCTEXT("Settings", "Settings"), FDBDMenuClicked::CreateLambda([this]() { ShowPage(Settings); }));
@@ -112,6 +117,27 @@ public:
 				[
 					SNew(SDBDControlsWidget).OnBack(FDBDControlsBack::CreateLambda([this]() { ShowPage(Main); }))
 				]
+				+ SWidgetSwitcher::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+				[
+					DBDUI::Panel(
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))[DBDUI::Heading(LOCTEXT("BeginAgain", "Begin again?"))]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 18.0f))[DBDUI::Rule()]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 28.0f))
+						[
+							SNew(STextBlock).Text(LOCTEXT("BeginAgainLine", "The journey so far will be lost.")).Font(DBDUI::Font("Light", 18)).ColorAndOpacity(DBDUI::InkDim)
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))
+						[
+							SAssignNew(KeepEntry, SDBDMenuButton).Label(LOCTEXT("Keep", "Keep my journey"))
+							.OnClicked(FDBDMenuClicked::CreateLambda([this]() { ShowPage(Main); }))
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(SDBDMenuButton).Label(LOCTEXT("Begin", "Begin again")).bDim(true)
+							.OnClicked(FDBDMenuClicked::CreateLambda([NewGame]() { NewGame.ExecuteIfBound(); }))
+						])
+				]
 			]
 		];
 	}
@@ -140,6 +166,11 @@ public:
 		{
 			FSlateApplication::Get().SetAllUserFocus(FirstEntry->GetButton(), EFocusCause::SetDirectly);
 		}
+		if (Page == ConfirmNew && KeepEntry.IsValid())
+		{
+			// the safe choice has the focus: Enter twice does not throw a journey away
+			FSlateApplication::Get().SetAllUserFocus(KeepEntry->GetButton(), EFocusCause::SetDirectly);
+		}
 	}
 
 private:
@@ -156,6 +187,7 @@ private:
 
 	TSharedPtr<SWidgetSwitcher> Switcher;
 	TSharedPtr<SDBDMenuButton> FirstEntry;
+	TSharedPtr<SDBDMenuButton> KeepEntry;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
