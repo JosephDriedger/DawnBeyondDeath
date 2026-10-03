@@ -13,6 +13,7 @@ namespace
 		FBreakingDawn()
 		{
 			Id = TEXT("BreakingDawn");
+			DisplayName = NSLOCTEXT("DBDRegion", "BreakingDawn", "The Breaking Dawn");
 			ThisLevel = TEXT("Lvl_BreakingDawn");
 			Seed = 4404;
 			HalfExtent = FVector2D(M(2000), M(1000));

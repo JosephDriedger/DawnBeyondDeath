@@ -15,6 +15,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
 #include "Widgets/SCanvas.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Text/STextBlock.h"
@@ -123,6 +124,41 @@ public:
 				]
 			]
 
+			// Arriving in a region: its numeral and name, upper third, fading in and out (PRESENTATION.md).
+			+ SOverlay::Slot()
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Top)
+			.Padding(FMargin(0.0f, 120.0f, 0.0f, 0.0f))
+			[
+				SNew(SVerticalBox)
+				.Visibility_Lambda([this]() { return TitleAlpha() > 0.0f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 0.0f, 0.0f, 8.0f))
+				[
+					SAssignNew(TitleNumeralText, STextBlock)
+					.Font(DBDUI::Font("Regular", 15, 600))
+					.ColorAndOpacity_Lambda([this]() { return FSlateColor(FLinearColor(DBDUI::Gold.R, DBDUI::Gold.G, DBDUI::Gold.B, TitleAlpha())); })
+				]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 0.0f, 0.0f, 12.0f))
+				[
+					SAssignNew(TitleNameText, STextBlock)
+					.Font(DBDUI::Font("Light", 44, 460))
+					.ColorAndOpacity_Lambda([this]() { return FSlateColor(FLinearColor(DBDUI::Ink.R, DBDUI::Ink.G, DBDUI::Ink.B, TitleAlpha())); })
+					.ShadowOffset(FVector2D(0.0f, 2.0f))
+					.ShadowColorAndOpacity_Lambda([this]() { return FLinearColor(0.0f, 0.0f, 0.0f, 0.8f * TitleAlpha()); })
+				]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+				[
+					SNew(SBox)
+					.WidthOverride_Lambda([this]() { return FOptionalSize(60.0f + 260.0f * FMath::Min(1.0f, TitleElapsed / (TitleFadeIn + 1.0f))); })
+					.HeightOverride(1.5f)
+					[
+						SNew(SBorder)
+						.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+						.BorderBackgroundColor_Lambda([this]() { return FSlateColor(FLinearColor(DBDUI::Gold.R, DBDUI::Gold.G, DBDUI::Gold.B, 0.75f * TitleAlpha())); })
+					]
+				]
+			]
+
 			// A new ability - its name and controls (FINALE.md §2), upper third, fades on its own.
 			+ SOverlay::Slot()
 			.HAlign(HAlign_Center)
@@ -134,7 +170,7 @@ public:
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 0.0f, 0.0f, 6.0f))
 				[
 					SAssignNew(AbilityNameText, STextBlock)
-					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 30))
+					.Font(DBDUI::Font("Light", 32, 360))
 					.ColorAndOpacity_Lambda([this]() { return FSlateColor(FLinearColor(1.0f, 0.93f, 0.74f, AbilityAlpha())); })
 					.ShadowOffset(FVector2D(1.0f, 1.0f))
 					.ShadowColorAndOpacity_Lambda([this]() { return FLinearColor(0.0f, 0.0f, 0.0f, 0.85f * AbilityAlpha()); })
@@ -142,7 +178,7 @@ public:
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
 					SAssignNew(AbilityHintText, STextBlock)
-					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 18))
+					.Font(DBDUI::Font("Regular", 17, 120))
 					.ColorAndOpacity_Lambda([this]() { return FSlateColor(FLinearColor(0.85f, 0.82f, 0.76f, AbilityAlpha())); })
 					.ShadowOffset(FVector2D(1.0f, 1.0f))
 					.ShadowColorAndOpacity_Lambda([this]() { return FLinearColor(0.0f, 0.0f, 0.0f, 0.85f * AbilityAlpha()); })
@@ -251,6 +287,12 @@ public:
 			EndCardElapsed += InDeltaTime;
 		}
 
+		if (TitleElapsed >= 0.0f)
+		{
+			TitleElapsed += InDeltaTime;
+			if (TitleElapsed >= TitleFadeIn + TitleHold + TitleFadeOut) TitleElapsed = -1.0f;
+		}
+
 		if (AbilityElapsed >= 0.0f)
 		{
 			AbilityElapsed += InDeltaTime;
@@ -263,7 +305,7 @@ public:
 
 	void ShowAbilityNotice(const FText& Name, const FText& Hint)
 	{
-		AbilityNameText->SetText(Name);
+		AbilityNameText->SetText(Name.ToUpper());
 		AbilityHintText->SetText(Hint);
 		AbilityElapsed = 0.0f;
 	}
@@ -337,6 +379,23 @@ private:
 	{
 		const FLinearColor Ink = bEndCardLight ? FLinearColor(0.22f, 0.18f, 0.13f) : FLinearColor(0.96f, 0.92f, 0.84f);
 		return FLinearColor(Ink.R, Ink.G, Ink.B, Alpha);
+	}
+
+public:
+	void ShowRegionTitle(const FText& Numeral, const FText& Name)
+	{
+		TitleNumeralText->SetText(Numeral);
+		TitleNameText->SetText(Name.ToUpper());
+		TitleElapsed = 0.0f;
+	}
+
+private:
+	float TitleAlpha() const
+	{
+		if (TitleElapsed < 0.0f) return 0.0f;
+		if (TitleElapsed < TitleFadeIn) return TitleElapsed / TitleFadeIn;
+		if (TitleElapsed < TitleFadeIn + TitleHold) return 1.0f;
+		return FMath::Clamp(1.0f - (TitleElapsed - TitleFadeIn - TitleHold) / TitleFadeOut, 0.0f, 1.0f);
 	}
 
 	float AbilityAlpha() const
@@ -420,6 +479,13 @@ private:
 
 	TSharedPtr<STextBlock> AbilityNameText;
 	TSharedPtr<STextBlock> AbilityHintText;
+	TSharedPtr<STextBlock> TitleNumeralText;
+	TSharedPtr<STextBlock> TitleNameText;
+	float TitleElapsed = -1.0f;
+	static constexpr float TitleFadeIn = 1.6f;
+	static constexpr float TitleHold = 3.5f;
+	static constexpr float TitleFadeOut = 2.2f;
+
 	float AbilityElapsed = -1.0f;
 	static constexpr float AbilityFadeIn = 0.6f;
 	static constexpr float AbilityHold = 4.0f;
@@ -479,6 +545,14 @@ void ADBDHUD::BeginPlay()
 				DBDGI->OnAbilityUnlocked.AddUObject(this, &ADBDHUD::HandleAbilityUnlocked);
 			}
 		}
+	}
+}
+
+void ADBDHUD::ShowRegionTitle(const FText& Numeral, const FText& Name)
+{
+	if (HUDWidget.IsValid())
+	{
+		HUDWidget->ShowRegionTitle(Numeral, Name);
 	}
 }
 

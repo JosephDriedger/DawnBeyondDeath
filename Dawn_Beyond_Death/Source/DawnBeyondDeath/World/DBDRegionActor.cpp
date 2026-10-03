@@ -23,6 +23,7 @@
 #include "UObject/ConstructorHelpers.h"
 #include "World/DBDRegionGate.h"
 #include "World/DBDCatastrophe.h"
+#include "Game/DBDHUD.h"
 #include "World/DBDDialogueTrigger.h"
 #include "World/DBDSorenAppearScene.h"
 #include "World/DBDLightGraceEvent.h"
@@ -187,7 +188,7 @@ void ADBDRegionActor::StartRegion()
 		Algo::Reverse(UnannouncedAbilities);   // in the order they are earned
 		if (UnannouncedAbilities.Num() > 0)
 		{
-			GetWorldTimerManager().SetTimer(AnnounceTimer, this, &ADBDRegionActor::AnnounceNextAbility, 4.0f, false);
+			GetWorldTimerManager().SetTimer(AnnounceTimer, this, &ADBDRegionActor::AnnounceNextAbility, TitleDelay + 8.0f, false);   // after the region's title has faded
 		}
 		GI->OnStoryBeatFired.AddUObject(this, &ADBDRegionActor::HandleStoryBeat);
 	}
@@ -198,6 +199,9 @@ void ADBDRegionActor::StartRegion()
 	BuildBeacon();
 	BuildWayOn();
 	ConfigureLight();
+	// The place's name, a moment after arriving (not behind the main menu: no one is playing there).
+	GetWorldTimerManager().SetTimer(TitleTimer, this, &ADBDRegionActor::ShowTitle, TitleDelay, false);
+
 	if (Def->bCatastrophe)
 	{
 		GetWorld()->SpawnActor<ADBDCatastrophe>(ADBDCatastrophe::StaticClass(), GetActorLocation(), FRotator::ZeroRotator);
@@ -389,6 +393,16 @@ void ADBDRegionActor::HandleStoryBeat(FName BeatId)
 			UE_LOG(LogTemp, Display, TEXT("DBDRegion: the way on is open (%s)"), *BeatId.ToString());
 		}
 	}
+}
+
+void ADBDRegionActor::ShowTitle()
+{
+	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+	ADBDHUD* HUD = PC && PC->GetPawn() ? Cast<ADBDHUD>(PC->GetHUD()) : nullptr;
+	if (!HUD || Def->DisplayName.IsEmpty()) return;
+	static const TCHAR* Numerals[] = {TEXT("I"), TEXT("II"), TEXT("III"), TEXT("IV")};
+	const int32 Index = static_cast<int32>(Region);
+	HUD->ShowRegionTitle(FText::FromString(Index >= 0 && Index < UE_ARRAY_COUNT(Numerals) ? Numerals[Index] : TEXT("")), Def->DisplayName);
 }
 
 void ADBDRegionActor::AnnounceNextAbility()

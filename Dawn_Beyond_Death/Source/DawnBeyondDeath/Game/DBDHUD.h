@@ -41,6 +41,9 @@ public:
 	/** The upper-third notice the ability unlocks use, for any short instruction (the opening controls). */
 	void ShowHint(const FText& Title, const FText& Hint);
 
+	/** Arriving in a region: "I", "Ashen Rise", fading in and out in the upper third. */
+	void ShowRegionTitle(const FText& Numeral, const FText& Name);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;

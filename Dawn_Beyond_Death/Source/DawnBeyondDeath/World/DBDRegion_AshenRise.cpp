@@ -24,6 +24,7 @@ namespace
 		FAshenRise()
 		{
 			Id = TEXT("AshenRise");
+			DisplayName = NSLOCTEXT("DBDRegion", "AshenRise", "Ashen Rise");
 			ThisLevel = TEXT("Lvl_AshenRise");
 			Seed = 1701;
 			HalfExtent = FVector2D(M(1600), M(1600));

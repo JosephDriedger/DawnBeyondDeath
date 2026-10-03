@@ -217,6 +217,8 @@ public:
 	virtual ~FDBDRegionDef() = default;
 
 	FName Id;
+	/** What the player is told the place is called (the title on arrival). */
+	FText DisplayName;
 	int32 Seed = 1;
 	/** Half extents of the playable footprint (cm). */
 	FVector2D HalfExtent = FVector2D(160000.0f, 160000.0f);

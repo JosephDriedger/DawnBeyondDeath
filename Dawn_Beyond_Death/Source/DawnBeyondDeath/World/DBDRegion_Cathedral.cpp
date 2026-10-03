@@ -13,6 +13,7 @@ namespace
 		FCathedral()
 		{
 			Id = TEXT("Cathedral");
+			DisplayName = NSLOCTEXT("DBDRegion", "Cathedral", "The Cathedral of Silence");
 			ThisLevel = TEXT("Lvl_CathedralOfSilence");
 			Seed = 3303;
 			HalfExtent = FVector2D(M(1200), M(1200));

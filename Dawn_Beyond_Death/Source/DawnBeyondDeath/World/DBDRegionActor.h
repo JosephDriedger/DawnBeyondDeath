@@ -201,6 +201,10 @@ private:
 	bool IsGateOpen(const FDBDGateSpawn& Gate) const;
 	void HandleStoryBeat(FName BeatId);
 	void AnnounceNextAbility();
+	void ShowTitle();
+	FTimerHandle TitleTimer;
+	/** Seconds after arriving before the region's name is shown. */
+	static constexpr float TitleDelay = 2.5f;
 	void PlacePlayer();
 	void ConfigureLight();
 

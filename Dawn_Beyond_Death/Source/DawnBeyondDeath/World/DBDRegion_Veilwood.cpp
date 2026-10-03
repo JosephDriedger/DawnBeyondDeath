@@ -13,6 +13,7 @@ namespace
 		FVeilwood()
 		{
 			Id = TEXT("Veilwood");
+			DisplayName = NSLOCTEXT("DBDRegion", "Veilwood", "Veilwood");
 			ThisLevel = TEXT("Lvl_Veilwood");
 			Seed = 2202;
 			HalfExtent = FVector2D(M(1600), M(1600));
