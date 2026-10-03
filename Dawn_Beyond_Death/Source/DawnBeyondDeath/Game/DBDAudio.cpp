@@ -12,34 +12,47 @@
 
 namespace
 {
-	USoundBase* LoadCue(const TCHAR* Cue)
+	UDBDAudioLibrary* Library(const UObject* WorldContext)
 	{
-		const FString Path = FString::Printf(TEXT("/Game/Audio/%s.%s"), Cue, Cue);
-		USoundBase* S = LoadObject<USoundBase>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
-		if (!S)
-		{
-			UE_LOG(LogTemp, Verbose, TEXT("Audio: no asset for %s"), Cue);
-		}
-		return S;
+		const UWorld* W = WorldContext && GEngine ? GEngine->GetWorldFromContextObject(WorldContext, EGetWorldErrorMode::ReturnNull) : nullptr;
+		UGameInstance* GI = W ? W->GetGameInstance() : nullptr;
+		return GI ? GI->GetSubsystem<UDBDAudioLibrary>() : nullptr;
 	}
+}
 
-	USoundAttenuation* WorldAttenuation()
+USoundBase* UDBDAudioLibrary::Get(const TCHAR* Cue)
+{
+	const FName Name(Cue);
+	if (const TObjectPtr<USoundBase>* Found = Cache.Find(Name))
 	{
-		static TWeakObjectPtr<USoundAttenuation> Cached;
-		if (!Cached.IsValid())
-		{
-			USoundAttenuation* A = NewObject<USoundAttenuation>(GetTransientPackage());
-			A->AddToRoot();   // one shared settings object for the whole session
-			A->Attenuation.bAttenuate = true;
-			A->Attenuation.bSpatialize = true;
-			A->Attenuation.AttenuationShape = EAttenuationShape::Sphere;
-			A->Attenuation.AttenuationShapeExtents = FVector(600.0f);
-			A->Attenuation.FalloffDistance = 3000.0f;
-			A->Attenuation.DistanceAlgorithm = EAttenuationDistanceModel::Logarithmic;
-			Cached = A;
-		}
-		return Cached.Get();
+		return *Found;
 	}
+	USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/%s.%s"), Cue, Cue), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (S)
+	{
+		Cache.Add(Name, S);
+	}
+	else if (!Missing.Contains(Name))
+	{
+		Missing.Add(Name);
+		UE_LOG(LogTemp, Verbose, TEXT("Audio: no asset for %s"), Cue);
+	}
+	return S;
+}
+
+USoundAttenuation* UDBDAudioLibrary::WorldAttenuation()
+{
+	if (!Falloff)
+	{
+		Falloff = NewObject<USoundAttenuation>(this);
+		Falloff->Attenuation.bAttenuate = true;
+		Falloff->Attenuation.bSpatialize = true;
+		Falloff->Attenuation.AttenuationShape = EAttenuationShape::Sphere;
+		Falloff->Attenuation.AttenuationShapeExtents = FVector(600.0f);
+		Falloff->Attenuation.FalloffDistance = 3000.0f;
+		Falloff->Attenuation.DistanceAlgorithm = EAttenuationDistanceModel::Logarithmic;
+	}
+	return Falloff;
 }
 
 float DBDAudio::MasterVolume()
@@ -51,7 +64,8 @@ float DBDAudio::MasterVolume()
 void DBDAudio::Play(const UObject* WorldContext, const TCHAR* Cue, float Volume, float Pitch)
 {
 	UE_LOG(LogTemp, Display, TEXT("Audio: %s"), Cue);
-	if (USoundBase* S = LoadCue(Cue))
+	UDBDAudioLibrary* Lib = Library(WorldContext);
+	if (USoundBase* S = Lib ? Lib->Get(Cue) : nullptr)
 	{
 		UGameplayStatics::PlaySound2D(WorldContext, S, Volume * MasterVolume(), Pitch);
 	}
@@ -68,16 +82,18 @@ void DBDAudio::PlayUi(const TCHAR* Cue)
 void DBDAudio::PlayAt(const UObject* WorldContext, const TCHAR* Cue, const FVector& Location, float Volume, float Pitch)
 {
 	UE_LOG(LogTemp, Display, TEXT("Audio: %s"), Cue);
-	if (USoundBase* S = LoadCue(Cue))
+	UDBDAudioLibrary* Lib = Library(WorldContext);
+	if (USoundBase* S = Lib ? Lib->Get(Cue) : nullptr)
 	{
-		UGameplayStatics::PlaySoundAtLocation(WorldContext, S, Location, Volume * MasterVolume(), Pitch, 0.0f, WorldAttenuation());
+		UGameplayStatics::PlaySoundAtLocation(WorldContext, S, Location, Volume * MasterVolume(), Pitch, 0.0f, Lib->WorldAttenuation());
 	}
 }
 
 UAudioComponent* DBDAudio::StartLoop(const UObject* WorldContext, const TCHAR* Cue, float Volume)
 {
 	UE_LOG(LogTemp, Display, TEXT("Audio: loop %s"), Cue);
-	USoundBase* S = LoadCue(Cue);
+	UDBDAudioLibrary* Lib = Library(WorldContext);
+	USoundBase* S = Lib ? Lib->Get(Cue) : nullptr;
 	if (!S) return nullptr;
 	UAudioComponent* C = UGameplayStatics::CreateSound2D(WorldContext, S, Volume * MasterVolume(), 1.0f, 0.0f, nullptr, /*bPersistAcrossLevelTransition=*/false, /*bAutoDestroy=*/false);
 	if (C) C->Play();

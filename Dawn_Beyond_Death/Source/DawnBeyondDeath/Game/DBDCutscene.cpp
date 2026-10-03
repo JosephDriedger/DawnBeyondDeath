@@ -1,4 +1,5 @@
 #include "Game/DBDCutscene.h"
+#include "Game/DBDAssets.h"
 #include "Game/DBDAudio.h"
 
 #include "Anim/DBDAnimInstance.h"
@@ -178,7 +179,7 @@ void ADBDCutscenePlayer::Play(const FDBDCutsceneDef& InDef)
 	}
 
 	StoneMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/MI_Dawn_Stone.MI_Dawn_Stone"));
-	GlowMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam"));
+	GlowMaterial = LoadObject<UMaterialInterface>(nullptr, DBDAssets::GlowMaterialPath);
 
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	if (Def.bLockPlayer)

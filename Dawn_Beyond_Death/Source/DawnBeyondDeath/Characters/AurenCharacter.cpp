@@ -249,16 +249,16 @@ void AAurenCharacter::Tick(float DeltaTime)
 
 	// Health mends on its own once he has gone a few seconds without being hit (it never came back at all: a hit
 	// early in the game, or one death - which used to put him back at 30 % - stayed with him to the end).
-	if (DeathSystem && DeathSystem->IsAlive() && CurrentHealth < MaxHealth && GetWorld() && GetWorld()->GetTimeSeconds() - LastDamageTime > 6.0f)
+	if (DeathSystem && DeathSystem->IsAlive() && CurrentHealth < MaxHealth && GetWorld() && GetWorld()->GetTimeSeconds() - LastDamageTime > HealthRegenDelay)
 	{
-		Heal(3.0f * DeltaTime);
+		Heal(HealthRegenPerSecond * DeltaTime);
 	}
 
 	// footsteps: one soft tap per stride while he walks on the ground
 	if (GetCharacterMovement() && GetCharacterMovement()->IsMovingOnGround())
 	{
 		StepDistance += GetVelocity().Size2D() * DeltaTime;
-		const float Stride = bSprintHeld ? 230.0f : 170.0f;
+		const float Stride = bSprintHeld ? SprintStride : WalkStride;
 		if (StepDistance >= Stride)
 		{
 			StepDistance = 0.0f;
@@ -595,7 +595,7 @@ void AAurenCharacter::ExecuteRespawn()
 		Death->AcceptGrace();
 	}
 
-	CurrentHealth = MaxHealth * 0.6f;
+	CurrentHealth = MaxHealth * RespawnHealthFraction;
 	if (DawnLight)
 	{
 		DawnLight->RestoreLight(PendingLightRestore);
@@ -607,6 +607,7 @@ void AAurenCharacter::ExecuteRespawn()
 	GetUpAfterDeath();
 }
 
+#if !UE_BUILD_SHIPPING
 // -- Playtest console commands --------------------------------------------------------------------------
 
 void AAurenCharacter::DBDGoto(const FString& Region)
@@ -664,3 +665,12 @@ void AAurenCharacter::DBDMercy(int32 Purified, int32 Destroyed)
 		while (GI->GetDestroyedCount() < Destroyed) GI->RegisterCorruptDestroyed();
 	}
 }
+
+#else
+// Cheats are compiled out of Shipping: UHT needs the functions to exist, so they are empty.
+void AAurenCharacter::DBDGoto(const FString&) {}
+void AAurenCharacter::DBDTp(float, float) {}
+void AAurenCharacter::DBDUnlockAll() {}
+void AAurenCharacter::DBDRefill() {}
+void AAurenCharacter::DBDMercy(int32, int32) {}
+#endif

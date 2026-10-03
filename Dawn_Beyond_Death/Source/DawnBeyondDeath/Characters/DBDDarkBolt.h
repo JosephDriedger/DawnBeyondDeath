@@ -21,9 +21,9 @@ class DAWNBEYONDDEATH_API ADBDDarkBolt : public AActor
 public:
 	ADBDDarkBolt();
 
-	UPROPERTY() float Speed = 800.0f;
-	UPROPERTY() float Damage = 8.0f;
-	UPROPERTY() float LifeSeconds = 4.0f;
+	UPROPERTY(EditAnywhere, Category="Dawn|Spitter") float Speed = 800.0f;
+	UPROPERTY(EditAnywhere, Category="Dawn|Spitter") float Damage = 8.0f;
+	UPROPERTY(EditAnywhere, Category="Dawn|Spitter") float LifeSeconds = 4.0f;
 	UPROPERTY() FVector Direction = FVector::ForwardVector;
 
 	/** Pops every bolt within Radius of Centre (a Pulse). Returns how many. */

@@ -171,7 +171,26 @@ public:
 	UFUNCTION(BlueprintPure, Category="Dawn|Interact")
 	AActor* GetInteractTarget() const;
 
-	// -- Playtest console commands (open the console with the backtick key) ---------------------------------
+	// -- Tuning (designers change these in BP_Auren; no recompile) ------------------------------------------
+	/** Health mended per second once he has gone HealthRegenDelay seconds without being hit. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Health", meta=(ClampMin="0"))
+	float HealthRegenPerSecond = 3.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Health", meta=(ClampMin="0"))
+	float HealthRegenDelay = 6.0f;
+
+	/** Fraction of Health he returns with after dying. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Health", meta=(ClampMin="0", ClampMax="1"))
+	float RespawnHealthFraction = 0.6f;
+
+	/** Distance between footsteps (cm) walking and sprinting. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Audio", meta=(ClampMin="50"))
+	float WalkStride = 170.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Audio", meta=(ClampMin="50"))
+	float SprintStride = 230.0f;
+
+	// -- Playtest console commands (open the console with the backtick key; do nothing in Shipping) ---------------
 	/** DBDGoto Ashen|Veil|Cathedral|Dawn - loads that region with the abilities Auren would have by then. */
 	UFUNCTION(Exec) void DBDGoto(const FString& Region);
 	/** DBDTp <x> <y> - move to that spot (metres from the region centre; the region's ground is found for you). */

@@ -1,4 +1,5 @@
 #include "Characters/DBDDarkBolt.h"
+#include "Game/DBDAssets.h"
 
 #include "Characters/AurenCharacter.h"
 #include "Components/PointLightComponent.h"
@@ -32,7 +33,7 @@ ADBDDarkBolt::ADBDDarkBolt()
 	Glow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Glow"));
 	Glow->SetupAttachment(Hit);
 	Glow->SetCastShadows(false);
-	Glow->SetLightColor(FLinearColor(0.55f, 0.3f, 1.0f));
+	Glow->SetLightColor(DBDPalette::Violet);
 	Glow->SetIntensityUnits(ELightUnits::Lumens);
 	Glow->SetIntensity(500.0f);
 	Glow->SetAttenuationRadius(450.0f);
@@ -41,11 +42,8 @@ ADBDDarkBolt::ADBDDarkBolt()
 void ADBDDarkBolt::BeginPlay()
 {
 	Super::BeginPlay();
-	if (UMaterialInterface* GlowBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam")))
+	if (UMaterialInstanceDynamic* MID = DBDAssets::MakeGlow(this, DBDPalette::Violet, 2.5f))
 	{
-		UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(GlowBase, this);
-		MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.55f, 0.28f, 1.0f));
-		MID->SetScalarParameterValue(TEXT("Strength"), 2.5f);
 		Orb->SetMaterial(0, MID);
 	}
 	Hit->OnComponentBeginOverlap.AddDynamic(this, &ADBDDarkBolt::OnOverlapBegin);

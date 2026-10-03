@@ -1,10 +1,12 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DBDAudio.generated.h"
 
 class UAudioComponent;
+class USoundAttenuation;
 class USoundBase;
 
 /**
@@ -28,6 +30,28 @@ namespace DBDAudio
 	/** 0..1 from the settings menu. */
 	DAWNBEYONDDEATH_API float MasterVolume();
 }
+
+/**
+ * UDBDAudioLibrary
+ * Owns the loaded sounds and the shared distance falloff, so a cue is loaded once and kept (GC-safe, via UPROPERTY)
+ * rather than looked up from disk on every footstep, and nothing has to be rooted by hand.
+ */
+UCLASS()
+class DAWNBEYONDDEATH_API UDBDAudioLibrary : public UGameInstanceSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	/** The sound called Cue under /Game/Audio, or null (logged once) if there is no such asset. */
+	USoundBase* Get(const TCHAR* Cue);
+	/** Falloff for sounds in the world: full volume to 6 m, gone by about 36 m. */
+	USoundAttenuation* WorldAttenuation();
+
+private:
+	UPROPERTY(Transient) TMap<FName, TObjectPtr<USoundBase>> Cache;
+	UPROPERTY(Transient) TObjectPtr<USoundAttenuation> Falloff;
+	TSet<FName> Missing;
+};
 
 /**
  * UDBDAudioDirector

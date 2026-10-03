@@ -1,4 +1,5 @@
 #include "Game/DBDMemories.h"
+#include "Game/DBDAssets.h"
 #include "Game/DBDAudio.h"
 
 #include "Characters/AurenCharacter.h"
@@ -411,14 +412,11 @@ void ADBDKeepsakeLantern::BeginPlay()
 			Body->SetMaterial(0, Dark);
 			for (UStaticMeshComponent* M : Frame) M->SetMaterial(0, Dark);
 		}
-		if (UMaterialInterface* GlowBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam")))
+		if (UMaterialInstanceDynamic* MID = DBDAssets::MakeGlow(this, DBDPalette::Gold, 3.0f))
 		{
-			UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(GlowBase, this);
-			MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.82f, 0.48f));
-			MID->SetScalarParameterValue(TEXT("Strength"), 3.0f);
 			Flame->SetMaterial(0, MID);
 		}
-		Light->SetLightColor(FLinearColor(1.0f, 0.8f, 0.45f));
+		Light->SetLightColor(DBDPalette::WarmLight);
 		Light->SetIntensityUnits(ELightUnits::Lumens);
 		Light->SetIntensity(180.0f);
 		Light->SetAttenuationRadius(520.0f);
@@ -470,11 +468,8 @@ void ADBDKeepsakeLantern::BeginPlay()
 		BuildWingRelief();
 		return;
 	}
-	if (UMaterialInterface* GlowBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam")))
+	if (UMaterialInstanceDynamic* MID = DBDAssets::MakeGlow(this, bLit ? DBDPalette::Gold : DBDPalette::Cold, bLit ? 3.0f : 0.12f))
 	{
-		UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(GlowBase, this);
-		MID->SetVectorParameterValue(TEXT("Color"), bLit ? FLinearColor(1.0f, 0.82f, 0.48f) : FLinearColor(0.45f, 0.55f, 0.75f));
-		MID->SetScalarParameterValue(TEXT("Strength"), bLit ? 3.0f : 0.12f);
 		Flame->SetMaterial(0, MID);
 	}
 	Light->SetLightColor(bLit ? FLinearColor(1.0f, 0.8f, 0.45f) : FLinearColor(0.5f, 0.6f, 0.8f));
@@ -687,11 +682,8 @@ void ADBDKeepsakeLantern::BuildWingRelief()
 	if (bLit)
 	{
 		// On the Last Road the same carving is lit from within: gold, the way the whole thread ends.
-		if (UMaterialInterface* GlowBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam")))
+		if (UMaterialInstanceDynamic* MID = DBDAssets::MakeGlow(this, DBDPalette::Gold, 1.4f))
 		{
-			UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(GlowBase, this);
-			MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.82f, 0.48f));
-			MID->SetScalarParameterValue(TEXT("Strength"), 1.4f);
 			Relief = MID;
 		}
 		Light->SetVisibility(true);

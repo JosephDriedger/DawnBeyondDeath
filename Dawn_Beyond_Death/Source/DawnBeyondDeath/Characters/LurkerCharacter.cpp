@@ -1,4 +1,5 @@
 #include "Characters/LurkerCharacter.h"
+#include "Game/DBDAssets.h"
 #include "Characters/DBDDarkBolt.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -37,11 +38,8 @@ void ALurkerCharacter::BeginPlay()
 		MinDetectionRange = 600.0f;
 		// Larger, and wrapped in violet crack-light so it reads before it acts.
 		SetActorScale3D(GetActorScale3D() * 1.12f);
-		if (UMaterialInterface* Cracks = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Cracks.M_DBD_Cracks")))
+		if (UMaterialInstanceDynamic* MID = DBDAssets::MakeCracks(this, DBDPalette::Violet, 1.2f))
 		{
-			UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Cracks, this);
-			MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.55f, 0.3f, 1.0f));
-			MID->SetScalarParameterValue(TEXT("Strength"), 1.2f);
 			GetMesh()->SetOverlayMaterial(MID);
 		}
 	}
@@ -111,12 +109,12 @@ void ALurkerCharacter::TickSpitter(float DeltaTime, AActor* Player, float Dist)
 	SetActorRotation(FRotator(0.0f, ToPlayer.Rotation().Yaw, 0.0f));
 
 	// Hold 8-13 m away: close in when too far, back off when too near.
-	if (Dist > 1300.0f)       AddMovementInput(ToPlayer * 0.6f);
-	else if (Dist < 800.0f)   AddMovementInput(-ToPlayer * 0.5f);
+	if (Dist > SpitMaxRange)       AddMovementInput(ToPlayer * 0.6f);
+	else if (Dist < SpitMinRange)  AddMovementInput(-ToPlayer * 0.5f);
 
 	SpitCooldownLeft -= DeltaTime;
 	UE_LOG(LogTemp, Verbose, TEXT("Spitter: dist %.0f cooldown %.1f"), Dist, SpitCooldownLeft);
-	if (SpitCooldownLeft > 0.0f || Dist > 1500.0f) return;
+	if (SpitCooldownLeft > 0.0f || Dist > SpitMaxRange + 200.0f) return;
 
 	// A clear line, or it waits.
 	FHitResult Blocked;
@@ -126,7 +124,7 @@ void ALurkerCharacter::TickSpitter(float DeltaTime, AActor* Player, float Dist)
 	Params.AddIgnoredActor(Player);
 	if (GetWorld()->LineTraceSingleByObjectType(Blocked, Eye, Target, FCollisionObjectQueryParams(ECC_WorldStatic), Params)) return;
 
-	SpitCooldownLeft = 3.2f;
+	SpitCooldownLeft = SpitInterval;
 	DBDAudio::PlayAt(this, TEXT("Spit"), GetActorLocation(), 0.8f, FMath::RandRange(0.9f, 1.1f));
 	if (NativeAnim) NativeAnim->PlayClip(TEXT("Attack"));
 

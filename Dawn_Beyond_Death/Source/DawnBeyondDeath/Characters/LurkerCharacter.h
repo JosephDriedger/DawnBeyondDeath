@@ -64,6 +64,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Lurker")
 	bool bSpitter = false;
 
+	/** Spitter: seconds between bolts, and the band of distance it holds from Auren (cm). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Lurker", meta=(EditCondition="bSpitter"))
+	float SpitInterval = 3.2f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Lurker", meta=(EditCondition="bSpitter"))
+	float SpitMinRange = 800.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Lurker", meta=(EditCondition="bSpitter"))
+	float SpitMaxRange = 1300.0f;
+
 	/** True during an active lunge — read by ABP_Lurker to trigger attack animation */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Lurker")
 	bool bIsLunging = false;

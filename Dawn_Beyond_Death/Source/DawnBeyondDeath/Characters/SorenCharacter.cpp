@@ -1,4 +1,5 @@
 #include "Characters/SorenCharacter.h"
+#include "Game/DBDAssets.h"
 #include "Game/DBDAudio.h"
 
 #include "Anim/DBDAnimInstance.h"
@@ -412,11 +413,9 @@ void ASorenCharacter::EndBreak()
 void ASorenCharacter::EnsureGlow()
 {
 	if (GlowMID) return;
-	if (UMaterialInterface* BeamMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Cracks.M_DBD_Cracks")))
+	GlowMID = DBDAssets::MakeCracks(this, DBDPalette::Gold, 0.0f);
+	if (GlowMID)
 	{
-		GlowMID = UMaterialInstanceDynamic::Create(BeamMat, this);
-		GlowMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.82f, 0.48f));
-		GlowMID->SetScalarParameterValue(TEXT("Strength"), 0.0f);
 		GetMesh()->SetOverlayMaterial(GlowMID);
 	}
 }
