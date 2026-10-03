@@ -317,8 +317,19 @@ private:
 	void RunAction(const FDBDCutActionDef& A);
 	void SetFigureGlow(int32 Index, const FLinearColor& Color);
 	UDBDAnimInstance* AnimOf(int32 Index) const;
+	/** A beam of A.Color at A.Amount from figure A.Figure's hand to figure A.Target, until StopBeam. */
+	void StartBeam(const FDBDCutActionDef& A);
+	void StopBeam();
+	/** Figure C comes apart into A.Amount dark motes (60 if 0). */
+	void Burst(ACharacter* C, const FDBDCutActionDef& A);
+
+	/** Smoothstep 0..1, the easing every fade and move uses. */
+	static float Ease(float Alpha);
 
 	void UpdateCamera();
+	/** The shot's camera position, moved if the ground or a wall would hide the figures from it. */
+	FVector KeepInView(FVector Loc, const FVector& Look) const;
+	static constexpr float CameraClearance = 40.0f;
 	void UpdateFigures(float DeltaSeconds);
 	void UpdateProps(float DeltaSeconds);
 	void UpdateBeam();

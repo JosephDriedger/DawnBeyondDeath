@@ -18,6 +18,9 @@ namespace DBDAssets
 	inline constexpr const TCHAR* CracksMaterialPath = TEXT("/Game/World/Materials/M_DBD_Cracks.M_DBD_Cracks");
 	/** Gold restoration overlay: params Restoration, Height, MaxOpacity, Color. */
 	inline constexpr const TCHAR* RestoreMaterialPath = TEXT("/Game/World/Materials/M_DBD_Restore.M_DBD_Restore");
+	/** Plain stone and dark stone, for things built on the spot (cutscene altars and steps, a figure bursting into motes). */
+	inline constexpr const TCHAR* StoneMaterialPath = TEXT("/Game/World/Materials/MI_Dawn_Stone.MI_Dawn_Stone");
+	inline constexpr const TCHAR* DarkStoneMaterialPath = TEXT("/Game/World/Materials/MI_Dawn_DarkStone.MI_Dawn_DarkStone");
 
 	/** A dynamic glow (M_DBD_Beam) in Color at Strength, owned by Outer. Null if the material is missing. */
 	DAWNBEYONDDEATH_API UMaterialInstanceDynamic* MakeGlow(UObject* Outer, const FLinearColor& Color, float Strength);
