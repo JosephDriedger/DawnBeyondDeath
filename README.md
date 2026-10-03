@@ -192,7 +192,10 @@ Pulse`, and the pause menu in the screenshot. (Moving the mouse with `mouse=` do
 raw input from a captured window.)
 
 ### Profiling
-The CSV profiler runs from the same script runner: `exec=csvprofile_start` and `exec=csvprofile_stop` write a file to
+`Tools/perf/perf.ps1` runs the whole tour (main menu, a sprint through each region, teleport hops, the finale fight)
+hidden at 1920x1080 and prints a summary per scenario; `-Only ash_run` runs one, and
+`py -3 Tools/perf/csvstats.py <file.csv> --spikes 5` shows what filled the five worst frames. Underneath, the CSV
+profiler runs from the same script runner: `exec=csvprofile_start` and `exec=csvprofile_stop` write a file to
 `Saved/Profiling/CSV`. Run at 1920x1080 (`-ResX=1920 -ResY=1080`) and move through the world with real keys, e.g.
 `-DBDTest="12:exec=csvprofile_start;12.5:key=LeftShift,45;12.6:key=W,45;58:exec=csvprofile_stop;60:quit"`. Besides the
 engine's own columns (`FrameTime`, `GameThreadTime`, `Exclusive/GameThread/*`, `RHI/DrawCalls`), the region's work shows
