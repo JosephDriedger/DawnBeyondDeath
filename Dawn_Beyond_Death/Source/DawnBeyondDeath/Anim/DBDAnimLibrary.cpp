@@ -170,6 +170,18 @@ float UDBDAnimLibrary::GetManifestDuration(EDBDAnimCharacter Kind, const TCHAR* 
 	return E ? E->Duration : 0.0f;
 }
 
+void UDBDAnimLibrary::PreloadClips(EDBDAnimCharacter Kind, TArray<TObjectPtr<UObject>>& Out)
+{
+	const FString Folder = FString::Printf(TEXT("/Game/Characters/%s/Animations"), CharacterName(Kind));
+	for (const FClipDef& C : MakeDef(Kind).Clips)
+	{
+		if (UAnimSequence* Seq = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("%s/%s.%s"), *Folder, C.Asset, C.Asset)))
+		{
+			Out.Add(Seq);
+		}
+	}
+}
+
 UDBDAnimInstance* UDBDAnimLibrary::InstallNativeAnimation(ACharacter* Character, EDBDAnimCharacter Kind)
 {
 	if (!Character || !Character->GetMesh())

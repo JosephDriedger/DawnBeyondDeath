@@ -93,9 +93,9 @@ public:
 	float GetExposureBias() const;
 
 	/**
-	 * Makes sure there is ground under Pos before something is moved there: finishes any chunk builds in flight and
-	 * builds the chunks around Pos on the spot. A long teleport (respawning at a far shrine) otherwise drops the
-	 * player into chunks that are not there yet, and he falls through the world.
+	 * Makes sure there is ground under Pos before something is moved there: the chunk under Pos and its neighbours are
+	 * finished (or built) on the spot, with their collision. A long teleport (respawning at a far shrine) otherwise
+	 * drops the player into chunks that are not there yet, and he falls through the world.
 	 */
 	void EnsureGroundAt(const FVector& Pos);
 
@@ -130,6 +130,11 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UMaterialInterface>> Materials;
+
+	/** What this region's encounters spawn (enemy classes, their clips), loaded on arrival and kept loaded. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UObject>> Preloaded;
+	void PreloadEncounterAssets();
 
 	UPROPERTY(Transient)
 	TObjectPtr<USceneComponent> Root;
@@ -219,7 +224,12 @@ private:
 	FIntPoint ShadowCentre = FIntPoint(MAX_int32, MAX_int32);
 	int32 ShadowRadiusApplied = -1;
 
-	void StreamChunks(const FVector& Centre, bool bBlocking);
+	/** Starts builds for the chunks around Centre that are missing, or (bBlocking) builds the ring of BlockingRadius on the spot. */
+	void StreamChunks(const FVector& Centre, bool bBlocking, int32 BlockingRadius = 2);
+	/** The ring EnsureGroundAt builds on the spot (the rest streams in as usual), and how many chunks' encounters
+	 *  may spawn in one frame. */
+	static constexpr int32 EnsureGroundRadius = 1;
+	static constexpr int32 EncounterChunksPerFrame = 1;
 	void StartChunkBuild(const FIntPoint& Coord);
 	static TSharedPtr<FChunkResult> BuildChunkData(TSharedPtr<FDBDRegionDef> Definition, FIntPoint Coord);
 	void CommitChunk(TSharedPtr<FChunkResult> Result, bool bSyncCollision);

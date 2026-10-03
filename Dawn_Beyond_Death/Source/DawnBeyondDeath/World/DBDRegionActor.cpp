@@ -35,9 +35,16 @@
 #include "Game/DBDAssets.h"
 #include "HAL/IConsoleManager.h"
 #include "Algo/Reverse.h"
+#include "Async/ParallelFor.h"
+#include "Anim/DBDAnimLibrary.h"
+#include "Misc/ScopeExit.h"
+#include "ProfilingDebugging/CsvProfiler.h"
 #include "TimerManager.h"
 
 using namespace DBDWorld;
+
+// The region's own work in a CSV profile (csvprofile start/stop): DBD/CommitChunk, DBD/SpawnEncounters, ...
+CSV_DEFINE_CATEGORY(DBD, true);
 
 static TAutoConsoleVariable<int32> CVarDBDShadowRadiusChunks(
 	TEXT("dbd.ShadowRadiusChunks"), -1,
@@ -210,11 +217,44 @@ void ADBDRegionActor::StartRegion()
 		GetWorld()->SpawnActor<ADBDCatastrophe>(ADBDCatastrophe::StaticClass(), GetActorLocation(), FRotator::ZeroRotator);
 	}
 
+	if (bSpawnEncounters)
+	{
+		PreloadEncounterAssets();
+	}
+
 	// Generate the ground under the start immediately so Auren never falls through an unbuilt world.
 	FVector2D Start = StartOverride.IsNearlyZero() ? Def->PlayerStart : StartOverride;
 	StreamChunks(FVector(Start.X, Start.Y, 0.0f), /*bBlocking=*/true);
 	PlacePlayer();
 	bStarted = true;
+}
+
+void ADBDRegionActor::PreloadEncounterAssets()
+{
+	// Loaded while the region fades in, not the moment the first of each appears: the first Corrupt (or Soren) to
+	// spawn used to stop the game for tens of milliseconds while its Blueprint, mesh and clips loaded.
+	auto Load = [this](const TCHAR* ClassPath, EDBDAnimCharacter Kind)
+	{
+		if (UClass* C = LoadClass<AActor>(nullptr, ClassPath)) Preloaded.Add(C);
+		UDBDAnimLibrary::PreloadClips(Kind, Preloaded);
+	};
+	if (Def->Nests.Num() > 0 || Def->SorenScenes.Num() > 0)
+	{
+		Load(TEXT("/Game/Characters/Lurker/BP_Lurker.BP_Lurker_C"), EDBDAnimCharacter::Lurker);
+	}
+	if (Def->Corrupts.Num() > 0 || Def->CorruptGraceScenes.Num() > 0)
+	{
+		Load(TEXT("/Game/Characters/Corrupt/BP_Corrupt.BP_Corrupt_C"), EDBDAnimCharacter::Corrupt);
+	}
+	if (Def->SorenScenes.Num() > 0 || Def->MemoryEchoScenes.Num() > 0)
+	{
+		Load(TEXT("/Game/Characters/Soren/BP_Soren.BP_Soren_C"), EDBDAnimCharacter::Soren);
+	}
+	if (Def->MemoryEchoScenes.Num() > 0)
+	{
+		Load(TEXT("/Game/Characters/Echo/BP_EchoActor.BP_EchoActor_C"), EDBDAnimCharacter::Auren);
+		if (UObject* Ghost = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Characters/Echo/MI_EchoGhost.MI_EchoGhost"))) Preloaded.Add(Ghost);
+	}
 }
 
 void ADBDRegionActor::BuildMaterials()
@@ -509,6 +549,7 @@ void ADBDRegionActor::StartChunkBuild(const FIntPoint& Coord)
 
 void ADBDRegionActor::CommitChunk(TSharedPtr<FChunkResult> Result, bool bSyncCollision)
 {
+	CSV_SCOPED_TIMING_STAT(DBD, CommitChunk);
 	const FIntPoint Coord = Result->Coord;
 	Queued.Remove(Coord);
 	if (Loaded.Contains(Coord))
@@ -552,6 +593,7 @@ void ADBDRegionActor::UpdateShadowCasters(const FIntPoint& Mid)
 	{
 		return;
 	}
+	CSV_SCOPED_TIMING_STAT(DBD, ShadowCasters);
 	ShadowCentre = Mid;
 	ShadowRadiusApplied = Radius;
 	for (TPair<FIntPoint, FLoadedChunk>& P : Loaded)
@@ -565,6 +607,7 @@ void ADBDRegionActor::UpdateShadowCasters(const FIntPoint& Mid)
 
 void ADBDRegionActor::UnloadChunk(const FIntPoint& Coord)
 {
+	CSV_SCOPED_TIMING_STAT(DBD, UnloadChunk);
 	if (FLoadedChunk* C = Loaded.Find(Coord))
 	{
 		for (TWeakObjectPtr<AActor>& A : C->Spawned)
@@ -582,10 +625,10 @@ void ADBDRegionActor::UnloadChunk(const FIntPoint& Coord)
 	}
 }
 
-void ADBDRegionActor::StreamChunks(const FVector& Centre, bool bBlocking)
+void ADBDRegionActor::StreamChunks(const FVector& Centre, bool bBlocking, int32 BlockingRadius)
 {
 	const FIntPoint Mid = ChunkOf(Centre);
-	const int32 Radius = bBlocking ? 2 : LoadRadiusChunks;
+	const int32 Radius = bBlocking ? BlockingRadius : LoadRadiusChunks;
 
 	// collect wanted chunks nearest first
 	TArray<FIntPoint> Wanted;
@@ -607,9 +650,17 @@ void ADBDRegionActor::StreamChunks(const FVector& Centre, bool bBlocking)
 
 	if (bBlocking)
 	{
-		for (const FIntPoint& C : Wanted)
+		CSV_SCOPED_TIMING_STAT(DBD, BlockingBuild);
+		// Built side by side on the worker threads, then put into the world here. Only the ground he stands on
+		// and next to needs its collision now; the rest cooks in the background like any streamed chunk.
+		TArray<TSharedPtr<FChunkResult>> Built;
+		Built.SetNum(Wanted.Num());
+		const TSharedPtr<FDBDRegionDef> DefCopy = Def;
+		ParallelFor(Wanted.Num(), [&Built, &Wanted, &DefCopy](int32 i) { Built[i] = BuildChunkData(DefCopy, Wanted[i]); });
+		for (const TSharedPtr<FChunkResult>& R : Built)
 		{
-			CommitChunk(BuildChunkData(Def, C), /*bSyncCollision=*/true);
+			const bool bUnderFoot = FMath::Max(FMath::Abs(R->Coord.X - Mid.X), FMath::Abs(R->Coord.Y - Mid.Y)) <= 1;
+			CommitChunk(R, bUnderFoot);
 		}
 		return;
 	}
@@ -627,12 +678,20 @@ void ADBDRegionActor::StreamChunks(const FVector& Centre, bool bBlocking)
 void ADBDRegionActor::EnsureGroundAt(const FVector& Pos)
 {
 	if (!bStarted || !Def) return;
-	for (FPendingChunk& P : Pending)
+	CSV_SCOPED_TIMING_STAT(DBD, EnsureGroundAt);
+	// Builds already under way for the ground he lands on are waited for; the others finish in their own time.
+	const FIntPoint Mid = ChunkOf(Pos);
+	for (int32 i = Pending.Num() - 1; i >= 0; --i)
 	{
-		CommitChunk(P.Future.Get(), /*bSyncCollision=*/true);
+		const FIntPoint C = Pending[i].Coord;
+		if (FMath::Max(FMath::Abs(C.X - Mid.X), FMath::Abs(C.Y - Mid.Y)) <= EnsureGroundRadius)
+		{
+			TSharedPtr<FChunkResult> R = Pending[i].Future.Get();
+			Pending.RemoveAtSwap(i);
+			CommitChunk(R, /*bSyncCollision=*/true);
+		}
 	}
-	Pending.Reset();
-	StreamChunks(FVector(Pos.X, Pos.Y, 0.0f), /*bBlocking=*/true);
+	StreamChunks(FVector(Pos.X, Pos.Y, 0.0f), /*bBlocking=*/true, EnsureGroundRadius);
 }
 
 void ADBDRegionActor::Tick(float DeltaSeconds)
@@ -642,6 +701,7 @@ void ADBDRegionActor::Tick(float DeltaSeconds)
 	{
 		return;
 	}
+	CSV_SCOPED_TIMING_STAT(DBD, RegionTick);
 	RegionTime += DeltaSeconds;
 
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
@@ -687,7 +747,9 @@ void ADBDRegionActor::Tick(float DeltaSeconds)
 	UpdateShadowCasters(Mid);
 	StreamChunks(PlayerPos, false);
 
-	// delayed encounter spawns
+	// delayed encounter spawns, one chunk's worth a frame: arriving somewhere new readies a whole ring of chunks at
+	// once, and spawning all their enemies together was a visible hitch.
+	int32 SpawnBudget = EncounterChunksPerFrame;
 	for (TPair<FIntPoint, FLoadedChunk>& P : Loaded)
 	{
 		if (P.Value.PendingSpawnTimer >= 0.0f)
@@ -695,6 +757,12 @@ void ADBDRegionActor::Tick(float DeltaSeconds)
 			P.Value.PendingSpawnTimer -= DeltaSeconds;
 			if (P.Value.PendingSpawnTimer < 0.0f)
 			{
+				if (SpawnBudget <= 0)
+				{
+					P.Value.PendingSpawnTimer = 0.0f;     // next frame
+					continue;
+				}
+				--SpawnBudget;
 				P.Value.PendingSpawnTimer = -1.0f;
 				if (bSpawnEncounters)
 				{
@@ -712,6 +780,16 @@ void ADBDRegionActor::Tick(float DeltaSeconds)
 // ─────────────────────────────────────────────────────────────────────────────
 void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chunk)
 {
+	CSV_SCOPED_TIMING_STAT(DBD, SpawnEncounters);
+	const double SpawnStart = FPlatformTime::Seconds();
+	ON_SCOPE_EXIT
+	{
+		const double Ms = (FPlatformTime::Seconds() - SpawnStart) * 1000.0;
+		if (Ms > 8.0)
+		{
+			UE_LOG(LogTemp, Display, TEXT("DBDRegion: chunk (%d,%d) took %.1f ms to spawn %d actors"), Coord.X, Coord.Y, Ms, Chunk.Spawned.Num());
+		}
+	};
 	UWorld* World = GetWorld();
 	if (!World)
 	{
