@@ -30,17 +30,4 @@ namespace DBDAbility
 		default: return FText::GetEmpty();
 		}
 	}
-
-	/** Keyboard / controller binding, as actually mapped in IMC_Default. */
-	inline FText ControlHint(EDBDAbility Ability)
-	{
-		switch (Ability)
-		{
-		case EDBDAbility::Pulse: return NSLOCTEXT("DBDAbility", "PulseHint", "Left Mouse  /  RB");
-		case EDBDAbility::Beam: return NSLOCTEXT("DBDAbility", "BeamHint", "Hold Right Mouse  /  Hold RT");
-		case EDBDAbility::LightStep: return NSLOCTEXT("DBDAbility", "LightStepHint", "Q  /  B");
-		case EDBDAbility::Sanctum: return NSLOCTEXT("DBDAbility", "SanctumHint", "F  /  X");
-		default: return FText::GetEmpty();
-		}
-	}
 }

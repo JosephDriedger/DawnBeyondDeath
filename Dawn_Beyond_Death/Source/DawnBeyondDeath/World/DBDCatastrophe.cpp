@@ -8,6 +8,7 @@
 #include "Game/DBDAssets.h"
 #include "Game/DBDAudio.h"
 #include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Materials/MaterialInterface.h"
 #include "World/DBDImpactShake.h"
 #include "World/DBDRegionActor.h"
@@ -41,9 +42,11 @@ void ADBDCatastrophe::BeginPlay()
 
 bool ADBDCatastrophe::IsPlayerViewing() const
 {
+	// In play: while the camera is Auren's (no scene has it). With no Auren at all (the main menu's backdrop): always.
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
-	return Pawn && PC->GetViewTarget() == Pawn && Pawn->InputEnabled();
+	if (!PC || !PC->PlayerCameraManager) return false;
+	const APawn* Pawn = PC->GetPawn();
+	return !Pawn || (PC->GetViewTarget() == Pawn && Pawn->InputEnabled());
 }
 
 UStaticMeshComponent* ADBDCatastrophe::MakeMesh(const TCHAR* Shape, UMaterialInterface* Material, const FVector& Location, const FVector& Scale)
@@ -66,13 +69,14 @@ UStaticMeshComponent* ADBDCatastrophe::MakeMesh(const TCHAR* Shape, UMaterialInt
 void ADBDCatastrophe::DropNow()
 {
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
-	if (!Pawn) return;
+	if (!PC || !PC->PlayerCameraManager) return;
+	const APawn* Pawn = PC->GetPawn();
 
-	// Somewhere he will see it: within the cone he is looking along, never closer than the minimum.
-	const float Yaw = PC->GetControlRotation().Yaw + FMath::FRandRange(-CatViewCone, CatViewCone);
+	// Somewhere it will be seen: within the cone the view looks along, never closer to Auren (or the camera) than the minimum.
+	const FVector Viewer = Pawn ? Pawn->GetActorLocation() : PC->PlayerCameraManager->GetCameraLocation();
+	const float Yaw = PC->PlayerCameraManager->GetCameraRotation().Yaw + FMath::FRandRange(-CatViewCone, CatViewCone);
 	const float Dist = FMath::FRandRange(DebrisDistance.X, DebrisDistance.Y);
-	FVector To = Pawn->GetActorLocation() + FRotator(0.0f, Yaw, 0.0f).Vector() * Dist;
+	FVector To = Viewer + FRotator(0.0f, Yaw, 0.0f).Vector() * Dist;
 	// Land on whatever is there - a roof, a heap, the ground.
 	FHitResult Hit;
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(DBDCatastrophe), false, Pawn);
@@ -125,7 +129,7 @@ void ADBDCatastrophe::Impact(FFalling& F)
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
 	{
 		const APawn* Pawn = PC->GetPawn();
-		const float Dist = Pawn ? FVector::Dist(Pawn->GetActorLocation(), F.To) : TNumericLimits<float>::Max();
+		const float Dist = Pawn ? FVector::Dist(Pawn->GetActorLocation(), F.To) : TNumericLimits<float>::Max();   // the menu does not shake
 		if (Dist < CatShakeRange)
 		{
 			if (UDBDImpactShake* Shake = UDBDImpactShake::Get(PC)) Shake->Kick(1.0f - Dist / CatShakeRange);

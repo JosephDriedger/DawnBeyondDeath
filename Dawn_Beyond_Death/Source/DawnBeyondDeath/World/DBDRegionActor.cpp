@@ -15,6 +15,7 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Misc/Paths.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -632,7 +633,11 @@ void ADBDRegionActor::Tick(float DeltaSeconds)
 	{
 		PlacePlayer();
 	}
-	const FVector PlayerPos = Pawn ? Pawn->GetActorLocation() : FVector(Def->PlayerStart.X, Def->PlayerStart.Y, 0.0f);
+	// The world streams around Auren - or, with no Auren (the main menu's backdrop), around whatever the camera sees.
+	const FVector2D Start = StartOverride.IsNearlyZero() ? Def->PlayerStart : StartOverride;
+	FVector PlayerPos = FVector(Start.X, Start.Y, 0.0f);
+	if (Pawn) PlayerPos = Pawn->GetActorLocation();
+	else if (PC && PC->PlayerCameraManager && PC->GetViewTarget() != PC) PlayerPos = PC->PlayerCameraManager->GetCameraLocation();
 
 	// commit finished builds (a couple per frame)
 	int32 Committed = 0;

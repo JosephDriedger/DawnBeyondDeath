@@ -2,6 +2,7 @@
 #include "Game/DBDAudio.h"
 
 #include "Game/DBDGameUserSettings.h"
+#include "Game/DBDUIStyle.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
@@ -14,8 +15,8 @@
 
 namespace
 {
-	const FLinearColor SettingsLabelColor(0.80f, 0.77f, 0.70f);
-	const FLinearColor SettingsValueColor(0.97f, 0.94f, 0.86f);
+	const FLinearColor SettingsLabelColor = DBDUI::InkDim;
+	const FLinearColor SettingsValueColor = DBDUI::Ink;
 
 	void ApplySettingsNow(UDBDGameUserSettings* S)
 	{
@@ -160,37 +161,16 @@ void SDBDSettingsWidget::Construct(const FArguments& InArgs)
 
 	ChildSlot
 	[
-		SNew(SBorder)
-		.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-		.BorderBackgroundColor(FLinearColor(0.01f, 0.01f, 0.015f, 0.82f))
-		.Padding(FMargin(48.0f, 32.0f))
-		[
+		DBDUI::Panel(
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 0.0f, 0.0f, 22.0f))
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))[DBDUI::Heading(LOCTEXT("Title", "Settings"))]
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 20.0f))[DBDUI::Rule()]
+			+ SVerticalBox::Slot().AutoHeight()[Rows]
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 28.0f, 0.0f, 0.0f))
 			[
-				SNew(STextBlock)
-				.Text(LOCTEXT("Title", "Settings"))
-				.Font(FCoreStyle::GetDefaultFontStyle("Bold", 30))
-				.ColorAndOpacity(SettingsValueColor)
-			]
-			+ SVerticalBox::Slot().AutoHeight()
-			[
-				Rows
-			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 24.0f, 0.0f, 0.0f))
-			[
-				SNew(SButton)
-				.ButtonStyle(FCoreStyle::Get(), "NoBorder")
-				.ContentPadding(FMargin(10.0f, 4.0f))
-				.OnClicked_Lambda([this]() { OnBack.ExecuteIfBound(); return FReply::Handled(); })
-				[
-					SNew(STextBlock)
-					.Text(LOCTEXT("Back", "Back"))
-					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 22))
-					.ColorAndOpacity(SettingsValueColor)
-				]
-			]
-		]
+				SNew(SDBDMenuButton).Label(LOCTEXT("Back", "Back")).Size(18)
+				.OnClicked(FDBDMenuClicked::CreateLambda([this]() { OnBack.ExecuteIfBound(); }))
+			])
 	];
 }
 
@@ -198,16 +178,25 @@ TSharedRef<SWidget> SDBDSettingsWidget::MakeRow(const FText& Label, TFunction<FT
 {
 	auto Arrow = [Step](const TCHAR* Glyph, int32 Dir) -> TSharedRef<SWidget>
 	{
-		return SNew(SButton)
+		// The highlight asks the button whether it is hovered; the button is only known once made, hence the holder.
+		const TSharedRef<TWeakPtr<SButton>> Self = MakeShared<TWeakPtr<SButton>>();
+		TSharedPtr<SButton> Button;
+		SAssignNew(Button, SButton)
 			.ButtonStyle(FCoreStyle::Get(), "NoBorder")
 			.ContentPadding(FMargin(10.0f, 2.0f))
-			.OnClicked_Lambda([Step, Dir]() { Step(Dir); return FReply::Handled(); })
+			.OnClicked_Lambda([Step, Dir]() { DBDAudio::PlayUi(TEXT("Ui_Click")); Step(Dir); return FReply::Handled(); })
 			[
 				SNew(STextBlock)
 				.Text(FText::FromString(Glyph))
-				.Font(FCoreStyle::GetDefaultFontStyle("Bold", 20))
-				.ColorAndOpacity(SettingsLabelColor)
+				.Font(DBDUI::Font("Bold", 19))
+				.ColorAndOpacity_Lambda([Self]()
+				{
+					const TSharedPtr<SButton> B = Self->Pin();
+					return FSlateColor(B.IsValid() && (B->IsHovered() || B->HasKeyboardFocus()) ? DBDUI::Gold : DBDUI::InkDim);
+				})
 			];
+		*Self = Button;
+		return Button.ToSharedRef();
 	};
 
 	return SNew(SHorizontalBox)
@@ -217,7 +206,7 @@ TSharedRef<SWidget> SDBDSettingsWidget::MakeRow(const FText& Label, TFunction<FT
 			[
 				SNew(STextBlock)
 				.Text(Label)
-				.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
+				.Font(DBDUI::Font("Regular", 19))
 				.ColorAndOpacity(SettingsLabelColor)
 			]
 		]
@@ -228,7 +217,7 @@ TSharedRef<SWidget> SDBDSettingsWidget::MakeRow(const FText& Label, TFunction<FT
 			[
 				SNew(STextBlock)
 				.Text(TAttribute<FText>::CreateLambda(GetValue))
-				.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
+				.Font(DBDUI::Font("Regular", 19))
 				.ColorAndOpacity(SettingsValueColor)
 			]
 		]

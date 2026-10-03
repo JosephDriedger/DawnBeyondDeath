@@ -175,7 +175,7 @@ The opening region. Auren wakes here, in a crater, beside a cold lantern.
 
 **Atmosphere:** A burning city in collapse, to the horizon on both sides of the road: broken apartment blocks and leaning towers with fire in their windows, rubble in the streets, colossal winged statues along the Processional Way, obelisks with ember cracks, debris hanging in the air. The city is still falling: burning blocks streak down and strike around Auren, and now and then something far off comes down with a rumble and the horizon flares. The sunrise glows ahead — the way out. ([WASTELAND.md](WASTELAND.md))
 
-**Story function:** Disorientation. The Light system and death are introduced through experience; a single on-screen line shows the controls a few seconds after Auren wakes.
+**Story function:** Disorientation. The Light system and death are introduced through experience. The controls are never put on screen in play; they are a Controls screen in the main and pause menus.
 
 **Key events:** Soren watches from his ridge (silent). The Debris Arch Grace: light descends and gives Auren the **Beam**. A silent memory of Soren laughing in the Ember Quarter, when it was a street of lit windows.
 
@@ -418,7 +418,6 @@ Minimal. The game communicates through the world. No numbers are shown.
 | Light | Screen-edge vignette and Auren's own glow |
 | Interact | A one-word prompt when facing something ("Kneel", "Take the lantern") |
 | A new ability | Its name and its keys, upper third, fading on its own |
-| Opening controls | Once per playthrough, a few seconds after Auren wakes |
 | Subtitles | Soren's lines and narrative lines; captions above characters |
 | Death | A line on black (section 7.2) |
 | End | The end card |
@@ -427,8 +426,9 @@ No ammo, kill counter, score, or quest markers.
 
 ### 12.3 Menus
 
-**Main menu:** New Game, Continue (when a save exists), Settings, Quit  
-**Pause menu:** Resume, Settings, Leave (saves and returns to the main menu)
+**Main menu:** Continue (when a save exists), New Game, Controls, Settings, Quit - a left-hand column over the live world (the burning city, a camera drifting over it)  
+**Pause menu:** Resume, Controls, Settings, Leave (saves and returns to the main menu), over the dimmed game  
+**Controls:** every action with its keyboard/mouse keys and its gamepad button, grouped; in play, abilities not yet found are listed dimmed. Generated from the input asset, so it is always right. (PRESENTATION.md)
 
 ### 12.4 Settings
 
@@ -500,7 +500,9 @@ Principles and layering: [ARCHITECTURE.md](ARCHITECTURE.md) (one responsibility 
 |---|---|
 | `AAurenCharacter` | Auren — movement, input, interaction, death and respawn, ability ownership |
 | `UDawnLightComponent` | Light: drain, recharge, thresholds, world broadcast |
-| `UAurenFeedbackComponent` | Footsteps; the controls shown once at the start |
+| `UAurenFeedbackComponent` | Footsteps |
+| `SDBDControlsWidget`, `DBDControls` | The Controls screen, generated from `IMC_Default` |
+| `DBDUIStyle`, `ADBDMenuBackdrop` | The menus' shared look; the live world behind the title |
 | `UPulseAbility` / `UBeamAbility` / `ULightStepAbility` / `USanctumAbility` | The four abilities |
 | `AEnemyCharacterBase` | Light-reactive detection, proximity drain |
 | `ALurkerCharacter` (+ Spitter mode), `ADBDDarkBolt` | Lurkers and Spitters |

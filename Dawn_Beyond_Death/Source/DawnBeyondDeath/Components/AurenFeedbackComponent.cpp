@@ -2,49 +2,12 @@
 
 #include "Engine/World.h"
 #include "Game/DBDAudio.h"
-#include "Game/DBDGameInstance.h"
-#include "Game/DBDHUD.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "GameFramework/PlayerController.h"
-#include "TimerManager.h"
-
-namespace
-{
-	const FName ControlsBeat(TEXT("Ash.Controls"));
-}
 
 UAurenFeedbackComponent::UAurenFeedbackComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
-}
-
-void UAurenFeedbackComponent::BeginPlay()
-{
-	Super::BeginPlay();
-
-	// The first thing a new player needs: how to move. Once per playthrough (saved as a story beat), in the first region.
-	const UDBDGameInstance* GI = GetWorld() ? Cast<UDBDGameInstance>(GetWorld()->GetGameInstance()) : nullptr;
-	if (GI && GetWorld()->GetMapName().Contains(TEXT("AshenRise")) && !GI->HasStoryBeatFired(ControlsBeat))
-	{
-		FTimerHandle Handle;
-		GetWorld()->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateUObject(this, &UAurenFeedbackComponent::ShowControlsOnce), ControlsHintDelay, false);
-	}
-}
-
-void UAurenFeedbackComponent::ShowControlsOnce()
-{
-	UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetWorld()->GetGameInstance());
-	const APawn* Pawn = Cast<APawn>(GetOwner());
-	APlayerController* PC = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
-	if (!GI || !PC || GI->HasStoryBeatFired(ControlsBeat)) return;
-
-	GI->RegisterStoryBeatFired(ControlsBeat);
-	if (ADBDHUD* HUD = Cast<ADBDHUD>(PC->GetHUD()))
-	{
-		HUD->ShowHint(NSLOCTEXT("DawnBeyondDeath", "ControlsTitle", "Rise"),
-		              NSLOCTEXT("DawnBeyondDeath", "ControlsHint", "WASD  move   -   Mouse  look   -   Left Mouse  Pulse   -   E  kneel at a shrine"));
-	}
 }
 
 void UAurenFeedbackComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)

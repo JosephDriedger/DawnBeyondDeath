@@ -1,24 +1,32 @@
 #include "Game/DBDMainMenuHUD.h"
 #include "Game/DBDAudio.h"
+#include "Game/DBDControls.h"
 #include "Game/DBDGameInstance.h"
+#include "Game/DBDMenuBackdrop.h"
 #include "Game/DBDSettingsWidget.h"
+#include "Game/DBDUIStyle.h"
 #include "Engine/GameViewportClient.h"
-#include "Widgets/Layout/SWidgetSwitcher.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Styling/CoreStyle.h"
-#include "Widgets/SCompoundWidget.h"
-#include "Widgets/SBoxPanel.h"
-#include "Widgets/SOverlay.h"
-#include "Widgets/Layout/SBorder.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SWidgetSwitcher.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/SCompoundWidget.h"
+#include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
+
+#define LOCTEXT_NAMESPACE "DBDMainMenu"
 
 DECLARE_DELEGATE(FDBDMainMenuAction);
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SDBDMainMenuWidget - pure Slate, no UMG asset. Same approach as ADBDHUD's SDBDHUDWidget.
+// SDBDMainMenuWidget - pure Slate, no UMG asset. The world shows through it (ADBDMenuBackdrop); the left side darkens to
+// carry a column with the title and the entries. Settings and Controls open as panels over the scene.
 // ─────────────────────────────────────────────────────────────────────────────
 class SDBDMainMenuWidget : public SCompoundWidget
 {
@@ -30,121 +38,123 @@ public:
 		SLATE_EVENT(FDBDMainMenuAction, OnQuit)
 	SLATE_END_ARGS()
 
+	enum EPage : int32 { Main = 0, Settings = 1, Controls = 2 };
+
 	void Construct(const FArguments& InArgs)
 	{
-		OnNewGame = InArgs._OnNewGame;
-		OnContinue = InArgs._OnContinue;
-		OnQuit = InArgs._OnQuit;
-
-		TSharedRef<SVerticalBox> Buttons = SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 0.0f, 0.0f, 18.0f))
-			[
-				MakeMenuButton(TEXT("New Game"), FOnClicked::CreateSP(this, &SDBDMainMenuWidget::HandleNewGameClicked))
-			];
-
+		TSharedRef<SVerticalBox> Entries = SNew(SVerticalBox);
+		auto AddEntry = [&Entries](const FText& Label, FDBDMenuClicked OnClicked) -> TSharedRef<SDBDMenuButton>
+		{
+			TSharedRef<SDBDMenuButton> B = SNew(SDBDMenuButton).Label(Label).OnClicked(OnClicked);
+			Entries->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(FMargin(0.0f, 0.0f, 0.0f, 12.0f))[B];
+			return B;
+		};
+		const FDBDMainMenuAction NewGame = InArgs._OnNewGame, Continue = InArgs._OnContinue, Quit = InArgs._OnQuit;
+		// Continue comes first when there is a save to continue.
 		if (InArgs._bShowContinue)
 		{
-			Buttons->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 0.0f, 0.0f, 18.0f))
-			[
-				MakeMenuButton(TEXT("Continue"), FOnClicked::CreateSP(this, &SDBDMainMenuWidget::HandleContinueClicked))
-			];
+			FirstEntry = AddEntry(LOCTEXT("Continue", "Continue"), FDBDMenuClicked::CreateLambda([Continue]() { Continue.ExecuteIfBound(); }));
 		}
+		TSharedRef<SDBDMenuButton> NewGameEntry = AddEntry(LOCTEXT("NewGame", "New Game"), FDBDMenuClicked::CreateLambda([NewGame]() { NewGame.ExecuteIfBound(); }));
+		if (!FirstEntry.IsValid()) FirstEntry = NewGameEntry;
+		AddEntry(LOCTEXT("Controls", "Controls"), FDBDMenuClicked::CreateLambda([this]() { ShowPage(Controls); }));
+		AddEntry(LOCTEXT("Settings", "Settings"), FDBDMenuClicked::CreateLambda([this]() { ShowPage(Settings); }));
+		AddEntry(LOCTEXT("Quit", "Quit"), FDBDMenuClicked::CreateLambda([Quit]() { Quit.ExecuteIfBound(); }));
 
-		Buttons->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 0.0f, 0.0f, 18.0f))
-		[
-			MakeMenuButton(TEXT("Settings"), FOnClicked::CreateLambda([this]() { ShowSettings(true); return FReply::Handled(); }))
-		];
-
-		Buttons->AddSlot().AutoHeight().HAlign(HAlign_Center)
-		[
-			MakeMenuButton(TEXT("Quit"), FOnClicked::CreateSP(this, &SDBDMainMenuWidget::HandleQuitClicked))
-		];
+		// The left-hand shade: solid behind the column, then fading out over the world in steps.
+		TSharedRef<SHorizontalBox> Shade = SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth()[ShadeStrip(FVector2D(700.0f, 0.0f), 0.78f)];
+		for (int32 i = 1; i <= 12; ++i)      // fine steps, so the fade has no visible bands
+		{
+			const float T = i / 13.0f;
+			Shade->AddSlot().AutoWidth()[ShadeStrip(FVector2D(26.0f, 0.0f), 0.78f * (1.0f - T) * (1.0f - T))];
+		}
+		TSharedRef<SVerticalBox> Floor = SNew(SVerticalBox);
+		for (int32 i = 1; i <= 10; ++i)
+		{
+			Floor->AddSlot().AutoHeight()[ShadeStrip(FVector2D(0.0f, 18.0f), 0.04f * i)];
+		}
 
 		ChildSlot
 		[
 			SNew(SOverlay)
-			// Plain dark field - a background/art pass can replace this later.
+			+ SOverlay::Slot()[Shade]
+			// the bottom of the screen darkens a little too, under the world
+			+ SOverlay::Slot().VAlign(VAlign_Bottom)[Floor]
 			+ SOverlay::Slot()
-			[
-				SNew(SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor(FLinearColor(0.008f, 0.008f, 0.012f, 1.0f))
-			]
-			+ SOverlay::Slot()
-			.HAlign(HAlign_Center)
-			.VAlign(VAlign_Center)
 			[
 				SAssignNew(Switcher, SWidgetSwitcher)
-				+ SWidgetSwitcher::Slot()
+				// Main: title and entries, left-aligned
+				+ SWidgetSwitcher::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(FMargin(120.0f, 0.0f, 0.0f, 40.0f))
 				[
 					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 0.0f, 0.0f, 70.0f))
+					+ SVerticalBox::Slot().AutoHeight()
 					[
-						SNew(STextBlock)
-						.Text(FText::FromString(TEXT("Dawn Beyond Death")))
-						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 42))
-						.ColorAndOpacity(FLinearColor(0.96f, 0.92f, 0.82f))
+						SNew(STextBlock).Text(LOCTEXT("Dawn", "DAWN BEYOND"))
+						.Font(DBDUI::Font("Light", 50, 420)).ColorAndOpacity(DBDUI::Ink)
+						.ShadowOffset(FVector2D(0.0f, 3.0f)).ShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f))
 					]
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, -6.0f, 0.0f, 0.0f))
 					[
-						Buttons
+						SNew(STextBlock).Text(LOCTEXT("Death", "DEATH"))
+						.Font(DBDUI::Font("Bold", 76, 520)).ColorAndOpacity(DBDUI::Ink)
+						.ShadowOffset(FVector2D(0.0f, 3.0f)).ShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f))
 					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 18.0f, 0.0f, 54.0f))[DBDUI::Rule(300.0f)]
+					+ SVerticalBox::Slot().AutoHeight()[Entries]
 				]
-				+ SWidgetSwitcher::Slot()
+				+ SWidgetSwitcher::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 				[
-					SNew(SDBDSettingsWidget)
-					.OnBack(FDBDSettingsBack::CreateLambda([this]() { ShowSettings(false); }))
+					SNew(SDBDSettingsWidget).OnBack(FDBDSettingsBack::CreateLambda([this]() { ShowPage(Main); }))
+				]
+				+ SWidgetSwitcher::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+				[
+					SNew(SDBDControlsWidget).OnBack(FDBDControlsBack::CreateLambda([this]() { ShowPage(Main); }))
 				]
 			]
 		];
 	}
+
+	/** Where keyboard and gamepad navigation starts. */
+	TSharedPtr<SWidget> GetFirstFocus() const { return FirstEntry.IsValid() ? StaticCastSharedPtr<SWidget>(FirstEntry->GetButton()) : nullptr; }
 
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 
 	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override
 	{
-		if (Switcher.IsValid() && Switcher->GetActiveWidgetIndex() == 1 &&
-		    (InKeyEvent.GetKey() == EKeys::Escape || InKeyEvent.GetKey() == EKeys::Gamepad_FaceButton_Right))
+		const FKey Key = InKeyEvent.GetKey();
+		if (Switcher.IsValid() && Switcher->GetActiveWidgetIndex() != Main && (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right))
 		{
-			ShowSettings(false);
+			ShowPage(Main);
 			return FReply::Handled();
 		}
 		return SCompoundWidget::OnKeyDown(MyGeometry, InKeyEvent);
 	}
 
-	void ShowSettings(bool bShow)
+	void ShowPage(EPage Page)
 	{
-		if (Switcher.IsValid())
+		if (!Switcher.IsValid()) return;
+		Switcher->SetActiveWidgetIndex(Page);
+		if (Page == Main && FirstEntry.IsValid())
 		{
-			Switcher->SetActiveWidgetIndex(bShow ? 1 : 0);
+			FSlateApplication::Get().SetAllUserFocus(FirstEntry->GetButton(), EFocusCause::SetDirectly);
 		}
 	}
 
 private:
-	TSharedRef<SWidget> MakeMenuButton(const TCHAR* Label, FOnClicked OnClicked)
+	/** A strip of shade; a zero in Size means "fill that way". */
+	static TSharedRef<SWidget> ShadeStrip(const FVector2D& Size, float Alpha)
 	{
-		return SNew(SButton)
-			.ButtonStyle(FCoreStyle::Get(), "NoBorder")
-			.OnClicked(FOnClicked::CreateLambda([OnClicked]() { DBDAudio::PlayUi(TEXT("Ui_Click")); return OnClicked.Execute(); }))
-			.ContentPadding(FMargin(10.0f, 4.0f))
+		return SNew(SBox)
+			.WidthOverride(Size.X > 0.0f ? FOptionalSize(Size.X) : FOptionalSize())
+			.HeightOverride(Size.Y > 0.0f ? FOptionalSize(Size.Y) : FOptionalSize())
 			[
-				SNew(STextBlock)
-				.Text(FText::FromString(Label))
-				.Font(FCoreStyle::GetDefaultFontStyle("Regular", 24))
-				.ColorAndOpacity(FLinearColor(0.88f, 0.85f, 0.78f))
-				.ShadowOffset(FVector2D(1.0f, 1.0f))
-				.ShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.85f))
+				SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.004f, 0.004f, 0.007f, Alpha))
 			];
 	}
 
-	FReply HandleNewGameClicked() { OnNewGame.ExecuteIfBound(); return FReply::Handled(); }
-	FReply HandleContinueClicked() { OnContinue.ExecuteIfBound(); return FReply::Handled(); }
-	FReply HandleQuitClicked() { OnQuit.ExecuteIfBound(); return FReply::Handled(); }
-
-	FDBDMainMenuAction OnNewGame;
-	FDBDMainMenuAction OnContinue;
-	FDBDMainMenuAction OnQuit;
 	TSharedPtr<SWidgetSwitcher> Switcher;
+	TSharedPtr<SDBDMenuButton> FirstEntry;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -159,8 +169,10 @@ void ADBDMainMenuHUD::BeginPlay()
 {
 	Super::BeginPlay();
 
-	UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance());
+	// The world behind the title.
+	GetWorld()->SpawnActor<ADBDMenuBackdrop>(ADBDMenuBackdrop::StaticClass(), FTransform::Identity);
 
+	UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance());
 	MenuWidget = SNew(SDBDMainMenuWidget)
 		.bShowContinue(GI && GI->HasSaveGame())
 		.OnNewGame(FDBDMainMenuAction::CreateUObject(this, &ADBDMainMenuHUD::HandleNewGame))
@@ -176,7 +188,9 @@ void ADBDMainMenuHUD::BeginPlay()
 	{
 		PC->SetShowMouseCursor(true);
 		FInputModeUIOnly InputMode;
-		InputMode.SetWidgetToFocus(MenuWidget);
+		// Focus on the first entry, so the keyboard and a gamepad can walk the menu without the mouse.
+		const TSharedPtr<SWidget> First = MenuWidget->GetFirstFocus();
+		InputMode.SetWidgetToFocus(First.IsValid() ? First : TSharedPtr<SWidget>(MenuWidget));
 		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 		PC->SetInputMode(InputMode);
 	}
@@ -217,3 +231,5 @@ void ADBDMainMenuHUD::HandleQuit()
 		UKismetSystemLibrary::QuitGame(this, PC, EQuitPreference::Quit, false);
 	}
 }
+
+#undef LOCTEXT_NAMESPACE

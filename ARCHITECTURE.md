@@ -8,7 +8,7 @@ The principles the C++ follows (and the places where it still does not). Read th
 |---|---|---|
 | **One reason to change** | A class does one job. Systems are components (`UDawnLightComponent`, `UGraceComponent`, `UDeathSystemComponent`), abilities are components, sound is `DBDAudio`, the look of glow/palette is `DBDAssets`. | `Source/DawnBeyondDeath/{Abilities,Components,Game}` |
 | **Say it once** | Anything used in more than one place has one home: asset paths and glow helpers in `Game/DBDAssets`, cutscene authoring helpers in `Game/DBDCutBuilders.h`, sound loading in `UDBDAudioLibrary`. | `DBDAssets::MakeGlow`, `DBDPalette::Gold` |
-| **Data, not code, for tuning** | Numbers a designer would change are `UPROPERTY(EditAnywhere)` on the class (footstep strides and the hint delay on `UAurenFeedbackComponent`, the Spitter's interval and range, the bolt's speed and damage), so they change in the Blueprint without a rebuild. Region content (nests, shrines, memories, traces) is data in `FDBDRegionDef`, not logic. | `AAurenCharacter.h` "Tuning", `World/DBDRegion_*.cpp` |
+| **Data, not code, for tuning** | Numbers a designer would change are `UPROPERTY(EditAnywhere)` on the class (footstep strides on `UAurenFeedbackComponent`, the Spitter's interval and range, the bolt's speed and damage), so they change in the Blueprint without a rebuild. Region content (nests, shrines, memories, traces) is data in `FDBDRegionDef`, not logic. | `AAurenCharacter.h` "Tuning", `World/DBDRegion_*.cpp` |
 | **Open for extension** | New content is a new entry, not a new `if`: a memory is one script in `DBDMemories::Build` + one `MemoryVignettes.Add`; a keepsake is a new `EDBDKeepsake` kind; a sound is a function in `make_audio.py` + a `DBDAudio::Play` call. A Spitter is a flag on `ALurkerCharacter`, not a copy of it. | `DBDMemories.cpp`, `DBDKeepsakeTypes.h`, `ENEMIES.md` |
 | **Fail soft** | Missing optional assets (sounds, overlay materials) log and are skipped; the game runs without them. Systems that need another (`Cast<UDBDGameInstance>`) check for null. | `UDBDAudioLibrary::Get`, `DBDAssets::Make*` |
 | **No hidden global state** | No `static` caches of UObjects (they go stale after a level change and crashed packaged builds - see the `region travel` note in `FINALE.md`'s history); shared objects live in subsystems with `UPROPERTY` ownership. | `UDBDAudioLibrary` |
@@ -38,6 +38,6 @@ Lower layers do not know the higher ones: components know nothing of the HUD; th
 
 ## 4. Known deviations (honest list)
 
-- `AAurenCharacter` still owns movement, interaction, death/respawn and ability input. (Footsteps and the opening hint moved to `UAurenFeedbackComponent`, 2026-10-02.)
+- `AAurenCharacter` still owns movement, interaction, death/respawn and ability input. (Footsteps moved to `UAurenFeedbackComponent`, 2026-10-02.)
 - Health lives on `ADBDCharacterBase` because Soren and the enemies (who share no closer base) are worn down by it and Pulse/Beam hit any `ADBDCharacterBase`. Auren inherits it but never loses any: his `ApplyDamage` spends Light. `IsAlive()` also asks the Death system, so it is right for him too (before 2026-10-03 it always said yes for Auren).
 - Region-specific materials (`MI_<Region>_*`) are still spelled at their single point of use. (The shared glow, crack and restore materials all go through `DBDAssets` since 2026-10-02.)

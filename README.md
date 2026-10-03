@@ -118,7 +118,7 @@ A behaviour float tracking how Auren has played — destroy vs. purify, reckless
 
 ## Controls
 
-As mapped in `Content/Input/IMC_Default`.
+As mapped in `Content/Input/IMC_Default`. In the game they are the **Controls** screen (main menu and pause menu), generated from the same asset.
 
 | Action | Keyboard | Controller |
 |---|---|---|

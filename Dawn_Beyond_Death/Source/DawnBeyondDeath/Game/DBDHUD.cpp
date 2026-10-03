@@ -1,7 +1,9 @@
 #include "Game/DBDHUD.h"
 #include "Game/DBDDialogueSubsystem.h"
 #include "Game/DBDGameInstance.h"
+#include "Game/DBDControls.h"
 #include "Game/DBDSettingsWidget.h"
+#include "Game/DBDUIStyle.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
 #include "Characters/AurenCharacter.h"
 #include "Interfaces/Interactable.h"
@@ -28,6 +30,7 @@ public:
 	SLATE_BEGIN_ARGS(SDBDHUDWidget) {}
 		SLATE_EVENT(FDBDPauseMenuAction, OnResumeClicked)
 		SLATE_EVENT(FDBDPauseMenuAction, OnLeaveClicked)
+		SLATE_ARGUMENT(TWeakObjectPtr<UDBDGameInstance>, GameInstance)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs)
@@ -176,64 +179,55 @@ public:
 				]
 			]
 
-			// Pause (DIALOGUE.md §6 - four words, nothing more).
+			// Pause (DIALOGUE.md §6 - a few words, nothing more), over the dimmed game; Controls and Settings open in place.
 			+ SOverlay::Slot()
-			.HAlign(HAlign_Center)
-			.VAlign(VAlign_Center)
 			[
-				SAssignNew(PauseRoot, SWidgetSwitcher)
+				SAssignNew(PauseLayer, SOverlay)
 				.Visibility(EVisibility::Collapsed)
-				+ SWidgetSwitcher::Slot()
+				+ SOverlay::Slot()
 				[
-				SAssignNew(PauseBox, SVerticalBox)
-
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0, 0, 0, 18))
-				[
-					SNew(STextBlock).Text(FText::FromString(TEXT("Rest")))
-					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 30))
-					.ColorAndOpacity(FLinearColor(0.97f, 0.94f, 0.86f))
+					SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.0f, 0.0f, 0.004f, 0.55f))
 				]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0, 0, 0, 6))
+				+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 				[
-					SNew(SButton)
-					.ButtonStyle(FCoreStyle::Get(), "NoBorder")
-					.ContentPadding(FMargin(6.0f, 2.0f))
-					.OnClicked_Lambda([this]() { OnResumeClicked.ExecuteIfBound(); return FReply::Handled(); })
+					SAssignNew(PauseRoot, SWidgetSwitcher)
+					+ SWidgetSwitcher::Slot()
 					[
-						SNew(STextBlock).Text(FText::FromString(TEXT("Resume")))
-						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
-						.ColorAndOpacity(FLinearColor(0.85f, 0.82f, 0.76f))
+						DBDUI::Panel(
+							SAssignNew(PauseBox, SVerticalBox)
+							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))[DBDUI::Heading(FText::FromString(TEXT("Rest")))]
+							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 26.0f))[DBDUI::Rule(200.0f)]
+							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))
+							[
+								SAssignNew(ResumeEntry, SDBDMenuButton).Label(FText::FromString(TEXT("Resume")))
+								.OnClicked(FDBDMenuClicked::CreateLambda([this]() { OnResumeClicked.ExecuteIfBound(); }))
+							]
+							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))
+							[
+								SNew(SDBDMenuButton).Label(FText::FromString(TEXT("Controls")))
+								.OnClicked(FDBDMenuClicked::CreateLambda([this]() { PauseRoot->SetActiveWidgetIndex(2); }))
+							]
+							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))
+							[
+								SNew(SDBDMenuButton).Label(FText::FromString(TEXT("Settings")))
+								.OnClicked(FDBDMenuClicked::CreateLambda([this]() { PauseRoot->SetActiveWidgetIndex(1); }))
+							]
+							+ SVerticalBox::Slot().AutoHeight()
+							[
+								SNew(SDBDMenuButton).Label(FText::FromString(TEXT("Leave"))).bDim(true)
+								.OnClicked(FDBDMenuClicked::CreateLambda([this]() { OnLeaveClicked.ExecuteIfBound(); }))
+							])
 					]
-				]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0, 0, 0, 6))
-				[
-					SNew(SButton)
-					.ButtonStyle(FCoreStyle::Get(), "NoBorder")
-					.ContentPadding(FMargin(6.0f, 2.0f))
-					.OnClicked_Lambda([this]() { PauseRoot->SetActiveWidgetIndex(1); return FReply::Handled(); })
+					+ SWidgetSwitcher::Slot()
 					[
-						SNew(STextBlock).Text(FText::FromString(TEXT("Settings")))
-						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
-						.ColorAndOpacity(FLinearColor(0.85f, 0.82f, 0.76f))
+						SNew(SDBDSettingsWidget)
+						.OnBack(FDBDSettingsBack::CreateLambda([this]() { PauseRoot->SetActiveWidgetIndex(0); }))
 					]
-				]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-				[
-					SNew(SButton)
-					.ButtonStyle(FCoreStyle::Get(), "NoBorder")
-					.ContentPadding(FMargin(6.0f, 2.0f))
-					.OnClicked_Lambda([this]() { OnLeaveClicked.ExecuteIfBound(); return FReply::Handled(); })
+					+ SWidgetSwitcher::Slot()
 					[
-						SNew(STextBlock).Text(FText::FromString(TEXT("Leave")))
-						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
-						.ColorAndOpacity(FLinearColor(0.75f, 0.72f, 0.66f))
+						SNew(SDBDControlsWidget).bInGame(true).GameInstance(InArgs._GameInstance)
+						.OnBack(FDBDControlsBack::CreateLambda([this]() { PauseRoot->SetActiveWidgetIndex(0); }))
 					]
-				]
-				]
-				+ SWidgetSwitcher::Slot()
-				[
-					SNew(SDBDSettingsWidget)
-					.OnBack(FDBDSettingsBack::CreateLambda([this]() { PauseRoot->SetActiveWidgetIndex(0); }))
 				]
 			]
 		];
@@ -303,7 +297,7 @@ public:
 	void SetPauseVisible(bool bVisible)
 	{
 		// Visible (not HitTestInvisible) so the menu buttons can receive clicks.
-		PauseRoot->SetVisibility(bVisible ? EVisibility::Visible : EVisibility::Collapsed);
+		PauseLayer->SetVisibility(bVisible ? EVisibility::Visible : EVisibility::Collapsed);
 		PauseRoot->SetActiveWidgetIndex(0);
 		bPauseOpen = bVisible;
 	}
@@ -318,7 +312,7 @@ public:
 	{
 		if (bPauseOpen && (InKeyEvent.GetKey() == EKeys::Escape || InKeyEvent.GetKey() == EKeys::Gamepad_Special_Right))
 		{
-			if (PauseRoot->GetActiveWidgetIndex() == 1)
+			if (PauseRoot->GetActiveWidgetIndex() != 0)
 			{
 				PauseRoot->SetActiveWidgetIndex(0);
 			}
@@ -404,6 +398,14 @@ private:
 	TSharedPtr<STextBlock> DeathLineText;
 	TSharedPtr<SVerticalBox> PauseBox;
 	TSharedPtr<SWidgetSwitcher> PauseRoot;
+	TSharedPtr<SOverlay> PauseLayer;
+	TSharedPtr<SDBDMenuButton> ResumeEntry;
+
+public:
+	/** Where keyboard and gamepad navigation starts when the pause menu opens. */
+	TSharedPtr<SWidget> GetPauseFocus() const { return ResumeEntry.IsValid() ? StaticCastSharedPtr<SWidget>(ResumeEntry->GetButton()) : nullptr; }
+
+private:
 
 	FDBDPauseMenuAction OnResumeClicked;
 	FDBDPauseMenuAction OnLeaveClicked;
@@ -443,7 +445,18 @@ void ADBDHUD::BeginPlay()
 {
 	Super::BeginPlay();
 
+	// This HUD exists only in play, so play gets the keys and the mouse. The main menu leaves the viewport in UI-only
+	// input with a cursor (so its buttons get the keyboard), and that survives the level change: without this, after
+	// New Game or Continue every key went to a menu that no longer existed.
+	if (APlayerController* PC = GetOwningPlayerController())
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->SetShowMouseCursor(false);
+		PC->FlushPressedKeys();
+	}
+
 	HUDWidget = SNew(SDBDHUDWidget)
+		.GameInstance(Cast<UDBDGameInstance>(GetGameInstance()))
 		.OnResumeClicked(FDBDPauseMenuAction::CreateUObject(this, &ADBDHUD::TogglePause))
 		.OnLeaveClicked(FDBDPauseMenuAction::CreateUObject(this, &ADBDHUD::HandleLeaveToMainMenu));
 	if (GEngine && GEngine->GameViewport)
@@ -481,7 +494,9 @@ void ADBDHUD::HandleAbilityUnlocked(EDBDAbility Ability)
 {
 	if (HUDWidget.IsValid())
 	{
-		HUDWidget->ShowAbilityNotice(DBDAbility::DisplayName(Ability), DBDAbility::ControlHint(Ability));
+		const FName Action = DBDControls::ActionFor(Ability);
+		const FText Keys = FText::Format(NSLOCTEXT("DBDHUD", "AbilityKeys", "{0}   /   {1}"), DBDControls::KeysFor(Action, false), DBDControls::KeysFor(Action, true));
+		HUDWidget->ShowAbilityNotice(DBDAbility::DisplayName(Ability), Keys);
 	}
 }
 
@@ -599,7 +614,9 @@ void ADBDHUD::TogglePause()
 		FInputModeUIOnly InputMode;
 		if (HUDWidget.IsValid())
 		{
-			InputMode.SetWidgetToFocus(HUDWidget);
+			// the first entry, so the keyboard and a gamepad can walk the menu; Escape still reaches the widget
+			const TSharedPtr<SWidget> First = HUDWidget->GetPauseFocus();
+			InputMode.SetWidgetToFocus(First.IsValid() ? First : TSharedPtr<SWidget>(HUDWidget));
 		}
 		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 		PC->SetInputMode(InputMode);
