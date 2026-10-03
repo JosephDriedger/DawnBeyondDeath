@@ -24,6 +24,7 @@
 #include "Game/DBDGameUserSettings.h"
 #include "Game/DBDHUD.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/PointLightComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -551,6 +552,16 @@ void AAurenCharacter::OnDeath_Implementation(AActor* DamageCauser, const FString
 		&AAurenCharacter::ExecuteRespawn,
 		MontageDuration,
 		false);
+
+	// Black before the cut to the shrine: the jump, and the ground there being built, are never seen.
+	GetWorldTimerManager().SetTimer(RespawnFadeTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		APlayerController* PC = Cast<APlayerController>(Controller);
+		if (PC && PC->PlayerCameraManager)
+		{
+			PC->PlayerCameraManager->StartCameraFade(0.0f, 1.0f, RespawnFadeOut, FLinearColor::Black, false, /*bHoldWhenFinished=*/true);
+		}
+	}), FMath::Max(0.05f, MontageDuration - RespawnFadeOut), false);
 }
 
 void AAurenCharacter::ExecuteRespawn()
@@ -559,6 +570,11 @@ void AAurenCharacter::ExecuteRespawn()
 	if (Death)
 	{
 		Death->AcceptGrace();
+	}
+	APlayerController* PC = Cast<APlayerController>(Controller);
+	if (PC && PC->PlayerCameraManager)
+	{
+		PC->PlayerCameraManager->StartCameraFade(1.0f, 0.0f, RespawnFadeIn, FLinearColor::Black, false, false);
 	}
 
 	if (DawnLight)

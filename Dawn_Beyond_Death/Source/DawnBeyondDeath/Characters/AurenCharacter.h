@@ -220,7 +220,11 @@ private:
 	FString PendingDeathCause;
 
 	FTimerHandle RespawnTimer;
+	FTimerHandle RespawnFadeTimer;
 	FTimerHandle InputRestoreTimer;
+	/** The world takes him back behind black: out over the end of his fall, back up as he rises at the shrine. */
+	static constexpr float RespawnFadeOut = 0.6f;
+	static constexpr float RespawnFadeIn = 1.0f;
 	bool bKneeling = false;
 	void RestoreInputAfterWake();
 	void GetUpAfterDeath();
