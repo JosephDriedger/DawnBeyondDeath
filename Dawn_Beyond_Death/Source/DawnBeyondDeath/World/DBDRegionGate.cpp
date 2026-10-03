@@ -7,6 +7,7 @@
 #include "Components/SphereComponent.h"
 #include "Game/DBDGameInstance.h"
 #include "Game/DBDHUD.h"
+#include "Game/DBDTravel.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -85,5 +86,5 @@ void ADBDRegionGate::OnOverlap(UPrimitiveComponent* Comp, AActor* Other, UPrimit
 		const float Grace = Auren->GetGraceSystem() ? Auren->GetGraceSystem()->GetGraceNormalized() : 0.0f;
 		GI->SaveSnapshot(Deaths, Rep, Grace);
 	}
-	UGameplayStatics::OpenLevel(this, NextLevel);
+	DBDTravel::FadeAndOpen(this, NextLevel);
 }

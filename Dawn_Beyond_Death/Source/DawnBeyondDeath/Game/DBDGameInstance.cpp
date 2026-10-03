@@ -6,6 +6,7 @@
 #include "Components/GraceComponent.h"
 #include "Components/RepentanceComponent.h"
 #include "Game/DBDSaveGame.h"
+#include "Game/DBDTravel.h"
 #include "Kismet/GameplayStatics.h"
 
 namespace
@@ -178,6 +179,6 @@ bool UDBDGameInstance::LoadSaveGameAndTravel()
 	bHasSnapshot         = true;
 	bShouldResumeAtLastShrine = true;
 
-	UGameplayStatics::OpenLevel(this, FName(*Save->LastLevelName));
+	DBDTravel::FadeAndOpen(this, FName(*Save->LastLevelName));
 	return true;
 }

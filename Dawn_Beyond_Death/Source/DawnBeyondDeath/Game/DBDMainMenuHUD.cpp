@@ -4,6 +4,7 @@
 #include "Game/DBDGameInstance.h"
 #include "Game/DBDMenuBackdrop.h"
 #include "Game/DBDSettingsWidget.h"
+#include "Game/DBDTravel.h"
 #include "Game/DBDUIStyle.h"
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
@@ -169,8 +170,9 @@ void ADBDMainMenuHUD::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// The world behind the title.
+	// The world behind the title, fading up out of black.
 	GetWorld()->SpawnActor<ADBDMenuBackdrop>(ADBDMenuBackdrop::StaticClass(), FTransform::Identity);
+	DBDTravel::FadeIn(this, 2.0f);
 
 	UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance());
 	MenuWidget = SNew(SDBDMainMenuWidget)
@@ -213,7 +215,7 @@ void ADBDMainMenuHUD::HandleNewGame()
 	{
 		GI->ResetForNewGame();
 	}
-	UGameplayStatics::OpenLevel(this, FName(TEXT("/Game/Maps/Regions/Lvl_AshenRise")));
+	DBDTravel::FadeAndOpen(this, FName(TEXT("/Game/Maps/Regions/Lvl_AshenRise")));
 }
 
 void ADBDMainMenuHUD::HandleContinue()

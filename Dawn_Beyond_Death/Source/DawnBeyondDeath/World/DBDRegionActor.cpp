@@ -24,6 +24,7 @@
 #include "World/DBDRegionGate.h"
 #include "World/DBDCatastrophe.h"
 #include "Game/DBDHUD.h"
+#include "Game/DBDTravel.h"
 #include "World/DBDDialogueTrigger.h"
 #include "World/DBDSorenAppearScene.h"
 #include "World/DBDLightGraceEvent.h"
@@ -199,6 +200,8 @@ void ADBDRegionActor::StartRegion()
 	BuildBeacon();
 	BuildWayOn();
 	ConfigureLight();
+	// Arriving: up out of black, and the place's name a moment later
+	if (UGameplayStatics::GetPlayerPawn(this, 0)) DBDTravel::FadeIn(this);
 	// The place's name, a moment after arriving (not behind the main menu: no one is playing there).
 	GetWorldTimerManager().SetTimer(TitleTimer, this, &ADBDRegionActor::ShowTitle, TitleDelay, false);
 

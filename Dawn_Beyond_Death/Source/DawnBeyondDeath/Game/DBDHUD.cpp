@@ -3,6 +3,7 @@
 #include "Game/DBDGameInstance.h"
 #include "Game/DBDControls.h"
 #include "Game/DBDSettingsWidget.h"
+#include "Game/DBDTravel.h"
 #include "Game/DBDUIStyle.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
 #include "Characters/AurenCharacter.h"
@@ -733,5 +734,9 @@ void ADBDHUD::HandleLeaveToMainMenu()
 	{
 		GI->WriteSaveGame();
 	}
-	UGameplayStatics::OpenLevel(this, FName(TEXT("/Game/Maps/Lvl_MainMenu")));
+	if (bPaused)
+	{
+		TogglePause();      // close the menu and unpause: the fade runs on the game clock
+	}
+	DBDTravel::FadeAndOpen(this, FName(TEXT("/Game/Maps/Lvl_MainMenu")));
 }
