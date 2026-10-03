@@ -335,6 +335,14 @@ void ADBDRegionActor::BuildBeacon()
 	ApplyBuilder(Beacon, B, false, false);
 }
 
+bool ADBDRegionActor::HasRoomToStand(const FVector& P) const
+{
+	// A Lurker-sized capsule against the world's static geometry (the chunk's collision has cooked by now: encounters
+	// wait for it, see PendingSpawnTimer).
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DBDRoomToStand), false);
+	return !GetWorld()->OverlapBlockingTestByChannel(P + FVector(0, 0, 20.0f), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(50.0f, 90.0f), Params);
+}
+
 void ADBDRegionActor::BuildWayOn()
 {
 	// The way on is where pale light rises: Breaking Dawn's pillar at the end of the world, and one like it over every
@@ -712,9 +720,17 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		if (bNearShrine) continue;                                     // no nest within 40 m of a shrine
 		for (int32 i = 0; i < N.Count; ++i)
 		{
-			const float A = R.Range(0, 2 * PI);
-			const float D = R.Range(200.0f, 1200.0f);
-			const FVector P = Def->GroundAt(N.Pos.X + FMath::Cos(A) * D, N.Pos.Y + FMath::Sin(A) * D, 130.0f);
+			// A few tries for a spot with room to stand: never inside a wall, a ruin or a landmark.
+			FVector P = FVector::ZeroVector;
+			bool bClear = false;
+			for (int32 Try = 0; Try < 8 && !bClear; ++Try)
+			{
+				const float A = R.Range(0, 2 * PI);
+				const float D = R.Range(200.0f, 1200.0f);
+				P = Def->GroundAt(N.Pos.X + FMath::Cos(A) * D, N.Pos.Y + FMath::Sin(A) * D, 130.0f);
+				bClear = HasRoomToStand(P);
+			}
+			if (!bClear) continue;
 			const bool bSpit = N.Count >= 4 && i == N.Count - 1 && (Def->Id == TEXT("Veilwood") || Def->Id == TEXT("Cathedral"));
 			const FRotator LYaw(0, R.Range(0, 360), 0);
 			AActor* L = World->SpawnActorDeferred<AActor>(LurkerClass, FTransform(LYaw, P), nullptr, nullptr, Params.SpawnCollisionHandlingOverride);

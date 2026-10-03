@@ -194,6 +194,8 @@ private:
 	void BuildFarTerrain();
 	void BuildBeacon();
 	void BuildWayOn();
+	/** Room for an enemy to stand at P (ground + 130 cm): no wall, ruin or landmark in the way. */
+	bool HasRoomToStand(const FVector& P) const;
 	bool IsGateOpen(const FDBDGateSpawn& Gate) const;
 	void HandleStoryBeat(FName BeatId);
 	void AnnounceNextAbility();
