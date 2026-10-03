@@ -21,6 +21,7 @@
 #include "ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 #include "World/DBDRegionGate.h"
+#include "World/DBDCatastrophe.h"
 #include "World/DBDDialogueTrigger.h"
 #include "World/DBDSorenAppearScene.h"
 #include "World/DBDLightGraceEvent.h"
@@ -196,6 +197,10 @@ void ADBDRegionActor::StartRegion()
 	BuildBeacon();
 	BuildWayOn();
 	ConfigureLight();
+	if (Def->bCatastrophe)
+	{
+		GetWorld()->SpawnActor<ADBDCatastrophe>(ADBDCatastrophe::StaticClass(), GetActorLocation(), FRotator::ZeroRotator);
+	}
 
 	// Generate the ground under the start immediately so Auren never falls through an unbuilt world.
 	FVector2D Start = StartOverride.IsNearlyZero() ? Def->PlayerStart : StartOverride;
@@ -940,6 +945,14 @@ void ADBDRegionActor::SetSkyOverride(const FLinearColor& Zenith, const FLinearCo
 	}
 	if (Sun) Sun->SetIntensity(A.SunIntensity * SunScale);
 	if (Fill) Fill->SetIntensity(A.FillIntensity * SunScale);
+}
+
+void ADBDRegionActor::SetSkyGlowScale(float Scale)
+{
+	if (Def && SkyMID)
+	{
+		SkyMID->SetScalarParameterValue(TEXT("GlowStrength"), Def->Atmosphere().GlowStrength * Scale);
+	}
 }
 
 void ADBDRegionActor::ClearSkyOverride()

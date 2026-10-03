@@ -452,6 +452,23 @@ def bolt_break():
     return reverb(mix(ring * 0.7, crack), 1.0, 0.2, 31)
 
 
+def impact():
+    # a block of the falling city striking the ground: a deep thud, then stone breaking and settling
+    n = int(2.2 * SR)
+    thud = sweep(95, 32, 0.6) * env_exp(int(0.6 * SR), 0.18)
+    body = lp(noise(0.5), 300) * env_exp(int(0.5 * SR), 0.09) * 0.9
+    crumble = bp(noise(2.2), 400, 3500) * env_ar(n, 0.05, 1.9) * slow_lfo(2.2, 9.0, 0.7, 5) * 0.35
+    return reverb(mix(thud * 1.1, body, crumble), 2.4, 0.3, 41)
+
+
+def rumble():
+    # a building coming down somewhere far off: long, low, rolling
+    n = int(6.0 * SR)
+    roll = lp(pink(6.0), 140) * env_ar(n, 1.2, 4.0) * slow_lfo(6.0, 1.3, 0.6, 9)
+    cracks = bp(noise(6.0), 300, 1200) * env_ar(n, 2.0, 3.5) * slow_lfo(6.0, 6.0, 0.9, 13) * 0.15
+    return reverb(mix(roll, cracks), 4.0, 0.4, 43)
+
+
 def ui_click():
     n = int(0.09 * SR)
     return sine(1200, 0.09) * env_exp(n, 0.02) * 0.6 + bp(noise(0.09), 2000, 6000) * env_exp(n, 0.004) * 0.3
@@ -478,6 +495,7 @@ CUES = {
     "Memory_In": (memory_in, 0.65, False), "Memory_Out": (memory_out, 0.6, False),
     "End_Purify": (end_purify, 0.8, False), "End_Elim": (end_elim, 0.8, False),
     "Spit": (spit, 0.75, False), "Bolt_Break": (bolt_break, 0.7, False),
+    "Impact": (impact, 0.9, False), "Rumble": (rumble, 0.7, False),
     "Ui_Click": (ui_click, 0.6, False), "Ui_Hover": (ui_hover, 0.45, False),
 }
 

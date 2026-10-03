@@ -84,6 +84,9 @@ public:
 	void SetSkyOverride(const FLinearColor& Zenith, const FLinearColor& Horizon, float GlowScale, float SunScale);
 	void ClearSkyOverride();
 
+	/** Scales the sky's glow (1 = the region's own): a distant collapse makes the burning horizon flare. */
+	void SetSkyGlowScale(float Scale);
+
 	/** Horizontal direction of the sky's glow (the Breaking Dawn: where the sun comes up). */
 	FVector GetSunriseDirection() const;
 

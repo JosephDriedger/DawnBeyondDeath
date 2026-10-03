@@ -36,4 +36,6 @@ namespace DBDPalette
 	inline const FLinearColor WarmLight(1.0f, 0.80f, 0.45f);
 	inline const FLinearColor Violet(0.55f, 0.30f, 1.0f);
 	inline const FLinearColor Cold(0.45f, 0.55f, 0.75f);
+	/** Fire: the burning city, what falls out of its sky. */
+	inline const FLinearColor Ember(1.0f, 0.36f, 0.08f);
 }

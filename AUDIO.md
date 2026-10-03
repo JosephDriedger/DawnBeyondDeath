@@ -82,7 +82,7 @@ prints peak, RMS and loop-seam error per file (no clipping, quiet beds, seamless
 
 ## 5. Built (2026-10-02)
 
-All 34 cues are synthesised (`Tools/audio/make_audio.py`), imported to `/Game/Audio` (`import_audio.py`) and played through `Game/DBDAudio`.
+All the cues (38 by 2026-10-03, with the Spitter's `Spit`/`Bolt_Break` and the wasteland's `Impact`/`Rumble`) are synthesised (`Tools/audio/make_audio.py`), imported to `/Game/Audio` (`import_audio.py`) and played through `Game/DBDAudio`.
 Hooks: region bed + Light shimmer (`UDBDAudioDirector`, per map), Pulse, Beam hum loop, Light Step, Sanctum, hurt, death, respawn,
 footsteps (one tap per stride), kneel, grace, ability unlock, lantern, Lurker lunge/death, Corrupt attack moan, purify, destroy, Soren
 appear/strike/wrath/phase break, the Soren fight loop (the bed steps back under it), memory in/out, the ending sting on the end card,

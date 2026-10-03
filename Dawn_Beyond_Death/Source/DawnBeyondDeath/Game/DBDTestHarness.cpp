@@ -30,6 +30,7 @@
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
 #include "World/DBDArenaPillar.h"
+#include "World/DBDCatastrophe.h"
 #include "World/DBDRegionActor.h"
 
 namespace
@@ -238,6 +239,16 @@ TConstArrayView<UDBDTestHarness::FVerb> UDBDTestHarness::Verbs()
 		// --- enemies
 		{ TEXT("spawn"), true, TEXT("spawn=<Lurker|Spitter|Corrupt|KneelCorrupt|Soren>@<distance>[,<side>]  the spawned actor becomes \"e\""), [](FH& H, const FStep& S, AAurenCharacter*) { H.Spawn(S.Args); } },
 		{ TEXT("e"), false, TEXT("e=attack|hit|kill|purify|strike|wrath|finish|kneel|watch|idle  act on the spawned actor"), [](FH& H, const FStep& S, AAurenCharacter*) { H.Enemy(S.Args.ToLower()); } },
+
+		// --- the wasteland
+		{ TEXT("debris"), true, TEXT("debris                     a burning block falls now where Auren looks (Ashen Rise)"), [](FH& H, const FStep&, AAurenCharacter*)
+		{
+			if (ADBDCatastrophe* C = FindLastActor<ADBDCatastrophe>(H.GetWorld())) C->DropNow();
+		} },
+		{ TEXT("collapse"), false, TEXT("collapse                   something far off comes down now (Ashen Rise)"), [](FH& H, const FStep&, AAurenCharacter*)
+		{
+			if (ADBDCatastrophe* C = FindLastActor<ADBDCatastrophe>(H.GetWorld())) C->CollapseNow();
+		} },
 
 		// --- the finale
 		{ TEXT("boss"), false, TEXT("boss=<label>               log Soren's phase, health, pillars, Lurkers"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.LogBoss(S.Args, A); } },
