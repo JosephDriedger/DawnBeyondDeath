@@ -112,13 +112,39 @@ void ADBDSorenAppearScene::BeginWalkAway()
 		return;
 	}
 
-	WalkTarget = Soren->GetActorLocation() + Soren->GetActorForwardVector() * WalkAwayDistance;
-	Soren->SetActorRotation((WalkTarget - Soren->GetActorLocation()).Rotation());
+	WalkTarget = Soren->GetActorLocation() + ChooseWalkAwayDirection() * WalkAwayDistance;
+	Soren->SetActorRotation((WalkTarget - Soren->GetActorLocation()).GetSafeNormal2D().Rotation());
 	bWalking = true;
+	StuckSeconds = 0.0f;
 
 	const float WalkSpeed = FMath::Max(Soren->GetCharacterMovement()->MaxWalkSpeed, 1.0f);
 	const float VanishDelay = FMath::Max(HoldSeconds - StandSeconds, WalkAwayDistance / WalkSpeed);
 	GetWorldTimerManager().SetTimer(VanishTimer, this, &ADBDSorenAppearScene::VanishSoren, VanishDelay, false);
+}
+
+FVector ADBDSorenAppearScene::ChooseWalkAwayDirection() const
+{
+	const FVector From = Soren->GetActorLocation();
+	const APawn* Auren = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+	FVector Away = Auren ? (From - Auren->GetActorLocation()).GetSafeNormal2D() : Soren->GetActorForwardVector().GetSafeNormal2D();
+	if (Away.IsNearlyZero()) Away = Soren->GetActorForwardVector().GetSafeNormal2D();
+
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DBDSorenWalkAway), false, Soren);
+	if (Auren) Params.AddIgnoredActor(Auren);
+	const FCollisionObjectQueryParams Objects(ECC_WorldStatic);
+	FVector Best = Away;
+	float BestClear = -1.0f;
+	for (const float Turn : {0.0f, 30.0f, -30.0f, 60.0f, -60.0f, 90.0f, -90.0f, 135.0f, -135.0f})
+	{
+		const FVector Dir = Away.RotateAngleAxis(Turn, FVector::UpVector);
+		FHitResult Hit;
+		const FVector Chest = From + FVector(0.0f, 0.0f, 40.0f);
+		const float Clear = GetWorld()->LineTraceSingleByObjectType(Hit, Chest, Chest + Dir * WalkAwayDistance, Objects, Params)
+			? Hit.Distance : WalkAwayDistance;
+		if (Clear >= WalkAwayDistance - 1.0f) return Dir;   // open the whole way: the least turn wins
+		if (Clear > BestClear) { BestClear = Clear; Best = Dir; }
+	}
+	return Best;
 }
 
 void ADBDSorenAppearScene::Tick(float DeltaTime)
@@ -129,6 +155,13 @@ void ADBDSorenAppearScene::Tick(float DeltaTime)
 
 	const FVector Dir = (WalkTarget - Soren->GetActorLocation()).GetSafeNormal();
 	Soren->AddMovementInput(Dir);
+
+	// If something still stops him (a step, a fallen block), he does not walk on the spot: he fades.
+	StuckSeconds = Soren->GetVelocity().Size2D() < 20.0f ? StuckSeconds + DeltaTime : 0.0f;
+	if (StuckSeconds > 0.75f)
+	{
+		VanishSoren();
+	}
 }
 
 void ADBDSorenAppearScene::BeginCombat()
@@ -156,6 +189,7 @@ void ADBDSorenAppearScene::BeginCombat()
 void ADBDSorenAppearScene::VanishSoren()
 {
 	bWalking = false;
+	GetWorldTimerManager().ClearTimer(VanishTimer);   // he may fade early (stuck) before the timer
 
 	if (Soren)
 	{

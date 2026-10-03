@@ -53,7 +53,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Story")
 	float HoldSeconds = 4.0f;
 
-	/** Distance Soren walks (along his own forward vector at spawn) before vanishing. */
+	/** Distance Soren walks before vanishing: away from Auren, along the clearest way (never into a wall). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Story")
 	float WalkAwayDistance = 1200.0f;
 
@@ -90,6 +90,8 @@ private:
 	bool bFired = false;
 	bool bWalking = false;
 	FVector WalkTarget = FVector::ZeroVector;
+	/** Seconds he has been walking without getting anywhere; past a moment he simply fades. */
+	float StuckSeconds = 0.0f;
 
 	FTimerHandle WalkTimer;
 	FTimerHandle SpeakTimer;
@@ -106,6 +108,8 @@ private:
 
 	void SpeakNextLine();
 	void BeginWalkAway();
+	/** Away from Auren, turned as little as needed to find open ground for the whole walk. */
+	FVector ChooseWalkAwayDirection() const;
 	void VanishSoren();
 	void BeginCombat();
 };
