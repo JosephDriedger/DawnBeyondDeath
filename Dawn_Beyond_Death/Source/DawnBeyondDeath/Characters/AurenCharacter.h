@@ -192,6 +192,8 @@ protected:
 private:
 	bool bSprintHeld = false;
 	float StepDistance = 0.0f;
+	/** World time of the last hit he took: Health only mends after a few quiet seconds. */
+	float LastDamageTime = -100.0f;
 
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);

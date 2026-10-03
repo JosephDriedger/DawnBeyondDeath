@@ -118,6 +118,7 @@ void AAurenCharacter::NotifyDialogueOfCombat()
 void AAurenCharacter::OnHit(float Amount, AActor* DamageCauser)
 {
 	NotifyDialogueOfCombat();
+	LastDamageTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
 	DBDAudio::Play(this, TEXT("Hurt"), 0.8f, FMath::RandRange(0.92f, 1.08f));
 
 	if (NativeAnim)
@@ -244,6 +245,13 @@ void AAurenCharacter::Tick(float DeltaTime)
 	if (DawnLight && AurenPointLight)
 	{
 		AurenPointLight->SetIntensity(DawnLight->CurrentLight * MaxLightIntensity);
+	}
+
+	// Health mends on its own once he has gone a few seconds without being hit (it never came back at all: a hit
+	// early in the game, or one death - which used to put him back at 30 % - stayed with him to the end).
+	if (DeathSystem && DeathSystem->IsAlive() && CurrentHealth < MaxHealth && GetWorld() && GetWorld()->GetTimeSeconds() - LastDamageTime > 6.0f)
+	{
+		Heal(3.0f * DeltaTime);
 	}
 
 	// footsteps: one soft tap per stride while he walks on the ground
@@ -427,6 +435,7 @@ void AAurenCharacter::BeginKneel()
 {
 	if (bKneeling || !NativeAnim) return;
 	bKneeling = true;
+	Heal(MaxHealth);   // kneeling at a shrine mends him fully
 	DBDAudio::Play(this, TEXT("Kneel"));
 	if (Beam && Beam->bBeamActive) Beam->StopBeam();
 	GetCharacterMovement()->StopMovementImmediately();
@@ -586,7 +595,7 @@ void AAurenCharacter::ExecuteRespawn()
 		Death->AcceptGrace();
 	}
 
-	CurrentHealth = MaxHealth * 0.3f;
+	CurrentHealth = MaxHealth * 0.6f;
 	if (DawnLight)
 	{
 		DawnLight->RestoreLight(PendingLightRestore);

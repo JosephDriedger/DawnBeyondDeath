@@ -204,7 +204,9 @@ void ASorenCharacter::EnterPhase(int32 Number)
 	LurkerCallLeft = 0.0f;
 	ExtinguishLeft = Tuning().ExtinguishInterval;
 
-	if (Tuning().ExtinguishInterval > 0.0f && Pillars.Num() == 0)
+	// The ring of pillar-lights stands from the first phase: lit ground to fall back to and recharge on. Only in
+	// phase 3 does he start putting them out.
+	if (Pillars.Num() == 0)
 	{
 		SpawnPillars();
 	}
