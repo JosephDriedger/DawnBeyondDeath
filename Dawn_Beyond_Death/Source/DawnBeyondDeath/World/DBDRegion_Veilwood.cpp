@@ -167,6 +167,7 @@ namespace
 			A.SkyLightIntensity = 1.6f;
 			A.FillColor = FLinearColor(0.5f, 0.38f, 0.85f);
 			A.FillIntensity = 1.3f;
+			A.ExposureBias = 0.9f;               // dark, but not so dark that the bark, the ground and the road are lost
 			A.FillRotation = FRotator(-20.0f, 200.0f, 0.0f);
 			A.ParticleColor = FLinearColor(0.35f, 1.0f, 0.75f);
 			A.ParticleCount = 700;
