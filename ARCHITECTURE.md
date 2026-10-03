@@ -39,6 +39,6 @@ Lower layers do not know the higher ones: components know nothing of the HUD; th
 ## 4. Known deviations (honest list)
 
 - `AAurenCharacter` still owns movement, interaction, death/respawn and ability input. (Footsteps and the opening hint moved to `UAurenFeedbackComponent`, 2026-10-02.)
-- Auren inherits a Health value from `ADBDCharacterBase` that plays no part for him (Light is his only vital resource); it would be clearer to move Health down to the enemies.
+- Health lives on `ADBDCharacterBase` because Soren and the enemies (who share no closer base) are worn down by it and Pulse/Beam hit any `ADBDCharacterBase`. Auren inherits it but never loses any: his `ApplyDamage` spends Light. `IsAlive()` also asks the Death system, so it is right for him too (before 2026-10-03 it always said yes for Auren).
 - Region-specific materials (`MI_<Region>_*`) are still spelled at their single point of use. (The shared glow, crack and restore materials all go through `DBDAssets` since 2026-10-02.)
 - `DBDCutscene.cpp` (about 1000 lines) mixes playback, camera and prop spawning.

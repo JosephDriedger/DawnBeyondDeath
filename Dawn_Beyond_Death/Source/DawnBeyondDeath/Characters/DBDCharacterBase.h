@@ -31,6 +31,8 @@ public:
 	FOnDamageReceived OnDamageReceived;
 
 	// ── Health ────────────────────────────────────────────────────────────────
+	// Soren and the enemies are worn down by Health. Auren is not: his ApplyDamage spends Light, and he dies through
+	// his Death system when it runs out, so his Health simply stays full.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Health")
 	float MaxHealth = 100.0f;
 
@@ -40,8 +42,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Dawn|Health")
 	float GetHealthNormalized() const { return MaxHealth > 0.0f ? CurrentHealth / MaxHealth : 0.0f; }
 
+	/** Health left and not in the middle of dying (the Death system) - right for Auren too. */
 	UFUNCTION(BlueprintPure, Category="Dawn|Health")
-	bool IsAlive() const { return CurrentHealth > 0.0f; }
+	bool IsAlive() const;
 
 	// ── Damage ────────────────────────────────────────────────────────────────
 	UFUNCTION(BlueprintCallable, Category="Dawn|Health")

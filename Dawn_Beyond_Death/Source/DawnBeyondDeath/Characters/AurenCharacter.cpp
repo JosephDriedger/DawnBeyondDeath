@@ -554,7 +554,6 @@ void AAurenCharacter::ExecuteRespawn()
 		Death->AcceptGrace();
 	}
 
-	CurrentHealth = MaxHealth * 0.3f;
 	if (DawnLight)
 	{
 		DawnLight->RestoreLight(PendingLightRestore);
@@ -613,7 +612,6 @@ void AAurenCharacter::DBDUnlockAll()
 void AAurenCharacter::DBDRefill()
 {
 	if (DawnLight) DawnLight->RestoreLight(DawnLight->MaxLight);
-	CurrentHealth = MaxHealth;
 }
 
 void AAurenCharacter::DBDMercy(int32 Purified, int32 Destroyed)

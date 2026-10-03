@@ -60,6 +60,11 @@ void ADBDCharacterBase::BeginRestoration(float Seconds, float Delay)
 	RestoreDelayLeft = FMath::Max(Delay, 0.0f);
 }
 
+bool ADBDCharacterBase::IsAlive() const
+{
+	return CurrentHealth > 0.0f && (!DeathSystem || DeathSystem->IsAlive());
+}
+
 void ADBDCharacterBase::ApplyDamage(float Amount, AActor* DamageCauser, const FString& DamageCause)
 {
 	if (!DeathSystem->IsAlive()) return;
