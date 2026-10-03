@@ -13,7 +13,7 @@ A third-person narrative action game built in Unreal Engine 5.8. You play as Aur
 | **Engine** | Unreal Engine 5.8 |
 | **Platform** | Windows (primary) |
 | **Architecture** | C++ first (systems, characters, worlds, animation layer) · Blueprint only where it is the better tool |
-| **Status** | In development — core systems, native C++ animation layer, all four procedural regions, the dialogue/subtitle/HUD layer and the first story-director beats (Ashen Rise) are in; the rest of the story director and encounter polish next |
+| **Status** | Playable start to finish and packages to a Windows build: four procedural regions, the abilities, Soren's thread of memories through every region, the three-phase fight and both endings (Purification / Elimination), the dialogue/subtitle/HUD layer and synthesised sound. **Not yet playtested by hand** - balance (the fight, Lurkers, Sanctum) and the sound mix are untuned; see FINALE.md, SOREN.md and AUDIO.md |
 
 ---
 
@@ -80,7 +80,7 @@ Each region is a large, explorable space with landmarks, secrets and multiple ro
 | **Ashen Rise** | Resurrection site. First encounters with Lurkers and Corrupts. Auren begins here with no context. |
 | **Veilwood** | Dense, occluded. Soren's influence heaviest here. Echo memories begin surfacing. |
 | **Cathedral of Silence** | Auren learns the full truth of his death through his own Echo memories. |
-| **The Breaking Dawn** | Final confrontation with Soren. The fight cannot be won by force. |
+| **The Breaking Dawn** | The road back, then a three-phase fight with Soren on the Dawn Terrace. Mercy shown along the way decides the ending. |
 
 ---
 
