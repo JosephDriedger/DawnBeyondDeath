@@ -91,6 +91,62 @@ F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
 F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
 
 
+TEX = "/Game/World/Textures"
+
+
+def tex_param(mat, name, tex_name, sampler, x, y):
+    """A texture object parameter (for custom HLSL), defaulting to one of the generated surface textures."""
+    n = node(mat, unreal.MaterialExpressionTextureObjectParameter, x, y)
+    n.set_editor_property("parameter_name", name)
+    n.set_editor_property("texture", unreal.load_asset("%s/%s" % (TEX, tex_name)))
+    n.set_editor_property("sampler_type", sampler)
+    return n
+
+
+COLOR = unreal.MaterialSamplerType.SAMPLERTYPE_COLOR
+NORMAL = unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL
+MASKS = unreal.MaterialSamplerType.SAMPLERTYPE_MASKS
+
+# Triplanar in world space, no UVs needed: walls get (along the wall, down), floors (x, y), so courses stay level and bark
+# runs up a trunk. The normal maps store r = -dh/du, g = +dh/dv; the surface bends by r*T - g*B where T, B are the world
+# directions of u and v on each projection - which holds on either side of a wall, so no tangents are needed.
+TRI_COMMON = """
+float3 n = normalize(N);
+float3 w = pow(abs(n), 6.0); w /= (w.x + w.y + w.z);
+float2 ux = float2(WP.y, -WP.z) / S;
+float2 uy = float2(WP.x, -WP.z) / S;
+float2 uz = WP.xy / S;
+"""
+TRI_SAMPLE3 = """
+float3 tx = Texture2DSample(T, TSampler, ux).rgb;
+float3 ty = Texture2DSample(T, TSampler, uy).rgb;
+float3 tz = Texture2DSample(T, TSampler, uz).rgb;
+return tx * w.x + ty * w.y + tz * w.z;
+"""
+TRI_NORMAL = """
+float2 sx = Texture2DSample(T, TSampler, ux).rg * 2.0 - 1.0;
+float2 sy = Texture2DSample(T, TSampler, uy).rg * 2.0 - 1.0;
+float2 sz = Texture2DSample(T, TSampler, uz).rg * 2.0 - 1.0;
+float3 px = sx.x * float3(0, 1, 0) - sx.y * float3(0, 0, -1);
+float3 py = sy.x * float3(1, 0, 0) - sy.y * float3(0, 0, -1);
+float3 pz = sz.x * float3(1, 0, 0) - sz.y * float3(0, 1, 0);
+return normalize(n + (px * w.x + py * w.y + pz * w.z) * K);
+"""
+
+
+def triplanar(mat, kind, wp, nrm, texnode, scale, k, x, y, desc):
+    code = TRI_COMMON + (TRI_NORMAL if kind == "normal" else TRI_SAMPLE3)
+    ins = ["WP", "N", "T", "S"] + (["K"] if kind == "normal" else [])
+    c = custom(mat, code, ins, F3, x, y, desc)
+    wire(wp, "", c, "WP")
+    wire(nrm, "", c, "N")
+    wire(texnode, "", c, "T")
+    wire(scale, "", c, "S")
+    if kind == "normal":
+        wire(k, "", c, "K")
+    return c
+
+
 def wire(src, out, dst, name):
     mel.connect_material_expressions(src, out, dst, name)
 
@@ -98,6 +154,7 @@ def wire(src, out, dst, name):
 # ─────────────────────────────────────────────────────────────────────────────
 def build_terrain():
     m = new_material("M_DBD_Terrain")
+    m.set_editor_property("tangent_space_normal", False)
     wp = node(m, unreal.MaterialExpressionWorldPosition, -1400, 0)
     vc = node(m, unreal.MaterialExpressionVertexColor, -1400, 200)
     vn = node(m, unreal.MaterialExpressionVertexNormalWS, -1400, 350)
@@ -105,61 +162,79 @@ def build_terrain():
     n_big = noise(m, wp, 0.0006, -900, -300, 3)
     n_mid = noise(m, wp, 0.006, -900, -150, 4)
     n_fine = noise(m, wp, 0.05, -900, 0, 3)
-    n_grit = noise(m, wp, 0.4, -900, 150, 2)
     ash = vec_param(m, "AshColor", (0.05, 0.05, 0.055), -900, 300)
     ash2 = vec_param(m, "AshColor2", (0.12, 0.115, 0.125), -900, 380)
     rock = vec_param(m, "RockColor", (0.075, 0.068, 0.072), -900, 460)
     road = vec_param(m, "RoadColor", (0.10, 0.095, 0.10), -900, 540)
     ember = vec_param(m, "EmberColor", (1.0, 0.24, 0.05), -900, 620)
     ember_s = scalar_param(m, "EmberStrength", 6.0, -900, 700)
-    tile = scalar_param(m, "PaveSize", 180.0, -900, 760)
+    ad = tex_param(m, "GroundColor", "T_DBD_Ash_D", COLOR, -1800, 700)
+    an = tex_param(m, "GroundNormal", "T_DBD_Ash_N", NORMAL, -1800, 820)
+    am = tex_param(m, "GroundMasks", "T_DBD_Ash_M", MASKS, -1800, 940)
+    fd = tex_param(m, "PavingColor", "T_DBD_Flagstone_D", COLOR, -1800, 1060)
+    fn = tex_param(m, "PavingNormal", "T_DBD_Flagstone_N", NORMAL, -1800, 1180)
+    fm = tex_param(m, "PavingMasks", "T_DBD_Flagstone_M", MASKS, -1800, 1300)
+    rd = tex_param(m, "RockColorMap", "T_DBD_Rock_D", COLOR, -1800, 1420)
+    rn = tex_param(m, "RockNormal", "T_DBD_Rock_N", NORMAL, -1800, 1540)
+    gs = scalar_param(m, "GroundScale", 400.0, -1800, 1660)
+    ps = scalar_param(m, "PavingScale", 600.0, -1800, 1720)
+    rs = scalar_param(m, "RockScale", 500.0, -1800, 1780)
+    kk = scalar_param(m, "Bump", 1.0, -1800, 1840)
 
-    base = custom(m, """
-float3 ashc = lerp(Ash, Ash2, saturate(NB*1.6 - 0.25));
-ashc *= 0.78 + 0.5*NF + 0.25*(NG-0.5);
-float3 rockc = Rock * (0.65 + 0.8*NM) * (0.85 + 0.3*NG);
-float2 g = frac(WP.xy / Pave);
-float ln = saturate(step(g.x, 0.025) + step(g.y, 0.025));
-float3 roadc = Road * (0.6 + 0.8*NF) * (1.0 - 0.55*ln);
+    rock_c = triplanar(m, "colour", wp, vn, rd, rs, None, -1000, 1400, "RockColour")
+    rock_n = triplanar(m, "normal", wp, vn, rn, rs, kk, -1000, 1550, "RockNormal")
+
+    # ground and paving lie flat: one projection from above, the ground mixed with a larger copy of itself to hide the repeat
+    surf = custom(m, """
+float2 g = WP.xy / GS;
+float3 a1 = Texture2DSample(AD, ADSampler, g).rgb;
+float3 a2 = Texture2DSample(AD, ADSampler, g * 0.27 + 0.37).rgb;
+float  ag = lerp(a1.r, a2.r, 0.45) * 2.0;
+float2 p = WP.xy / PS;
+float  pg = Texture2DSample(FD, FDSampler, p).r * 2.0;
+float  pm = Texture2DSample(FM, FMSampler, p).r;
+float3 ashc = lerp(Ash, Ash2, saturate(NB*1.6 - 0.25)) * ag * (0.85 + 0.3*NF);
+float3 rockc = Rock * (0.65 + 0.8*NM) * RockC * 2.0;
+float3 roadc = Road * pg * (0.85 + 0.3*NF) * lerp(1.0, pm, 0.5);
 float3 c = lerp(ashc, rockc, saturate(VC.r));
 c = lerp(c, roadc, saturate(VC.g));
 c = lerp(c, c*0.35, saturate(VC.b)*0.8);      // ember cracks scorch the ground around them
 return c;
-""", ["WP", "VC", "NB", "NM", "NF", "NG", "Ash", "Ash2", "Rock", "Road", "Pave"], F3, -300, 0, "TerrainColour")
-    wire(wp, "", base, "WP")
-    wire(vc, "", base, "VC")
-    wire(n_big, "", base, "NB")
-    wire(n_mid, "", base, "NM")
-    wire(n_fine, "", base, "NF")
-    wire(n_grit, "", base, "NG")
-    wire(ash, "", base, "Ash")
-    wire(ash2, "", base, "Ash2")
-    wire(rock, "", base, "Rock")
-    wire(road, "", base, "Road")
-    wire(tile, "", base, "Pave")
-    mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+""", ["WP", "VC", "NB", "NM", "NF", "Ash", "Ash2", "Rock", "Road", "AD", "FD", "FM", "GS", "PS", "RockC"], F3, -300, 0, "TerrainColour")
+    for src, nm in ((wp, "WP"), (vc, "VC"), (n_big, "NB"), (n_mid, "NM"), (n_fine, "NF"), (ash, "Ash"), (ash2, "Ash2"), (rock, "Rock"), (road, "Road"),
+                    (ad, "AD"), (fd, "FD"), (fm, "FM"), (gs, "GS"), (ps, "PS"), (rock_c, "RockC")):
+        wire(src, "", surf, nm)
+    mel.connect_material_property(surf, "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    nrm = custom(m, """
+float3 n = normalize(N);
+float2 g = WP.xy / GS;
+float2 sa = Texture2DSample(AN, ANSampler, g).rg * 2.0 - 1.0;
+float2 sp = Texture2DSample(PN, PNSampler, WP.xy / PS).rg * 2.0 - 1.0;
+float2 s2 = lerp(sa, sp, saturate(VC.g));
+float3 flat = normalize(n + (s2.x * float3(1, 0, 0) - s2.y * float3(0, 1, 0)) * K);
+return normalize(lerp(flat, RockN, saturate(VC.r)));
+""", ["WP", "N", "VC", "AN", "PN", "GS", "PS", "K", "RockN"], F3, -300, 500, "GroundNormal")
+    for src, nm in ((wp, "WP"), (vn, "N"), (vc, "VC"), (an, "AN"), (fn, "PN"), (gs, "GS"), (ps, "PS"), (kk, "K"), (rock_n, "RockN")):
+        wire(src, "", nrm, nm)
+    mel.connect_material_property(nrm, "", unreal.MaterialProperty.MP_NORMAL)
 
     emis = custom(m, """
 float pulse = 0.65 + 0.35*sin(T*0.9 + NM*9.0);
 float g = saturate(VC.b) * pulse * (0.4 + 0.9*NM);
 return EmberC * Strength * g;
 """, ["VC", "NM", "T", "EmberC", "Strength"], F3, -300, 300, "EmberGlow")
-    wire(vc, "", emis, "VC")
-    wire(n_mid, "", emis, "NM")
-    wire(tm, "", emis, "T")
-    wire(ember, "", emis, "EmberC")
-    wire(ember_s, "", emis, "Strength")
+    for src, nm in ((vc, "VC"), (n_mid, "NM"), (tm, "T"), (ember, "EmberC"), (ember_s, "Strength")):
+        wire(src, "", emis, nm)
     mel.connect_material_property(emis, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 
-    nrm = custom(m, """
-float3 n = normalize(N + float3(NF - 0.5, (NG - 0.5), 0.0) * 0.55 * (0.3 + VC.r));
-return n;
-""", ["N", "NF", "NG", "VC"], F3, -300, 500, "GroundNormal")
-    wire(vn, "", nrm, "N")
-    wire(n_fine, "", nrm, "NF")
-    wire(n_grit, "", nrm, "NG")
-    wire(vc, "", nrm, "VC")
-    rough = const(m, 0.93, -300, 700)
+    rough = custom(m, """
+float ra = Texture2DSample(AM, AMSampler, WP.xy / GS).g;
+float rp = Texture2DSample(FM, FMSampler, WP.xy / PS).g;
+return lerp(ra, rp, saturate(VC.g));
+""", ["WP", "VC", "AM", "FM", "GS", "PS"], F1, -300, 700, "GroundRough")
+    for src, nm in ((wp, "WP"), (vc, "VC"), (am, "AM"), (fm, "FM"), (gs, "GS"), (ps, "PS")):
+        wire(src, "", rough, nm)
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.recompile_material(m)
     eal.save_asset(PATH + "/M_DBD_Terrain")
@@ -168,12 +243,13 @@ return n;
 
 def build_structure():
     m = new_material("M_DBD_Structure")
+    m.set_editor_property("tangent_space_normal", False)       # the normal is worked out in world space (triplanar)
     wp = node(m, unreal.MaterialExpressionWorldPosition, -1400, 0)
     vc = node(m, unreal.MaterialExpressionVertexColor, -1400, 200)
+    vn = node(m, unreal.MaterialExpressionVertexNormalWS, -1400, 300)
     tm = node(m, unreal.MaterialExpressionTime, -1400, 500)
     n_mid = noise(m, wp, 0.004, -900, -300, 4)
     n_fine = noise(m, wp, 0.03, -900, -150, 3)
-    n_grit = noise(m, wp, 0.3, -900, 0, 2)
     c1 = vec_param(m, "BaseColor", (0.10, 0.10, 0.11), -900, 200)
     c2 = vec_param(m, "BaseColor2", (0.20, 0.20, 0.22), -900, 280)
     soot = vec_param(m, "SootColor", (0.015, 0.015, 0.017), -900, 360)
@@ -181,19 +257,27 @@ def build_structure():
     ember_s = scalar_param(m, "EmberStrength", 8.0, -900, 520)
     rough_p = scalar_param(m, "Roughness", 0.85, -900, 600)
     metal_p = scalar_param(m, "Metallic", 0.0, -900, 680)
+    td = tex_param(m, "PatternColor", "T_DBD_Masonry_D", COLOR, -1700, 700)
+    tn = tex_param(m, "PatternNormal", "T_DBD_Masonry_N", NORMAL, -1700, 900)
+    tmk = tex_param(m, "PatternMasks", "T_DBD_Masonry_M", MASKS, -1700, 1100)
+    sc = scalar_param(m, "PatternScale", 300.0, -1700, 1300)
+    bump = scalar_param(m, "PatternBump", 1.0, -1700, 1380)
+
+    tex_c = triplanar(m, "colour", wp, vn, td, sc, None, -700, 700, "PatternColour")
+    tex_m = triplanar(m, "masks", wp, vn, tmk, sc, None, -700, 1100, "PatternMasks")
+    tex_n = triplanar(m, "normal", wp, vn, tn, sc, bump, -700, 900, "PatternNormal")
 
     base = custom(m, """
 float3 c = lerp(C1, C2, saturate(VC.r*0.9 + (NM-0.5)*0.6));
-c *= 0.72 + 0.55*NF + 0.25*(NG-0.5);
-float2 uv = WP.xy + WP.z*0.5;
-float course = step(0.5, frac(WP.z/140.0));
-c *= 1.0 - 0.10*course;                                  // faint masonry courses
+c *= (0.80 + 0.40*NF) * TexC * 2.0;                      // the surface itself: stone, render, bark
+c *= lerp(1.0, Mk.r, 0.6);                               // grime settles in joints and cracks
 c = lerp(c, Soot, saturate(VC.b)*0.75);                  // soot / moss / wetness
 return c;
-""", ["WP", "VC", "NM", "NF", "NG", "C1", "C2", "Soot"], F3, -300, 0, "StructureColour")
-    for src, nm in ((wp, "WP"), (vc, "VC"), (n_mid, "NM"), (n_fine, "NF"), (n_grit, "NG"), (c1, "C1"), (c2, "C2"), (soot, "Soot")):
+""", ["VC", "NM", "NF", "C1", "C2", "Soot", "TexC", "Mk"], F3, -300, 0, "StructureColour")
+    for src, nm in ((vc, "VC"), (n_mid, "NM"), (n_fine, "NF"), (c1, "C1"), (c2, "C2"), (soot, "Soot"), (tex_c, "TexC"), (tex_m, "Mk")):
         wire(src, "", base, nm)
     mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(tex_n, "", unreal.MaterialProperty.MP_NORMAL)
 
     emis = custom(m, """
 float3 p = WP;
@@ -207,7 +291,13 @@ return EmberC * Strength * saturate(VC.g) * pulse * crack;
     for src, nm in ((wp, "WP"), (vc, "VC"), (tm, "T"), (ember, "EmberC"), (ember_s, "Strength")):
         wire(src, "", emis, nm)
     mel.connect_material_property(emis, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
-    mel.connect_material_property(rough_p, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    rough = custom(m, "return saturate(lerp(R, Mk.g, 0.7));", ["R", "Mk"], F1, -300, 500, "StructureRough")
+    wire(rough_p, "", rough, "R")
+    wire(tex_m, "", rough, "Mk")
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    ao = custom(m, "return Mk.r;", ["Mk"], F1, -300, 560, "StructureAO")
+    wire(tex_m, "", ao, "Mk")
+    mel.connect_material_property(ao, "", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
     mel.connect_material_property(metal_p, "", unreal.MaterialProperty.MP_METALLIC)
     mel.recompile_material(m)
     eal.save_asset(PATH + "/M_DBD_Structure")
@@ -489,7 +579,7 @@ return C * (0.10 + 3.0 * seam) * shimmer;
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-def instance(name, parent_name, vectors=None, scalars=None):
+def instance(name, parent_name, vectors=None, scalars=None, textures=None):
     full = PATH + "/" + name
     if eal.does_asset_exist(full):
         eal.delete_asset(full)
@@ -500,6 +590,8 @@ def instance(name, parent_name, vectors=None, scalars=None):
         mel.set_material_instance_vector_parameter_value(mic, k, unreal.LinearColor(*v))
     for k, v in (scalars or {}).items():
         mel.set_material_instance_scalar_parameter_value(mic, k, v)
+    for k, v in (textures or {}).items():
+        mel.set_material_instance_texture_parameter_value(mic, k, unreal.load_asset("%s/%s" % (TEX, v)))
     eal.save_asset(full)
     return mic
 
@@ -551,13 +643,24 @@ SLOTS = [("Terrain", "terrain", "M_DBD_Terrain"), ("Stone", "stone", "M_DBD_Stru
 SLOT_NAMES = {"Veil": ["Terrain", "Stone", "DarkStone", "Wood", "Glow", "Canopy", "Water", "Beam"]}
 
 
+# What each structure slot is made of (PRESENTATION.md section 4): the texture set and how many cm one tile covers.
+SURFACES = {"stone": ("Masonry", 300.0), "dark": ("Concrete", 400.0), "wood": ("Bark", 250.0), "special": ("Rock", 350.0)}
+SURFACE_OVERRIDES = {("Veil", "special"): ("Ash", 180.0)}     # Veilwood's canopy: a fine grain, not stone
+
+
 def region_instances():
     for region, pal in PALETTES.items():
         names = SLOT_NAMES.get(region)
         for i, (slot, key, parent) in enumerate(SLOTS):
             nm = names[i] if names else slot
             d = pal[key]
-            instance("MI_%s_%s" % (region, nm), parent, {k: tuple(v) + (1,) for k, v in d["v"].items()}, d["s"])
+            scalars = dict(d["s"])
+            textures = None
+            if key in SURFACES:
+                surface, scale = SURFACE_OVERRIDES.get((region, key), SURFACES[key])
+                textures = {"PatternColor": "T_DBD_%s_D" % surface, "PatternNormal": "T_DBD_%s_N" % surface, "PatternMasks": "T_DBD_%s_M" % surface}
+                scalars["PatternScale"] = scale
+            instance("MI_%s_%s" % (region, nm), parent, {k: tuple(v) + (1,) for k, v in d["v"].items()}, scalars, textures)
 
 
 def main():
