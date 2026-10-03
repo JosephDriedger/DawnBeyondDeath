@@ -16,7 +16,7 @@ namespace
 			ThisLevel = TEXT("Lvl_Veilwood");
 			Seed = 2202;
 			HalfExtent = FVector2D(M(1600), M(1600));
-			PlayerStart = M2(0, -1440);
+			PlayerStart = M2(0, -1405);   // not -1440: a great trunk stood right behind it and the camera collapsed into Auren
 			PlayerStartYaw = 90.0f;
 			AmbientDrain = 0.0024f;        // the forest drains twice as fast (0.24 %/s)
 			DarknessDrain = 0.0035f;
