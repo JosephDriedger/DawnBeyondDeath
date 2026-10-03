@@ -89,4 +89,5 @@ no more than a few dozen buildings per chunk in the densest districts. Measure f
 - **Smoke:** `M_DBD_Smoke` (translucent, soft-edged, drifting; `Tools/world/make_materials.py`, `DBD_MAT_ONLY=smoke`), the
   `DBDSection::Smoke` mesh section and `FDBDMeshBuilder::SmokeColumn`; about half the burning buildings send up a plume
   50-110 m tall, lit by the fire at its foot. A column belongs to the chunk holding its base (translucency must not double).
-- Not done: camera shake on near impacts.
+- **Felt as well as seen:** a block landing within 95 m jolts the view (`UDBDImpactShake`, a camera modifier: about 1-2
+  degrees, settled in under a second, never moving the aim). The harness `log` verb now prints the view rotation.

@@ -6,6 +6,7 @@
 #include "Anim/DBDAnimInstance.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Characters/AurenCharacter.h"
 #include "Characters/CorruptCharacter.h"
 #include "Characters/LurkerCharacter.h"
@@ -410,9 +411,11 @@ void UDBDTestHarness::LogState(const FString& Tag, AAurenCharacter* Auren)
 	LastLogTime = Now;
 	LastLogFrame = Frame;
 	const FVector P = Auren->GetActorLocation();
-	UE_LOG(LogTemp, Display, TEXT("DBDTest LOG %s: pos=(%.0f,%.0f,%.0f) speed=%.0f chunks=%d fps=%.1f falling=%d light=%.2f"), *Tag, P.X, P.Y, P.Z,
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	const FRotator View = PC && PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraRotation() : FRotator::ZeroRotator;
+	UE_LOG(LogTemp, Display, TEXT("DBDTest LOG %s: pos=(%.0f,%.0f,%.0f) speed=%.0f chunks=%d fps=%.1f falling=%d light=%.2f view=(%.2f,%.2f)"), *Tag, P.X, P.Y, P.Z,
 	       Auren->GetVelocity().Size2D(), Region ? Region->GetLoadedChunkCount() : 0, Fps, Auren->GetCharacterMovement()->IsFalling() ? 1 : 0,
-	       Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f);
+	       Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f, View.Pitch, View.Yaw);
 }
 
 void UDBDTestHarness::LogBoss(const FString& Tag, AAurenCharacter* Auren)

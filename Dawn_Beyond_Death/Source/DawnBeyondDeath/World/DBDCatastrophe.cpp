@@ -9,6 +9,7 @@
 #include "Game/DBDAudio.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInterface.h"
+#include "World/DBDImpactShake.h"
 #include "World/DBDRegionActor.h"
 
 namespace
@@ -20,6 +21,7 @@ namespace
 	constexpr float CatFlareSeconds = 3.5f;
 	constexpr float CatViewCone = 70.0f;          // degrees either side of where he looks
 	constexpr float CatTailLength = 1800.0f;
+	constexpr float CatShakeRange = 9500.0f;      // closer than this, the ground jolts (harder the closer)
 }
 
 ADBDCatastrophe::ADBDCatastrophe()
@@ -119,6 +121,16 @@ void ADBDCatastrophe::Impact(FFalling& F)
 	if (UStaticMeshComponent* Tail = F.Tail.Get()) Tail->DestroyComponent();
 	F.SinceImpact = 0.0f;
 	DBDAudio::PlayAt(this, TEXT("Impact"), F.To, 1.0f, FMath::FRandRange(0.85f, 1.1f));
+	// felt as well as heard when it lands close
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+	{
+		const APawn* Pawn = PC->GetPawn();
+		const float Dist = Pawn ? FVector::Dist(Pawn->GetActorLocation(), F.To) : TNumericLimits<float>::Max();
+		if (Dist < CatShakeRange)
+		{
+			if (UDBDImpactShake* Shake = UDBDImpactShake::Get(PC)) Shake->Kick(1.0f - Dist / CatShakeRange);
+		}
+	}
 	if (UStaticMeshComponent* Rock = F.Rock.Get())
 	{
 		Rock->SetWorldLocation(F.To + FVector(0, 0, 40.0f));      // half-buried where it struck
