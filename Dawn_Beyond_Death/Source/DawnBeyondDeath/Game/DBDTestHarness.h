@@ -62,6 +62,10 @@ private:
 
 	// bot=<seconds>: a scripted defender (stands still, Pulses what is near, Beams Corrupts) and a tally of the fight.
 	float BotUntil = -1.0f;
+	/** botduel: the defender also fights Soren (keeps 3-5 m from him, Pulses, Light Steps away when he closes in). */
+	bool bBotDuel = false;
+	float BotStepCooldown = 0.0f;
+	bool bBotRecharging = false;
 	float BotStart = 0.0f;
 	float BotNextLog = 0.0f;
 	float BotMinHealth = 1e9f;

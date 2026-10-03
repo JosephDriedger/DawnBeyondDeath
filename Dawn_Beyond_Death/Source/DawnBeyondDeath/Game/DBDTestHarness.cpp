@@ -3,6 +3,7 @@
 
 #include "Anim/DBDAnimInstance.h"
 #include "Characters/AurenCharacter.h"
+#include "Abilities/PulseAbility.h"
 #include "Characters/CorruptCharacter.h"
 #include "Characters/LurkerCharacter.h"
 #include "Characters/SorenCharacter.h"
@@ -156,7 +157,62 @@ void UDBDTestHarness::BotTick(AAurenCharacter* Auren, float DeltaTime)
 		if (ACorruptCharacter* Cr = Cast<ACorruptCharacter>(C)) { if (D < NearCorruptD) { NearCorruptD = D; NearCorrupt = Cr; } }
 	}
 
-	if (Auren->GetDeathSystem()->IsAlive())
+	BotStepCooldown -= DeltaTime;
+	ASorenCharacter* Duel = nullptr;
+	if (bBotDuel)
+	{
+		for (TActorIterator<ASorenCharacter> It(World); It; ++It) { if (It->IsFighting()) Duel = *It; }
+	}
+	if (Duel && Auren->GetDeathSystem()->IsAlive())
+	{
+		APlayerController* PC = Auren->GetController<APlayerController>();
+		const FVector ToS = Duel->GetActorLocation() - Auren->GetActorLocation();
+		const float Dist = ToS.Size2D();
+
+		// Out of Light: fall back to the nearest lit pillar (holy ground) and stand there until recharged.
+		const float LightNow = Auren->DawnLight->CurrentLight;
+		if (LightNow < 0.30f) bBotRecharging = true;
+		if (LightNow > 0.85f) bBotRecharging = false;
+		if (bBotRecharging)
+		{
+			ADBDArenaPillar* Best = nullptr;
+			float BestD = TNumericLimits<float>::Max();
+			for (TActorIterator<ADBDArenaPillar> It(World); It; ++It)
+			{
+				if (!It->IsLit()) continue;
+				const float D = FVector::Dist2D(It->GetActorLocation(), Auren->GetActorLocation());
+				if (D < BestD) { BestD = D; Best = *It; }
+			}
+			if (Best && BestD > 150.0f)
+			{
+				Auren->AddMovementInput((Best->GetActorLocation() - Auren->GetActorLocation()).GetSafeNormal2D(), 1.0f);
+			}
+			Auren->BeamStop();
+			if (Dist < 520.0f && Auren->Pulse) Auren->Pulse->ActivatePulse();
+			return;
+		}
+
+		if (PC) PC->SetControlRotation(FRotator(0.0f, ToS.Rotation().Yaw, 0.0f));
+		const FVector Dir = ToS.GetSafeNormal2D();
+		if (Dist > 520.0f) Auren->AddMovementInput(Dir, 1.0f);
+		else if (Dist < 300.0f) Auren->AddMovementInput(-Dir, 1.0f);
+		if (Dist < 260.0f && BotStepCooldown <= 0.0f && Auren->HasAbility(EDBDAbility::LightStep))
+		{
+			Auren->ActivateLightStep();
+			BotStepCooldown = 3.0f;
+		}
+		if (Dist < 1100.0f && Auren->HasAbility(EDBDAbility::Beam) && Auren->DawnLight->CurrentLight > 0.30f)
+		{
+			Auren->BeamStart();   // the Beam while there is Light to spend
+		}
+		else
+		{
+			Auren->BeamStop();
+			if (Dist < 520.0f && Auren->Pulse && Auren->Pulse->ActivatePulse()) ++BotPulses;
+		}
+	}
+
+	if (!Duel && Auren->GetDeathSystem()->IsAlive())
 	{
 		APlayerController* PC = Auren->GetController<APlayerController>();
 		const bool bBeamOnCorrupt = NearCorrupt && NearCorruptD < 1100.0f && Auren->HasAbility(EDBDAbility::Beam) && (!Nearest || Nearest == NearCorrupt || NearestD > 450.0f);
@@ -185,6 +241,7 @@ void UDBDTestHarness::BotTick(AAurenCharacter* Auren, float DeltaTime)
 	if (Clock >= BotNextLog)
 	{
 		BotNextLog = Clock + 5.0f;
+		if (Duel) UE_LOG(LogTemp, Display, TEXT("DBDTest DUEL soren hp=%.0f/%.0f phase=%d dist=%.0f pulses=%d"), Duel->CurrentHealth, Duel->MaxHealth, Duel->GetPhaseNumber(), FVector::Dist2D(Duel->GetActorLocation(), Auren->GetActorLocation()), BotPulses);
 		UE_LOG(LogTemp, Display, TEXT("DBDTest BOT t=%.0f health=%.0f light=%.2f enemies=%d killed=%d nearest=%.0f deaths=%d"), Clock - BotStart, Auren->CurrentHealth,
 		       Auren->DawnLight->CurrentLight, BotEnemiesSeen, BotKills, NearestD < 1e8f ? NearestD : -1.0f,
 		       Auren->GetDeathSystem()->DeathCount - BotDeaths0);
@@ -345,8 +402,9 @@ void UDBDTestHarness::Run(const FStep& Step)
 			UE_LOG(LogTemp, Display, TEXT("DBDTest EXEC '%s' ran=%d"), *Cmd, bOk ? 1 : 0);
 		}
 	}
-	else if (V == TEXT("bot") && Auren)
+	else if ((V == TEXT("bot") || V == TEXT("botduel")) && Auren)
 	{
+		bBotDuel = V == TEXT("botduel");
 		BotStart = Clock;
 		BotUntil = Clock + FCString::Atof(*Step.Args);
 		BotNextLog = Clock;
