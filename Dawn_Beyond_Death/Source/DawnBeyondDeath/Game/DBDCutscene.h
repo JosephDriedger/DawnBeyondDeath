@@ -280,11 +280,9 @@ private:
 	int32 BeamFrom = INDEX_NONE;
 	int32 BeamTo = INDEX_NONE;
 
+	/** The beam (the same one Auren's Beam ability draws). */
 	UPROPERTY(Transient)
-	TObjectPtr<UStaticMeshComponent> BeamMesh;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UPointLightComponent> BeamLight;
+	TObjectPtr<class UDBDLightBeamComponent> Beam;
 
 	UPROPERTY(Transient)
 	TObjectPtr<ACameraActor> Camera;

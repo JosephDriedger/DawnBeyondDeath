@@ -10,6 +10,9 @@
 #include "GameFramework/Character.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraComponent.h"
+#include "Components/DBDLightBeamComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "EngineUtils.h"
 
 UBeamAbility::UBeamAbility()
 {
@@ -84,7 +87,8 @@ void UBeamAbility::TickComponent(float DeltaTime, ELevelTick TickType,
 	}
 
 	// Update target
-	ADBDCharacterBase* NewTarget = TraceForEnemy();
+	FVector BeamEnd;
+	ADBDCharacterBase* NewTarget = Aim(BeamEnd);
 
 	// If target changed, clear bBeingBeamed on previous Corrupt
 	if (CurrentTarget.Get() != NewTarget)
@@ -107,19 +111,6 @@ void UBeamAbility::TickComponent(float DeltaTime, ELevelTick TickType,
 		NewTarget->ApplyDamage(DamagePerSecond * DeltaTime * (GI ? GI->GetMercyMultiplier() : 1.0f), Owner, TEXT("Beam"));
 	}
 
-	// Beam endpoint: target location if we have one, otherwise max-range point ahead
-	FVector EyePos = Owner->GetActorLocation() + FVector(0.f, 0.f, 64.f);
-	FVector BeamEnd;
-	if (NewTarget)
-	{
-		BeamEnd = NewTarget->GetActorLocation();
-	}
-	else
-	{
-		UCameraComponent* Camera = Owner->FindComponentByClass<UCameraComponent>();
-		FVector Dir = Camera ? Camera->GetForwardVector() : Owner->GetActorForwardVector();
-		BeamEnd = EyePos + Dir * BeamRange;
-	}
 	UpdateBeamVFX(BeamEnd, NewTarget != nullptr);
 }
 
@@ -130,17 +121,13 @@ void UBeamAbility::SpawnBeamVFX()
 	AActor* Owner = GetOwner();
 	if (!Owner) return;
 
-	if (BeamEffect)
+	if (!BeamVisual)
 	{
-		ActiveBeamFX = UNiagaraFunctionLibrary::SpawnSystemAttached(
-			BeamEffect,
-			Owner->GetRootComponent(),
-			NAME_None,
-			FVector(0.f, 0.f, 64.f), // eye-height offset
-			FRotator::ZeroRotator,
-			EAttachLocation::KeepRelativeOffset,
-			/*bAutoDestroy=*/false);
+		BeamVisual = NewObject<UDBDLightBeamComponent>(Owner);
+		BeamVisual->SetupAttachment(Owner->GetRootComponent());
+		BeamVisual->RegisterComponent();
 	}
+	BeamVisual->Show(BeamColor, BeamStrength);
 
 	if (BeamImpactEffect)
 	{
@@ -159,11 +146,9 @@ void UBeamAbility::SpawnBeamVFX()
 
 void UBeamAbility::StopBeamVFX()
 {
-	if (ActiveBeamFX)
+	if (BeamVisual)
 	{
-		ActiveBeamFX->DeactivateImmediate();
-		ActiveBeamFX->DestroyComponent();
-		ActiveBeamFX = nullptr;
+		BeamVisual->Hide();
 	}
 	if (ActiveImpactFX)
 	{
@@ -175,15 +160,9 @@ void UBeamAbility::StopBeamVFX()
 
 void UBeamAbility::UpdateBeamVFX(const FVector& BeamEnd, bool bHasTarget)
 {
-	if (ActiveBeamFX)
+	if (BeamVisual)
 	{
-		AActor* Owner = GetOwner();
-		if (Owner)
-		{
-			FVector EyePos = Owner->GetActorLocation() + FVector(0.f, 0.f, 64.f);
-			ActiveBeamFX->SetVariableVec3(BeamStartParam, EyePos);
-		}
-		ActiveBeamFX->SetVariableVec3(BeamEndParam, BeamEnd);
+		BeamVisual->SetEnds(BeamSource(), BeamEnd);
 	}
 
 	if (ActiveImpactFX)
@@ -203,35 +182,76 @@ void UBeamAbility::UpdateBeamVFX(const FVector& BeamEnd, bool bHasTarget)
 	}
 }
 
-ADBDCharacterBase* UBeamAbility::TraceForEnemy() const
+FVector UBeamAbility::BeamSource() const
+{
+	const ACharacter* Character = Cast<ACharacter>(GetOwner());
+	const USkeletalMeshComponent* Mesh = Character ? Character->GetMesh() : nullptr;
+	if (Mesh && Mesh->GetBoneIndex(TEXT("RightHand")) != INDEX_NONE)
+	{
+		return Mesh->GetSocketLocation(TEXT("RightHand"));
+	}
+	return GetOwner() ? GetOwner()->GetActorLocation() + FVector(0.f, 0.f, 64.f) : FVector::ZeroVector;
+}
+
+ADBDCharacterBase* UBeamAbility::Aim(FVector& OutEnd) const
 {
 	AActor* Owner = GetOwner();
+	OutEnd = BeamSource();
 	if (!Owner) return nullptr;
 
-	UCameraComponent* Camera = Owner->FindComponentByClass<UCameraComponent>();
-	// Aim direction from camera, but start the trace from Auren's eye position.
-	// Starting from the camera causes immediate wall hits in third-person since the
-	// spring arm places the camera behind/inside geometry.
-	FVector Dir   = Camera ? Camera->GetForwardVector() : Owner->GetActorForwardVector();
-	FVector Start = Owner->GetActorLocation() + FVector(0.f, 0.f, 64.f); // eye height
-	FVector End   = Start + Dir * BeamRange;
+	// Along the camera's line - what the player is looking at - but starting level with Auren, so a wall behind him
+	// (the camera sits back on its arm) never stops it.
+	const UCameraComponent* Camera = Owner->FindComponentByClass<UCameraComponent>();
+	const FVector Dir = Camera ? Camera->GetForwardVector() : Owner->GetActorForwardVector();
+	const FVector CamLoc = Camera ? Camera->GetComponentLocation() : Owner->GetActorLocation() + FVector(0.f, 0.f, 64.f);
+	const FVector Start = CamLoc + Dir * FMath::Max(0.0f, FVector::DotProduct(Owner->GetActorLocation() - CamLoc, Dir));
+	FVector End = Start + Dir * BeamRange;
 
-	FHitResult Hit;
-	FCollisionQueryParams Params;
-	Params.AddIgnoredActor(Owner);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DBDBeam), false, Owner);
 
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
+	// The world stops it: the beam ends on the first wall, rock or pillar along the line.
+	FHitResult Wall;
+	if (GetWorld()->LineTraceSingleByChannel(Wall, Start, End, ECC_Visibility, Params))
 	{
-		// Any character but Auren: Lurkers and Corrupts, and Soren in the finale.
-		if (ADBDCharacterBase* Char = Cast<ADBDCharacterBase>(Hit.GetActor()))
+		if (ADBDArenaPillar* Pillar = Cast<ADBDArenaPillar>(Wall.GetActor()))
 		{
-			return Char != Owner ? Char : nullptr;
+			Pillar->ReceiveBeam(GetWorld()->GetDeltaSeconds());    // a darkened arena pillar takes the Beam to relight
 		}
-		// A darkened arena pillar takes the Beam to relight (FINALE.md §3, phase 3).
-		if (ADBDArenaPillar* Pillar = Cast<ADBDArenaPillar>(Hit.GetActor()))
+		if (ADBDCharacterBase* Char = Cast<ADBDCharacterBase>(Wall.GetActor()))
 		{
-			Pillar->ReceiveBeam(GetWorld()->GetDeltaSeconds());
+			if (Char != Owner && Char->IsAlive()) { OutEnd = Char->GetActorLocation(); return Char; }
 		}
+		End = Wall.ImpactPoint;
+	}
+	OutEnd = End;
+
+	// What it takes: the living character nearest the centre of the view, within the cone and the range, that Auren can
+	// see from his hand (a wall between them stops it).
+	const FVector Source = BeamSource();
+	const float MinCos = FMath::Cos(FMath::DegreesToRadians(AimConeDegrees));
+	ADBDCharacterBase* Best = nullptr;
+	float BestCos = MinCos;
+	for (TActorIterator<ADBDCharacterBase> It(GetWorld()); It; ++It)
+	{
+		ADBDCharacterBase* Char = *It;
+		if (Char == Owner || !Char->IsAlive()) continue;
+		const FVector Chest = Char->GetActorLocation() + FVector(0.f, 0.f, 20.f);
+		const FVector ToChar = Chest - CamLoc;
+		if (FVector::Dist(Source, Chest) > BeamRange) continue;
+		const float Cos = FVector::DotProduct(ToChar.GetSafeNormal(), Dir);
+		if (Cos <= BestCos) continue;
+		FHitResult Block;
+		FCollisionQueryParams Sight(SCENE_QUERY_STAT(DBDBeamSight), false, Owner);
+		Sight.AddIgnoredActor(Char);
+		if (GetWorld()->LineTraceSingleByChannel(Block, Source, Chest, ECC_Visibility, Sight)) continue;
+		Best = Char;
+		BestCos = Cos;
+	}
+	if (Best)
+	{
+		OutEnd = Best->GetActorLocation() + FVector(0.f, 0.f, 20.f);
+		return Best;
 	}
 	return nullptr;
 }
+

@@ -10,6 +10,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Game/DBDAssets.h"
+#include "Components/DBDLightBeamComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -288,46 +289,21 @@ void ADBDCutscenePlayer::StartBeam(const FDBDCutActionDef& A)
 {
 	BeamFrom = A.Figure;
 	BeamTo = A.Target;
-	if (!BeamMesh)
+	if (!Beam)
 	{
-		BeamMesh = NewObject<UStaticMeshComponent>(this);
-		BeamMesh->SetMobility(EComponentMobility::Movable);
-		BeamMesh->SetStaticMesh(CutShapeMesh(EDBDCutShape::Cylinder));
-		BeamMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		BeamMesh->SetCastShadow(false);
-		BeamMesh->SetupAttachment(GetRootComponent());
-		BeamMesh->RegisterComponent();
-		BeamMesh->SetUsingAbsoluteLocation(true);
-		BeamMesh->SetUsingAbsoluteRotation(true);
-		BeamMesh->SetUsingAbsoluteScale(true);
-		BeamLight = NewObject<UPointLightComponent>(this);
-		BeamLight->SetMobility(EComponentMobility::Movable);
-		BeamLight->SetupAttachment(GetRootComponent());
-		BeamLight->RegisterComponent();
-		BeamLight->SetUsingAbsoluteLocation(true);
-		BeamLight->SetIntensityUnits(ELightUnits::Lumens);
-		BeamLight->SetAttenuationRadius(900.0f);
-		BeamLight->SetCastShadows(false);
+		Beam = NewObject<UDBDLightBeamComponent>(this);
+		Beam->SetupAttachment(GetRootComponent());
+		Beam->RegisterComponent();
+		Beam->Radius = 3.5f;          // thinner than in play: a scene is seen close
 	}
-	if (GlowMaterial)
-	{
-		UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(GlowMaterial, this);
-		MID->SetVectorParameterValue(TEXT("Color"), A.Color);
-		MID->SetScalarParameterValue(TEXT("Strength"), A.Amount);
-		BeamMesh->SetMaterial(0, MID);
-	}
-	BeamLight->SetLightColor(A.Color);
-	BeamLight->SetIntensity(4000.0f * A.Amount);
-	BeamMesh->SetVisibility(true);
-	BeamLight->SetVisibility(true);
+	Beam->Show(A.Color, A.Amount);
 	UpdateBeam();
 }
 
 void ADBDCutscenePlayer::StopBeam()
 {
 	BeamFrom = BeamTo = INDEX_NONE;
-	if (BeamMesh) BeamMesh->SetVisibility(false);
-	if (BeamLight) BeamLight->SetVisibility(false);
+	if (Beam) Beam->Hide();
 }
 
 void ADBDCutscenePlayer::Burst(ACharacter* C, const FDBDCutActionDef& A)
@@ -437,7 +413,7 @@ void ADBDCutscenePlayer::UpdateProps(float DeltaSeconds)
 
 void ADBDCutscenePlayer::UpdateBeam()
 {
-	if (!BeamMesh || BeamFrom == INDEX_NONE) return;
+	if (!Beam || BeamFrom == INDEX_NONE) return;
 	ACharacter* From = GetFigure(BeamFrom);
 	ACharacter* To = GetFigure(BeamTo);
 	if (!From || !To) return;
@@ -446,14 +422,7 @@ void ADBDCutscenePlayer::UpdateBeam()
 	const FVector Start = Mesh && Mesh->GetBoneIndex(TEXT("RightHand")) != INDEX_NONE
 		? Mesh->GetSocketLocation(TEXT("RightHand"))
 		: From->GetActorLocation() + From->GetActorForwardVector() * 40.0f + FVector(0, 0, 40.0f);
-	const FVector End = To->GetActorLocation() + FVector(0, 0, 10.0f);
-	const FVector Dir = End - Start;
-	const float Len = Dir.Size();
-	if (Len < 1.0f) return;
-
-	BeamMesh->SetWorldLocationAndRotation((Start + End) * 0.5f, FRotationMatrix::MakeFromZ(Dir / Len).Rotator());
-	BeamMesh->SetWorldScale3D(FVector(0.07f, 0.07f, Len / 100.0f));
-	BeamLight->SetWorldLocation(End - Dir / Len * 40.0f);
+	Beam->SetEnds(Start, To->GetActorLocation() + FVector(0, 0, 10.0f));
 }
 
 void ADBDCutscenePlayer::UpdateMotes(float DeltaSeconds)

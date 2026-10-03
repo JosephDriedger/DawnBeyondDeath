@@ -16,7 +16,7 @@ class AAurenCharacter;
  * A pillar of light on the Dawn Terrace for the Soren fight's third phase (FINALE.md §3).
  * While lit, its radius is holy ground (UDawnLightComponent::SetInSanctum): darkness keeps away,
  * Soren's drain can't reach Auren, Light recharges. Soren puts pillars out one by one; holding
- * Beam on a dark pillar for RelightSeconds lights it again (UBeamAbility::TraceForEnemy).
+ * Beam on a dark pillar for RelightSeconds lights it again (UBeamAbility::Aim).
  */
 UCLASS()
 class DAWNBEYONDDEATH_API ADBDArenaPillar : public AActor

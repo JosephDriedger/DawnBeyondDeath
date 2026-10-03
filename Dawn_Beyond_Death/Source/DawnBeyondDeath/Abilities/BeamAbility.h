@@ -12,6 +12,7 @@ class UCameraComponent;
 class UNiagaraSystem;
 class UNiagaraComponent;
 class UAudioComponent;
+class UDBDLightBeamComponent;
 
 /**
  * UBeamAbility
@@ -49,21 +50,21 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Beam")
 	bool bBeamActive = false;
 
-	/** Assign NS_Beam in BP_Auren — persistent ribbon from Auren to target.
-	 *  The system must expose a User.BeamEnd vec3 parameter for the endpoint. */
+	/** How far off the view an enemy may be (degrees) and still be taken by the Beam, if Auren can see it: aiming from
+	 *  behind a shoulder, with the camera looking a little down, should not have to be exact. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Beam")
+	float AimConeDegrees = 7.0f;
+
+	/** The beam's colour and glow (UDBDLightBeamComponent). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Beam|VFX")
-	TObjectPtr<UNiagaraSystem> BeamEffect;
+	FLinearColor BeamColor = FLinearColor(0.70f, 0.85f, 1.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Beam|VFX")
+	float BeamStrength = 4.0f;
 
 	/** Assign NS_BeamImpact in BP_Auren — looping sparks at the hit point */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Beam|VFX")
 	TObjectPtr<UNiagaraSystem> BeamImpactEffect;
-
-	/** Must match the User parameter names in NS_Beam (world-space positions) */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Beam|VFX")
-	FName BeamStartParam = TEXT("User.BeamStart");
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Beam|VFX")
-	FName BeamEndParam = TEXT("User.BeamEnd");
 
 	/** Begin firing the beam (call on input Started) */
 	UFUNCTION(BlueprintCallable, Category="Dawn|Beam")
@@ -89,11 +90,20 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> BeamHum;
 
-	TWeakObjectPtr<ADBDCharacterBase> CurrentTarget;
-	ADBDCharacterBase* TraceForEnemy() const;
+	/** The beam itself (the same one the cutscenes draw). */
+	UPROPERTY(Transient)
+	TObjectPtr<UDBDLightBeamComponent> BeamVisual;
 
-	TObjectPtr<UNiagaraComponent> ActiveBeamFX;
+	UPROPERTY(Transient)
 	TObjectPtr<UNiagaraComponent> ActiveImpactFX;
+
+	TWeakObjectPtr<ADBDCharacterBase> CurrentTarget;
+
+	/** Where the Beam goes this frame: the living enemy nearest the centre of the view (within AimConeDegrees, in range,
+	 *  in Auren's sight) or, with none, along the view to the first surface. Relights a dark arena pillar it touches. */
+	ADBDCharacterBase* Aim(FVector& OutEnd) const;
+	/** Where the beam leaves Auren: his right hand, or his chest. */
+	FVector BeamSource() const;
 
 	void SpawnBeamVFX();
 	void StopBeamVFX();
