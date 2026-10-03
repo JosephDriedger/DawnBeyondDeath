@@ -684,6 +684,23 @@ void ADBDKeepsakeLantern::BuildWingRelief()
 
 	UMaterialInterface* Slab = RegionMaterial(TEXT("Stone"));
 	UMaterialInterface* Relief = RegionMaterial(TEXT("Statue"));   // the figures read as the dark statues do, against a paler slab
+	if (bLit)
+	{
+		// On the Last Road the same carving is lit from within: gold, the way the whole thread ends.
+		if (UMaterialInterface* GlowBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/World/Materials/M_DBD_Beam.M_DBD_Beam")))
+		{
+			UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(GlowBase, this);
+			MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.82f, 0.48f));
+			MID->SetScalarParameterValue(TEXT("Strength"), 1.4f);
+			Relief = MID;
+		}
+		Light->SetVisibility(true);
+		Light->SetLightColor(FLinearColor(1.0f, 0.8f, 0.45f));
+		Light->SetIntensityUnits(ELightUnits::Lumens);
+		Light->SetIntensity(700.0f);
+		Light->SetAttenuationRadius(900.0f);
+		Light->SetRelativeLocation(FVector(140.0f, 0.0f, 200.0f));
+	}
 	AddBlock(FVector(0.0f, 0.0f, 12.0f), FRotator::ZeroRotator, FVector(0.7f, 2.9f, 0.24f), Slab);          // plinth
 	AddBlock(FVector(0.0f, 0.0f, 195.0f), FRotator::ZeroRotator, FVector(0.38f, 2.4f, 3.6f), Slab);         // the slab
 	AddBlock(FVector(0.0f, 0.0f, 385.0f), FRotator(0.0f, 0.0f, 0.0f), FVector(0.5f, 2.6f, 0.16f), Slab);    // its cap

@@ -44,6 +44,15 @@ namespace
 					const FVector2D P = From + Dir * Along + Side * (i % 2 == 0 ? 7.0f : -7.0f);
 					KeepsakeLanterns.Add({M2(P.X, P.Y), true, 0.0f});
 				}
+				// ...and three of the paired-wing reliefs from the earlier regions, lit, facing the road.
+				for (int32 k = 0; k < 3; ++k)
+				{
+					const float Sgn = (k % 2 == 0) ? 1.0f : -1.0f;
+					const FVector2D P = From + Dir * (1000.0f + 260.0f * k) + Side * (Sgn * 14.0f);
+					const FVector2D Face = -Side * Sgn;
+					const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Face.Y, Face.X));
+					KeepsakeLanterns.Add({M2(P.X, P.Y), true, Yaw, EDBDKeepsake::WingRelief});
+				}
 			}
 
 			// STORY.md Scene 18 - Soren is already waiting at the Dawn Terrace (the pillar ring at
