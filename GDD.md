@@ -500,6 +500,7 @@ Principles and layering: [ARCHITECTURE.md](ARCHITECTURE.md) (one responsibility 
 |---|---|
 | `AAurenCharacter` | Auren — movement, input, interaction, death and respawn, ability ownership |
 | `UDawnLightComponent` | Light: drain, recharge, thresholds, world broadcast |
+| `UAurenFeedbackComponent` | Footsteps; the controls shown once at the start |
 | `UPulseAbility` / `UBeamAbility` / `ULightStepAbility` / `USanctumAbility` | The four abilities |
 | `AEnemyCharacterBase` | Light-reactive detection, proximity drain |
 | `ALurkerCharacter` (+ Spitter mode), `ADBDDarkBolt` | Lurkers and Spitters |
