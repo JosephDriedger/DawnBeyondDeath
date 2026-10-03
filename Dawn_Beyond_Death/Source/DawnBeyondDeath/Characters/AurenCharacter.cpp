@@ -199,11 +199,14 @@ void AAurenCharacter::BeginPlay()
 		}
 	}
 
-	// The opening of the game: Auren wakes on his back in the crater
-	static bool bHasWokenThisSession = false;
-	if (NativeAnim && (bWakeOnStart || (!bHasWokenThisSession && GetWorld() && GetWorld()->GetMapName().Contains(TEXT("AshenRise")))))
+	// The opening of the game: Auren wakes on his back in the crater - once per playthrough (a story beat, so a new game
+	// wakes him again and a Continue does not).
+	UDBDGameInstance* WakeGI = GetWorld() ? Cast<UDBDGameInstance>(GetWorld()->GetGameInstance()) : nullptr;
+	const FName WokeBeat(TEXT("Ash.Woke"));
+	const bool bFirstWaking = WakeGI && !WakeGI->HasStoryBeatFired(WokeBeat) && GetWorld()->GetMapName().Contains(TEXT("AshenRise"));
+	if (NativeAnim && (bWakeOnStart || bFirstWaking))
 	{
-		bHasWokenThisSession = true;
+		if (WakeGI) WakeGI->RegisterStoryBeatFired(WokeBeat);
 		const float Length = NativeAnim->PlayClip(TEXT("Resurrect"), 1.0f);
 		if (Length > 0.0f)
 		{
@@ -285,6 +288,10 @@ void AAurenCharacter::Move(const FInputActionValue& Value)
 void AAurenCharacter::Look(const FInputActionValue& Value)
 {
 	FVector2D LookAxisVector = Value.Get<FVector2D>();
+	// Pushing the mouse or the right stick up must look up. The project keeps Unreal's legacy input scales (pitch x -2.5),
+	// which turn a raw "up" into "look down"; the IA_Look bindings carry no Negate (Unreal's templates do), so it is
+	// flipped here, once, for both devices. (Measured with the harness: axis=MouseY,3,1 looked straight down before.)
+	LookAxisVector.Y = -LookAxisVector.Y;
 	if (const UDBDGameUserSettings* Settings = UDBDGameUserSettings::Get())
 	{
 		LookAxisVector *= Settings->LookSensitivity;

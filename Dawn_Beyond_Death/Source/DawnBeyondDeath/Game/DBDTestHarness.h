@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "InputCoreTypes.h"
 #include "Game/DBDTestBot.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DBDTestHarness.generated.h"
@@ -36,6 +37,18 @@ private:
 		FString Args;
 		bool bDone = false;
 	};
+	struct FHeldKey
+	{
+		FKey Key;
+		float Remaining = 0.0f;
+	};
+	TArray<FHeldKey> HeldKeys;
+	FVector2D MouseDelta = FVector2D::ZeroVector;
+	int32 MouseFrames = 0;
+	FKey AxisKey;
+	float AxisValue = 0.0f;
+	float AxisRemaining = 0.0f;
+
 	struct FMove
 	{
 		FVector2D Axis = FVector2D::ZeroVector;

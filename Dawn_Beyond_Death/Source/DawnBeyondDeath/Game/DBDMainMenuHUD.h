@@ -21,6 +21,11 @@ class DAWNBEYONDDEATH_API ADBDMainMenuHUD : public AHUD
 	GENERATED_BODY()
 
 public:
+	/** What the menu's buttons do (public so tests can press them). */
+	void HandleNewGame();
+	void HandleContinue();
+	void HandleQuit();
+
 	ADBDMainMenuHUD();
 
 protected:
@@ -30,7 +35,4 @@ protected:
 private:
 	TSharedPtr<SDBDMainMenuWidget> MenuWidget;
 
-	void HandleNewGame();
-	void HandleContinue();
-	void HandleQuit();
 };

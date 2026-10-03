@@ -20,7 +20,11 @@
 #include "Game/DBDFinale.h"
 #include "Game/DBDGameInstance.h"
 #include "Game/DBDHUD.h"
+#include "Game/DBDMainMenuHUD.h"
 #include "Game/DBDMemories.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Engine/GameViewportClient.h"
+#include "InputKeyEventArgs.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
@@ -108,6 +112,35 @@ TConstArrayView<UDBDTestHarness::FVerb> UDBDTestHarness::Verbs()
 			{
 				if (S.Args == TEXT("settings")) { HUD->OpenSettings(); } else { HUD->TogglePause(); }
 			}
+		} },
+		{ TEXT("newgame"), false, TEXT("newgame                    the main menu's New Game (only on the menu)"), [](FH& H, const FStep&, AAurenCharacter*)
+		{
+			APlayerController* PC = H.GetWorld()->GetFirstPlayerController();
+			if (ADBDMainMenuHUD* Menu = PC ? Cast<ADBDMainMenuHUD>(PC->GetHUD()) : nullptr) { Menu->HandleNewGame(); }
+		} },
+		{ TEXT("key"), false, TEXT("key=<Key>[,<seconds>]      press a real key through Slate, as the keyboard would (key=W,2  key=E  key=Escape)"), [](FH& H, const FStep& S, AAurenCharacter*)
+		{
+			FString Name, Secs;
+			if (!S.Args.Split(TEXT(","), &Name, &Secs)) { Name = S.Args; Secs = TEXT("0.1"); }
+			const FKey Key(*Name);
+			if (!Key.IsValid() || !FSlateApplication::IsInitialized()) { UE_LOG(LogTemp, Warning, TEXT("DBDTest: no key '%s'"), *Name); return; }
+			FSlateApplication::Get().ProcessKeyDownEvent(FKeyEvent(Key, FModifierKeysState(), 0, false, 0, 0));
+			H.HeldKeys.Add({Key, FMath::Max(FCString::Atof(*Secs), 0.05f)});
+		} },
+		{ TEXT("mouse"), false, TEXT("mouse=<dx>,<dy>,<frames>    move the mouse through Slate, dx/dy pixels per frame (mouse=0,-5,20 looks up if not inverted)"), [](FH& H, const FStep& S, AAurenCharacter*)
+		{
+			const TArray<float> F = TestArgFloats(S.Args);
+			H.MouseDelta = FVector2D(TestArg(F, 0, 0.0f), TestArg(F, 1, 0.0f));
+			H.MouseFrames = FMath::RoundToInt(TestArg(F, 2, 10.0f));
+		} },
+		{ TEXT("axis"), true, TEXT("axis=<Key>,<value>,<seconds>  feed an axis to the controller every frame, through the real key mappings (axis=MouseY,4,1  axis=Gamepad_RightY,1,1)"), [](FH& H, const FStep& S, AAurenCharacter*)
+		{
+			TArray<FString> P;
+			S.Args.ParseIntoArray(P, TEXT(","));
+			if (P.Num() < 2) return;
+			H.AxisKey = FKey(*P[0]);
+			H.AxisValue = FCString::Atof(*P[1]);
+			H.AxisRemaining = P.IsValidIndex(2) ? FCString::Atof(*P[2]) : 1.0f;
 		} },
 		{ TEXT("continue"), false, TEXT("continue                   the main menu's Continue (only on the menu, so it doesn't re-fire after travel)"), [](FH& H, const FStep&, AAurenCharacter*)
 		{
@@ -339,6 +372,38 @@ void UDBDTestHarness::Tick(float DeltaTime)
 
 	Bot.Tick(Auren, Clock, DeltaTime);
 
+	// mouse=: one move per frame, as a real mouse sends them
+	if (MouseFrames > 0 && FSlateApplication::IsInitialized())
+	{
+		--MouseFrames;
+		const FVector2D Last = FSlateApplication::Get().GetCursorPos();
+		const FVector2D Next = Last + MouseDelta;
+		FPointerEvent Move(0, Next, Last, TSet<FKey>(), EKeys::Invalid, 0.0f, FModifierKeysState());
+		FSlateApplication::Get().ProcessMouseMoveEvent(Move);
+	}
+
+	if (AxisRemaining > 0.0f)
+	{
+		AxisRemaining -= DeltaTime;
+		APlayerController* PC = GetWorld()->GetFirstPlayerController();
+		FViewport* Viewport = GEngine && GEngine->GameViewport ? GEngine->GameViewport->Viewport : nullptr;
+		if (PC && AxisKey.IsValid())
+		{
+			PC->InputKey(FInputKeyEventArgs(Viewport, FInputDeviceId::CreateFromInternalId(0), AxisKey, AxisValue, DeltaTime, 1, FPlatformTime::Cycles64()));
+		}
+	}
+
+	// Keys pressed with key= are released when their time is up.
+	for (int32 i = HeldKeys.Num() - 1; i >= 0; --i)
+	{
+		HeldKeys[i].Remaining -= DeltaTime;
+		if (HeldKeys[i].Remaining <= 0.0f)
+		{
+			if (FSlateApplication::IsInitialized()) FSlateApplication::Get().ProcessKeyUpEvent(FKeyEvent(HeldKeys[i].Key, FModifierKeysState(), 0, false, 0, 0));
+			HeldKeys.RemoveAt(i);
+		}
+	}
+
 	// Active walks (camera-space input).
 	if (APlayerController* PC = Auren ? Auren->GetController<APlayerController>() : nullptr)
 	{
@@ -413,9 +478,9 @@ void UDBDTestHarness::LogState(const FString& Tag, AAurenCharacter* Auren)
 	const FVector P = Auren->GetActorLocation();
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	const FRotator View = PC && PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraRotation() : FRotator::ZeroRotator;
-	UE_LOG(LogTemp, Display, TEXT("DBDTest LOG %s: pos=(%.0f,%.0f,%.0f) speed=%.0f chunks=%d fps=%.1f falling=%d light=%.2f view=(%.2f,%.2f)"), *Tag, P.X, P.Y, P.Z,
+	UE_LOG(LogTemp, Display, TEXT("DBDTest LOG %s: pos=(%.0f,%.0f,%.0f) speed=%.0f chunks=%d fps=%.1f falling=%d light=%.2f view=(%.2f,%.2f) ctrl=(%.2f,%.2f)"), *Tag, P.X, P.Y, P.Z,
 	       Auren->GetVelocity().Size2D(), Region ? Region->GetLoadedChunkCount() : 0, Fps, Auren->GetCharacterMovement()->IsFalling() ? 1 : 0,
-	       Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f, View.Pitch, View.Yaw);
+	       Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f, View.Pitch, View.Yaw, PC ? PC->GetControlRotation().Pitch : 0.0f, PC ? PC->GetControlRotation().Yaw : 0.0f);
 }
 
 void UDBDTestHarness::LogBoss(const FString& Tag, AAurenCharacter* Auren)
