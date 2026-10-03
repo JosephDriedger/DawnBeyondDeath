@@ -4,6 +4,9 @@
 #include "Components/DeathSystemComponent.h"
 #include "Components/DawnLightComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "TimerManager.h"
 #include "Anim/DBDAnimInstance.h"
 
 AEnemyCharacterBase::AEnemyCharacterBase()
@@ -25,6 +28,70 @@ void AEnemyCharacterBase::BeginPlay()
 	if (bUseNativeAnimation)
 	{
 		NativeAnim = UDBDAnimLibrary::InstallNativeAnimation(this, GetAnimKind());
+	}
+
+	// Staggered, so a chunk's worth of enemies spawned together don't all check in the same frame.
+	GetWorldTimerManager().SetTimer(RestTimer, this, &AEnemyCharacterBase::UpdateRest, 0.5f, true, FMath::FRandRange(0.1f, 0.6f));
+}
+
+void AEnemyCharacterBase::UpdateRest()
+{
+	const APawn* Auren = UGameplayStatics::GetPlayerPawn(this, 0);
+	if (!Auren || !IsAlive())
+	{
+		if (bResting) SetResting(false);
+		return;
+	}
+	const float DistSq = FVector::DistSquared(GetActorLocation(), Auren->GetActorLocation());
+	if (!bResting && DistSq > FMath::Square(RestDistance) && !GetCharacterMovement()->IsFalling())
+	{
+		SetResting(true);
+	}
+	else if (bResting && DistSq < FMath::Square(RestDistance * 0.9f))
+	{
+		SetResting(false);
+	}
+}
+
+void AEnemyCharacterBase::SetResting(bool bRest)
+{
+	bResting = bRest;
+	USkeletalMeshComponent* SkelMesh = GetMesh();
+	if (bRest)
+	{
+		GetCharacterMovement()->StopMovementImmediately();     // standing, so the pose it keeps is idle, not mid-stride
+		RestedComponents.Reset();
+		for (UActorComponent* C : GetComponents())
+		{
+			if (C && C != SkelMesh && C->IsComponentTickEnabled())
+			{
+				C->SetComponentTickEnabled(false);
+				RestedComponents.Add(C);
+			}
+		}
+		SetActorTickEnabled(false);
+		if (AController* C = GetController(); C && C->IsActorTickEnabled())
+		{
+			C->SetActorTickEnabled(false);
+			RestedController = C;
+		}
+		if (SkelMesh)
+		{
+			AwakeAnimTickOption = static_cast<uint8>(SkelMesh->VisibilityBasedAnimTickOption);
+			SkelMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		}
+	}
+	else
+	{
+		for (const TWeakObjectPtr<UActorComponent>& C : RestedComponents)
+		{
+			if (C.IsValid()) C->SetComponentTickEnabled(true);
+		}
+		RestedComponents.Reset();
+		SetActorTickEnabled(true);
+		if (RestedController.IsValid()) RestedController->SetActorTickEnabled(true);
+		RestedController.Reset();
+		if (SkelMesh) SkelMesh->VisibilityBasedAnimTickOption = static_cast<EVisibilityBasedAnimTickOption>(AwakeAnimTickOption);
 	}
 }
 

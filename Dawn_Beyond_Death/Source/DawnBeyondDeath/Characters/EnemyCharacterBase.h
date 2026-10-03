@@ -81,6 +81,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dawn|Enemy")
 	void SetFrozen(bool bInFrozen) { bFrozen = bInFrozen; }
 
+	/**
+	 * Farther than this from Auren (cm) an enemy rests: it stops thinking and moving, and animates only while on
+	 * screen, until he comes back within it. A region keeps every nest within ~800 m alive, and all of them hunting
+	 * and patrolling at full rate was most of the game thread's work for things no one could see.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Enemy")
+	float RestDistance = 9000.0f;
+
+	bool IsResting() const { return bResting; }
+
 protected:
 	/** Which baked clip set this enemy uses */
 	virtual EDBDAnimCharacter GetAnimKind() const { return EDBDAnimCharacter::Lurker; }
@@ -114,4 +124,15 @@ protected:
 private:
 	UFUNCTION()
 	void OnHit(float Amount, AActor* DamageCauser);
+
+	/** Twice a second: rest when Auren is past RestDistance, wake when he is back inside it. */
+	void UpdateRest();
+	void SetResting(bool bRest);
+	FTimerHandle RestTimer;
+	bool bResting = false;
+	/** The components (and controller) resting stopped, to start again on waking. */
+	TArray<TWeakObjectPtr<UActorComponent>> RestedComponents;
+	TWeakObjectPtr<AController> RestedController;
+	/** The mesh's EVisibilityBasedAnimTickOption while awake. */
+	uint8 AwakeAnimTickOption = 0;
 };
