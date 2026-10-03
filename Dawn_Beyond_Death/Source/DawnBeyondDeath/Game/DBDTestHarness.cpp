@@ -447,6 +447,15 @@ void UDBDTestHarness::LogAct(const FString& Tag, AAurenCharacter* Auren)
 	       Auren && Auren->GetDeathSystem() ? *UEnum::GetValueAsString(Auren->GetDeathSystem()->DeathState) : TEXT("-"),
 	       Auren && Auren->NativeAnim ? int32(Auren->NativeAnim->IsLatchedDead()) : -1,
 	       Auren && Auren->NativeAnim ? int32(Auren->NativeAnim->IsPlaying(TEXT("Resurrect"))) : -1);
+
+	// Where the view is, and how far from each of the two (to judge a cutscene's framing).
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (PC && PC->PlayerCameraManager)
+	{
+		const FVector Cam = PC->PlayerCameraManager->GetCameraLocation();
+		UE_LOG(LogTemp, Display, TEXT("DBDTest ACT %s: camera=%s fov=%.0f toSoren=%.0f toAuren=%.0f"), *Tag, *Cam.ToCompactString(), PC->PlayerCameraManager->GetFOVAngle(),
+		       Boss ? FVector::Dist(Cam, Boss->GetActorLocation()) : -1.0f, Auren ? FVector::Dist(Cam, Auren->GetActorLocation()) : -1.0f);
+	}
 }
 
 void UDBDTestHarness::PlayMemory(const FString& MemoryId, AAurenCharacter* Auren)

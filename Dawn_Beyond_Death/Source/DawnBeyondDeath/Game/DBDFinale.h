@@ -57,7 +57,9 @@ private:
 	// ── Authoring ────────────────────────────────────────────────────────────
 	FVector SorenFeet() const;
 	FVector MemoryOrigin() const;
-	float YawSorenToAuren() const;
+	/** The stage yaw for Soren and Auren: toward Auren, turned until Auren's mark MarkDistance ahead is on Soren's level
+	 *  (the arena has a raised floor; shots are authored for level ground). */
+	float StageYawTowardAuren(float MarkDistance) const;
 
 	FDBDCutActDef BreakAct(int32 Number) const;
 	FDBDCutActDef VigilAct() const;

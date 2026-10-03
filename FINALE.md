@@ -159,9 +159,17 @@ the dark rooms), which still wants real playtesting.
 
 Where it lives: `ASorenCharacter` runs the fight; `ADBDFinaleDirector` (Game/DBDFinale.cpp) holds the scripts for
 the three memories, the break scenes and both endings, and listens to `OnPhaseBroken` / `OnSorenDefeated`;
-`ADBDCutscenePlayer` (Game/DBDCutscene.cpp) plays any `FDBDCutsceneDef` (acts of shots, figures, props, timed actions,
-lines, grade, fades). Memories play on a stage 600 m above the terrace with translucent figures. The ending is
+`ADBDCutscenePlayer` plays any `FDBDCutsceneDef` (acts of shots, figures, props, timed actions, lines, grade, fades):
+playback and camera in Game/DBDCutscene.cpp, what stands on the stage (figures, props, beam, motes) in
+Game/DBDCutsceneStage.cpp. Memories play on a stage 600 m above the terrace with translucent figures. The ending is
 `UDBDGameInstance::IsMercifulRun()`, then the end card, then the Main Menu.
+
+**Staging on uneven ground (2026-10-03).** The break scenes and endings are staged where Soren falls, and the arena has a
+raised floor 1.5 m high. Standing on it, Soren had Auren's mark below the rim and the authored shots looked over the edge
+at nothing. Now `StageYawTowardAuren` turns the stage (15 degree steps from "toward Auren") until Auren's mark is on
+Soren's level, and the cutscene camera keeps itself above the ground and in front of anything (a pillar) between it and
+the figures it looks at (`ADBDCutscenePlayer::KeepInView`). Verified on both endings by the real route
+(`bossdmg=0.34` every 5 s), with `act=` now logging the camera's distance to both.
 
 Animation: no new clips were authored. The memories reuse Soren Watch/Strike/Kneel and Auren Pulse/Beam/Death/Kneel;
 the lantern hand-off, the shield, Soren stepping back, the embrace and standing together are staged with walking, facing,

@@ -173,13 +173,46 @@ FVector ADBDFinaleDirector::MemoryOrigin() const
 	return ArenaCenter + FVector(0.0f, 0.0f, 60000.0f);
 }
 
-float ADBDFinaleDirector::YawSorenToAuren() const
+float ADBDFinaleDirector::StageYawTowardAuren(float MarkDistance) const
 {
 	const APawn* Auren = UGameplayStatics::GetPlayerPawn(this, 0);
 	const ASorenCharacter* S = Soren.Get();
 	if (!Auren || !S) return 0.0f;
 	const FVector D = Auren->GetActorLocation() - S->GetActorLocation();
-	return FVector(D.X, D.Y, 0.0f).IsNearlyZero() ? S->GetActorRotation().Yaw : D.Rotation().Yaw;
+	const float Preferred = FVector(D.X, D.Y, 0.0f).IsNearlyZero() ? S->GetActorRotation().Yaw : D.Rotation().Yaw;
+
+	// How far the ground at Auren's mark (and halfway to it) is from Soren's feet; the first direction, turning
+	// either way from Auren in 15 degree steps, where both are within a step's height wins.
+	const FVector Feet = SorenFeet();
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DBDFinaleStage), false);
+	Params.AddIgnoredActor(S);
+	Params.AddIgnoredActor(Auren);
+	auto Unevenness = [&](float Yaw)
+	{
+		const FVector Dir = FRotator(0.0f, Yaw, 0.0f).Vector();
+		float Worst = 0.0f;
+		for (const float Along : {MarkDistance * 0.5f, MarkDistance})
+		{
+			const FVector P = Feet + Dir * Along;
+			FHitResult Hit;
+			const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, P + FVector(0, 0, 300.0f), P - FVector(0, 0, 600.0f), FCollisionObjectQueryParams(ECC_WorldStatic), Params);
+			Worst = FMath::Max(Worst, bHit ? FMath::Abs(Hit.ImpactPoint.Z - Feet.Z) : 600.0f);
+		}
+		return Worst;
+	};
+	float BestYaw = Preferred, BestWorst = TNumericLimits<float>::Max();
+	for (int32 Step = 0; Step <= 12; ++Step)
+	{
+		for (const float Sign : {1.0f, -1.0f})
+		{
+			const float Yaw = Preferred + Sign * 15.0f * Step;
+			const float Worst = Unevenness(Yaw);
+			if (Worst < 35.0f) return Yaw;
+			if (Worst < BestWorst) { BestWorst = Worst; BestYaw = Yaw; }
+			if (Step == 0) break;
+		}
+	}
+	return BestYaw;
 }
 
 // ── Soren on his knees: one line before each memory ──────────────────────────
@@ -189,7 +222,7 @@ FDBDCutActDef ADBDFinaleDirector::BreakAct(int32 Number) const
 	FDBDCutActDef A;
 	A.Id = *FString::Printf(TEXT("Break%d"), Number);
 	A.Origin = SorenFeet();
-	A.Yaw = YawSorenToAuren();
+	A.Yaw = StageYawTowardAuren(430.0f);
 	ACharacter* Auren = Cast<ACharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 	A.Figures.Add(Real(Soren.Get(), EDBDCutFigure::Soren, FVector::ZeroVector, 0.0f));     // 0
 	A.Figures.Add(Real(Auren, EDBDCutFigure::Auren, FVector(430.0f, 0.0f, 0.0f), 180.0f)); // 1
@@ -425,7 +458,7 @@ FDBDCutActDef ADBDFinaleDirector::LastExchangeAct(bool bPurification) const
 	FDBDCutActDef A;
 	A.Id = bPurification ? TEXT("Purification") : TEXT("Elimination");
 	A.Origin = SorenFeet();
-	A.Yaw = YawSorenToAuren();
+	A.Yaw = StageYawTowardAuren(380.0f);
 	ACharacter* Auren = Cast<ACharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 
 	A.Figures.Add(Real(Soren.Get(), EDBDCutFigure::Soren, FVector::ZeroVector, 0.0f));     // 0
