@@ -533,7 +533,7 @@ Material Parameter Collections driven from C++ for Light and Repentance.
 
 ### 16.4 Stability
 
-- Packages for Windows (Development verified; Shipping not yet built)
+- Packages for Windows: Development and Shipping both build and play (2026-10-03: main menu -> New Game -> walking, through real key presses)
 - Region travel, far respawns and Continue verified headlessly; three-minute soaks of three regions without errors
 - Assets loaded by name are cooked explicitly (`DefaultGame.ini`)
 
