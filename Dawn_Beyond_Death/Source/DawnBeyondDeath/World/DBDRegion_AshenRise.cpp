@@ -381,6 +381,11 @@ void FAshenRise::City(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 			Ruin.Col = Col;
 			Ruin.Seed = static_cast<uint32>(gx * 92821 + gy * 68917 + Seed);
 			B.RuinedBuilding(Ruin);
+			// the worst of the fires send smoke up over the city
+			if (Ruin.Burning > 0.15f && R.Chance(0.45f))
+			{
+				B.SmokeColumn(Ruin.Base + FVector(0, 0, Ruin.Floors * Ruin.FloorHeight * (1.0f - Ruin.Damage * 0.5f)), R.Range(5000.0f, 11000.0f), R.Range(650.0f, 1100.0f), Ruin.Seed + 5);
+			}
 		}
 	}
 }

@@ -17,6 +17,7 @@ namespace DBDSection
 		Water,         // still water (no collision)
 		Beam,          // additive light shafts (no collision)
 		Lamp,          // warm wayfinding lights along the true road, the same gold in every region (no collision)
+		Smoke,         // rising smoke, translucent (no collision); vertex colour B = density, G = ember underglow
 		Count
 	};
 }
@@ -141,6 +142,8 @@ public:
 	void RuinedBuilding(const FDBDRuinSpec& Spec);
 	/** Pancaked floors and piled blocks where a building came all the way down. */
 	void RubbleHeap(const FVector& Base, float Radius, float Height, FColor Col, uint32 Seed, int32 Section = DBDSection::DarkStone);
+	/** A column of smoke rising from Base and leaning with the wind (DBDSection::Smoke). */
+	void SmokeColumn(const FVector& Base, float Height, float Radius, uint32 Seed);
 	/** A gnarled, branching dead tree. */
 	void DeadTree(const FVector& Base, float Height, float Girth, uint32 Seed, FColor Col, int32 Depth = 3, int32 Section = DBDSection::Wood);
 

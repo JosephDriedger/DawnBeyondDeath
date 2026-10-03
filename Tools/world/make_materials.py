@@ -394,6 +394,43 @@ return C * crack * (0.4 + 3.2 * s) * flicker;
     return m
 
 
+def build_smoke():
+    """Smoke rising from the burning city (WASTELAND.md). Translucent and unlit; soft where the surface turns away from the
+    camera, so stacked blobs read as a column, not as solids. Vertex colour B = density (the builder fades it up the
+    column), G = ember underglow at the foot. Noise drifts upward with time."""
+    m = new_material("M_DBD_Smoke")
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("two_sided", True)
+    wp = node(m, unreal.MaterialExpressionWorldPosition, -1400, 0)
+    tm = node(m, unreal.MaterialExpressionTime, -1400, 150)
+    vc = node(m, unreal.MaterialExpressionVertexColor, -1100, 300)
+    nrm = node(m, unreal.MaterialExpressionVertexNormalWS, -1100, 420)
+    cam = node(m, unreal.MaterialExpressionCameraVectorWS, -1100, 500)
+    col = vec_param(m, "Color", (0.035, 0.032, 0.036), -1100, 600)
+    ember = vec_param(m, "Ember", (1.0, 0.36, 0.08), -1100, 680)
+    dens = scalar_param(m, "Density", 0.7, -1100, 760)
+    drift = custom(m, "return WP - float3(T * 30.0, T * 12.0, T * 140.0);", ["WP", "T"], F3, -1150, -150, "SmokeDrift")
+    wire(wp, "", drift, "WP")
+    wire(tm, "", drift, "T")
+    n1 = noise(m, drift, 0.0016, -800, -150, 4, True)
+    op = custom(m, """
+float facing = saturate(abs(dot(normalize(Nrm), normalize(Cam))));
+float soft = facing * facing;
+return saturate(soft * VC.b * (0.35 + 0.9 * N) * D);
+""", ["Nrm", "Cam", "VC", "N", "D"], F1, -450, 0, "SmokeOpacity")
+    for src, nm in ((nrm, "Nrm"), (cam, "Cam"), (vc, "VC"), (n1, "N"), (dens, "D")):
+        wire(src, "", op, nm)
+    em = custom(m, "return lerp(C * (0.6 + 0.6 * N), E * 2.5, VC.g * VC.g);", ["C", "E", "VC", "N"], F3, -450, 250, "SmokeColour")
+    for src, nm in ((col, "C"), (ember, "E"), (vc, "VC"), (n1, "N")):
+        wire(src, "", em, nm)
+    mel.connect_material_property(op, "", unreal.MaterialProperty.MP_OPACITY)
+    mel.connect_material_property(em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    eal.save_asset(PATH + "/M_DBD_Smoke")
+    return m
+
+
 def build_restore():
     """Restoration (concept art 04): the armour turns to gold from the feet up, with a bright seam at the front.
     An overlay for skeletal meshes, driven by one scalar (ADBDCharacterBase::BeginRestoration)."""
@@ -529,13 +566,13 @@ def main():
         eal.make_directory(PATH)
     # DBD_MAT_ONLY=restore rebuilds just that material and leaves everything else alone.
     only = os.environ.get("DBD_MAT_ONLY")
-    if only in ("restore", "cracks"):
-        fn = build_restore if only == "restore" else build_cracks
+    if only in ("restore", "cracks", "smoke"):
+        fn = {"restore": build_restore, "cracks": build_cracks, "smoke": build_smoke}[only]
         fn()
         log("built " + fn.__name__)
         open("D:/DawnBeyondDeath/Tools/world/_last_materials.txt", "w").write("\n".join(LOG))
         return
-    for fn in (build_terrain, build_structure, build_emissive, build_sky, build_particle, build_water, build_beam, build_restore, build_cracks):
+    for fn in (build_terrain, build_structure, build_emissive, build_sky, build_particle, build_water, build_beam, build_restore, build_cracks, build_smoke):
         try:
             fn()
             log("built " + fn.__name__)

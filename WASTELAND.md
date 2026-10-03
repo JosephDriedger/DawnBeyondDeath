@@ -86,4 +86,7 @@ no more than a few dozen buildings per chunk in the densest districts. Measure f
   stay open.
 - Measured: 250-290 fps at 1280x720 in both regions (unchanged). The eye-height survey still shows the ember glow and the
   pillar of light over the skyline.
-- Not done: smoke columns (needs a translucent material), camera shake on near impacts.
+- **Smoke:** `M_DBD_Smoke` (translucent, soft-edged, drifting; `Tools/world/make_materials.py`, `DBD_MAT_ONLY=smoke`), the
+  `DBDSection::Smoke` mesh section and `FDBDMeshBuilder::SmokeColumn`; about half the burning buildings send up a plume
+  50-110 m tall, lit by the fire at its foot. A column belongs to the chunk holding its base (translucency must not double).
+- Not done: camera shake on near impacts.

@@ -146,6 +146,8 @@ private:
 
 	/** How bright the wayfinding lamps burn (DBDSection::Lamp). */
 	static constexpr float LampGlowStrength = 8.0f;
+	/** How thick the smoke over a burning region is (DBDSection::Smoke). */
+	static constexpr float SmokeDensity = 1.6f;
 
 	/** The pillar of light over each gate (cm). */
 	static constexpr float WayOnBaseRadius = 700.0f;

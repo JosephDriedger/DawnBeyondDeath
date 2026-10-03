@@ -19,6 +19,8 @@ namespace DBDAssets
 	/** Gold restoration overlay: params Restoration, Height, MaxOpacity, Color. */
 	inline constexpr const TCHAR* RestoreMaterialPath = TEXT("/Game/World/Materials/M_DBD_Restore.M_DBD_Restore");
 	/** Plain stone and dark stone, for things built on the spot (cutscene altars and steps, a figure bursting into motes). */
+	/** Rising smoke: translucent, vertex colour B density, G ember underglow (DBDSection::Smoke). */
+	inline constexpr const TCHAR* SmokeMaterialPath = TEXT("/Game/World/Materials/M_DBD_Smoke.M_DBD_Smoke");
 	inline constexpr const TCHAR* StoneMaterialPath = TEXT("/Game/World/Materials/MI_Dawn_Stone.MI_Dawn_Stone");
 	inline constexpr const TCHAR* DarkStoneMaterialPath = TEXT("/Game/World/Materials/MI_Dawn_DarkStone.MI_Dawn_DarkStone");
 

@@ -229,6 +229,15 @@ void ADBDRegionActor::BuildMaterials()
 	{
 		Materials[DBDSection::Lamp] = DBDAssets::MakeGlow(this, DBDPalette::WarmLight, LampGlowStrength);
 	}
+	if (!Materials[DBDSection::Smoke])
+	{
+		if (UMaterialInterface* Smoke = LoadObject<UMaterialInterface>(nullptr, DBDAssets::SmokeMaterialPath))
+		{
+			UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Smoke, this);
+			MID->SetScalarParameterValue(TEXT("Density"), SmokeDensity);
+			Materials[DBDSection::Smoke] = MID;
+		}
+	}
 }
 
 void ADBDRegionActor::BuildAtmosphere()
@@ -402,7 +411,7 @@ void ADBDRegionActor::ApplyBuilder(UProceduralMeshComponent* Mesh, FDBDMeshBuild
 		{
 			continue;
 		}
-		const bool bCollide = bCollision && S != DBDSection::Glow && S != DBDSection::Water && S != DBDSection::Beam && S != DBDSection::Lamp;
+		const bool bCollide = bCollision && S != DBDSection::Glow && S != DBDSection::Water && S != DBDSection::Beam && S != DBDSection::Lamp && S != DBDSection::Smoke;
 		TArray<FProcMeshTangent> NoTangents;
 		Mesh->CreateMeshSection(S, D.Verts, D.Tris, D.Normals, D.UVs, D.Colors, NoTangents, bCollide);
 		if (Materials.IsValidIndex(S) && Materials[S])

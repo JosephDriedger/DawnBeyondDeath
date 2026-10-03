@@ -195,6 +195,28 @@ void FDBDMeshBuilder::RuinedBuilding(const FDBDRuinSpec& S)
 	}
 }
 
+void FDBDMeshBuilder::SmokeColumn(const FVector& Base, float Height, float Radius, uint32 Seed)
+{
+	// Translucent: a puff built twice (by two chunks it overlaps) would show twice as thick. The whole column belongs to
+	// the chunk that holds its base, and is built without the clip.
+	if (!InClip(FVector2D(Base.X, Base.Y))) return;
+	TGuardValue<bool> NoClip(bClip, false);
+	FDBDRng R(Seed * 2654435761U + 11U);
+	// Overlapping blobs, widening as they rise and leaning downwind; thick and lit by the fire at the foot, thinning out above.
+	const FVector Wind = FVector(R.Range(0.15f, 0.35f), R.Range(0.05f, 0.2f), 0.0f);
+	const int32 Puffs = 9;
+	for (int32 i = 0; i < Puffs; ++i)
+	{
+		const float T = static_cast<float>(i) / (Puffs - 1);
+		const float Z = Height * FMath::Pow(T, 1.15f);
+		const float Rad = Radius * (0.8f + 2.6f * T) * R.Range(0.85f, 1.15f);
+		const FVector C = Base + FVector(0, 0, Z) + Wind * Z + FVector(R.Range(-0.2f, 0.2f), R.Range(-0.2f, 0.2f), 0.0f) * Rad;
+		const uint8 Density = static_cast<uint8>(255.0f * FMath::Pow(1.0f - T, 1.3f) * 0.9f + 20.0f);
+		const uint8 Fire = static_cast<uint8>(255.0f * FMath::Clamp(1.0f - T * 4.0f, 0.0f, 1.0f));
+		Ellipsoid(DBDSection::Smoke, C, FVector(Rad, Rad, Rad * 0.8f), FQuat(FVector::UpVector, R.Range(0.0f, 2.0f * PI)), 10, 6, FColor(0, Fire, Density, 255), 0.25f, Seed + i);
+	}
+}
+
 void FDBDMeshBuilder::RubbleHeap(const FVector& Base, float Radius, float Height, FColor Col, uint32 Seed, int32 Section)
 {
 	if (!Visible(Base, Radius + 200.0f)) return;
