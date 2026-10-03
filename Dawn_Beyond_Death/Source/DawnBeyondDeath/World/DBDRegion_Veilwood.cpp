@@ -16,7 +16,9 @@ namespace
 			ThisLevel = TEXT("Lvl_Veilwood");
 			Seed = 2202;
 			HalfExtent = FVector2D(M(1600), M(1600));
-			PlayerStart = M2(0, -1405);   // not -1440: a great trunk stood right behind it and the camera collapsed into Auren
+			// On the Lantern Road, facing along it: the first thing he sees is the line of lamps going north (WORLDS.md 0.4).
+			// (At x = 0 he woke 50 m off the road among the trunks, and one stood so close behind him the camera collapsed.)
+			PlayerStart = M2(RoadX(-1405.0f) - 2.0f, -1405);
 			PlayerStartYaw = 90.0f;
 			AmbientDrain = 0.0024f;        // the forest drains twice as fast (0.24 %/s)
 			DarknessDrain = 0.0035f;
@@ -151,8 +153,8 @@ namespace
 			A.SkyGround = FLinearColor(0.002f, 0.004f, 0.004f);
 			A.GlowColor = FLinearColor(0.35f, 0.95f, 0.75f);
 			A.GlowDirection = FVector(0.0f, 1.0f, 0.02f);
-			A.GlowPower = 8.0f;
-			A.GlowStrength = 0.6f;
+			A.GlowPower = 20.0f;      // the north sky is brighter: through the canopy, the way on (WORLDS.md 0.4)
+			A.GlowStrength = 2.4f;
 			A.FogColor = FLinearColor(0.02f, 0.055f, 0.055f);
 			A.FogDensity = 0.013f;
 			A.FogHeightFalloff = 0.006f;
@@ -286,7 +288,8 @@ void FVeilwood::Lantern(FDBDMeshBuilder& B, const FVector& Base, uint32 LampSeed
 	if (!B.Visible(Base, 500)) return;
 	B.Cylinder(DBDSection::DarkStone, Base, 14, 9, 340, 6, DBDColor(90, 0, 80), false);
 	B.Cylinder(DBDSection::DarkStone, Base + FVector(0, 0, 340), 40, 30, 12, 8, DBDColor(90, 0, 80), true);
-	B.Ellipsoid(DBDSection::Glow, Base + FVector(0, 0, 385), FVector(26, 26, 36), FQuat::Identity, 8, 5, DBDColor(255, 255, 0), 0.0f, LampSeed);
+	// the flame: the warm wayfinding gold, big enough that a string of them reads down the road in the dark
+	B.Ellipsoid(DBDSection::Lamp, Base + FVector(0, 0, 392), FVector(34, 34, 48), FQuat::Identity, 8, 5, DBDColor(255, 255, 0), 0.0f, LampSeed);
 }
 
 void FVeilwood::BuildChunk(const FIntPoint& Coord, const FBox2D& Bounds, FDBDMeshBuilder& B) const
@@ -351,14 +354,14 @@ void FVeilwood::Scatter(const FIntPoint& Coord, const FBox2D& Bounds, FDBDMeshBu
 			(void)H;
 		}
 	}
-	// lantern posts along the road every ~24 m
+	// lantern posts along the road every ~18 m, alternating sides: through the fog the next two or three always show
 	{
 		const float YMin = Bounds.Min.Y / 100.0f, YMax = Bounds.Max.Y / 100.0f;
-		for (int32 k = FMath::CeilToInt(YMin / 24.0f); k <= FMath::FloorToInt(YMax / 24.0f); ++k)
+		for (int32 k = FMath::CeilToInt(YMin / 18.0f); k <= FMath::FloorToInt(YMax / 18.0f); ++k)
 		{
 			FDBDRng Rl(k, 4, Seed + 12);
-			if (Rl.Chance(0.3f)) continue;
-			const float Ym = k * 24.0f;
+			if (Rl.Chance(0.08f)) continue;   // a few have gone out; the line must still read as a line
+			const float Ym = k * 18.0f;
 			const float Side = (k & 1) ? 1.0f : -1.0f;
 			const float Xm = RoadX(Ym) + Side * 5.2f;
 			if (!NearVeil(Bounds, Xm, Ym, 1.0f)) continue;

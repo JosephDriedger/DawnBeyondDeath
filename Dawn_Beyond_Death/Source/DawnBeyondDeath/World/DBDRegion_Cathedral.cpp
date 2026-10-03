@@ -44,10 +44,15 @@ namespace
 				{TEXT("RefectoryHost"), M2(50, -540), 270.0f, false},
 				{TEXT("BellTowerKeeper"), M2(345, -520), 180.0f, false},
 			};
-			Gates.Add({M2(-1160, 0), 180.0f, TEXT("/Game/Maps/Regions/Lvl_BreakingDawn"), M(26)});
+			// The west doors open only once Soren has said what happened (Scene 14): the revelation is the turn of
+			// the story, and the way to the dawn should not be found before it. Until then the doors send Auren back
+			// to the altar, and the gate's pillar of light stays dark.
+			Gates.Add({M2(-1160, 0), 180.0f, TEXT("/Game/Maps/Regions/Lvl_BreakingDawn"), M(26), TEXT("Cath.SorenRevelation"),
+			           NSLOCTEXT("DawnBeyondDeath", "CathGateShutTitle", "The west doors are shut"),
+			           NSLOCTEXT("DawnBeyondDeath", "CathGateShutHint", "Something waits at the altar, at the heart of the nave.")});
 
-			// DIALOGUE.md 3.4 - fires as Auren reaches the West Gate, well short of the gate's own trigger
-			DialogueTriggers.Add({TEXT("Cath.Soren.06"), M2(-1090, 50), M(15)});
+			// DIALOGUE.md 3.4 - fires as Auren reaches the West Gate, well short of the gate's own trigger (after the revelation)
+			DialogueTriggers.Add({TEXT("Cath.Soren.06"), M2(-1090, 50), M(15), false, TEXT("Cath.SorenRevelation")});
 
 			// SOREN.md 3.3 - the empty place: two plinths, one fallen toward the other, in the nave
 			KeepsakeLanterns.Add({M2(-250, -8), false, 90.0f, EDBDKeepsake::PairedPlinths});
@@ -73,7 +78,8 @@ namespace
 			// already standing at the Altar (the AltarSteps Corrupt's landmark) when Auren arrives.
 			// DIALOGUE.md notes this should fire "after Echo 3" - not strictly enforced (see the Echoes'
 			// own comment above); it currently fires whenever Auren reaches the Altar.
-			SorenScenes.Add({TEXT("Cath.SorenRevelation"), M2(140, 8), M(20), M2(185, 0), 90.0f,
+			// The trigger spans the nave's width (80 m), so walking its length past the altar cannot miss it.
+			SorenScenes.Add({TEXT("Cath.SorenRevelation"), M2(140, 8), M(38), M2(185, 0), 90.0f,
 			                  17.0f, 23.0f, M(10), TEXT("Cath.Soren.01"),
 			                  {TEXT("Cath.Soren.02"), TEXT("Cath.Soren.03"), TEXT("Cath.Soren.04")}, 4.5f});
 

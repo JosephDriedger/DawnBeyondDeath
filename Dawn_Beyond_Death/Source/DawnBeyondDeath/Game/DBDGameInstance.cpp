@@ -42,8 +42,9 @@ void UDBDGameInstance::ClearShrineProgress()
 
 void UDBDGameInstance::RegisterStoryBeatFired(FName BeatId)
 {
-	if (BeatId.IsNone()) return;
+	if (BeatId.IsNone() || FiredStoryBeats.Contains(BeatId)) return;
 	FiredStoryBeats.Add(BeatId);
+	OnStoryBeatFired.Broadcast(BeatId);
 }
 
 bool UDBDGameInstance::HasStoryBeatFired(FName BeatId) const
@@ -93,9 +94,14 @@ void UDBDGameInstance::UnlockAbility(EDBDAbility Ability, bool bAnnounce)
 	UE_LOG(LogTemp, Display, TEXT("DBDAbility: unlocked %s"), *DBDAbility::DisplayName(Ability).ToString());
 	if (bAnnounce)
 	{
-		DBDAudio::Play(this, TEXT("Unlock"));
-		OnAbilityUnlocked.Broadcast(Ability);
+		AnnounceAbility(Ability);
 	}
+}
+
+void UDBDGameInstance::AnnounceAbility(EDBDAbility Ability)
+{
+	DBDAudio::Play(this, TEXT("Unlock"));
+	OnAbilityUnlocked.Broadcast(Ability);
 }
 
 void UDBDGameInstance::WriteSaveGame()

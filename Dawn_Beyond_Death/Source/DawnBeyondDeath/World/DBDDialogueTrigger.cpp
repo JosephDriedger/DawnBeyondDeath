@@ -4,6 +4,7 @@
 #include "Components/RepentanceComponent.h"
 #include "Components/SphereComponent.h"
 #include "Game/DBDDialogueSubsystem.h"
+#include "Game/DBDGameInstance.h"
 
 ADBDDialogueTrigger::ADBDDialogueTrigger()
 {
@@ -48,6 +49,8 @@ void ADBDDialogueTrigger::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Othe
 	if (!Auren) return;
 
 	UGameInstance* GI = GetGameInstance();
+	const UDBDGameInstance* DBDGI = Cast<UDBDGameInstance>(GI);
+	if (!RequiresBeat.IsNone() && (!DBDGI || !DBDGI->HasStoryBeatFired(RequiresBeat))) return;   // not yet: walking in again later still works
 	UDBDDialogueSubsystem* Dialogue = GI ? GI->GetSubsystem<UDBDDialogueSubsystem>() : nullptr;
 	if (!Dialogue) return;
 

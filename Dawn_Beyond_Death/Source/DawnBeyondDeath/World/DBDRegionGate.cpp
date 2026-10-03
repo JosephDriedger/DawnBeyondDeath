@@ -6,6 +6,8 @@
 #include "Components/RepentanceComponent.h"
 #include "Components/SphereComponent.h"
 #include "Game/DBDGameInstance.h"
+#include "Game/DBDHUD.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
 ADBDRegionGate::ADBDRegionGate()
@@ -18,9 +20,12 @@ ADBDRegionGate::ADBDRegionGate()
 	Trigger->SetGenerateOverlapEvents(true);
 }
 
-void ADBDRegionGate::Configure(FName InNextLevel, float Radius)
+void ADBDRegionGate::Configure(FName InNextLevel, float Radius, FName InRequiresBeat, const FText& InShutTitle, const FText& InShutHint)
 {
 	NextLevel = InNextLevel;
+	RequiresBeat = InRequiresBeat;
+	ShutTitle = InShutTitle;
+	ShutHint = InShutHint;
 	Trigger->SetSphereRadius(Radius);
 	CheckInside();
 }
@@ -38,6 +43,12 @@ void ADBDRegionGate::CheckInside()
 	}
 }
 
+bool ADBDRegionGate::IsOpen() const
+{
+	const UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance());
+	return RequiresBeat.IsNone() || (GI && GI->HasStoryBeatFired(RequiresBeat));
+}
+
 void ADBDRegionGate::BeginPlay()
 {
 	Super::BeginPlay();
@@ -51,6 +62,17 @@ void ADBDRegionGate::OnOverlap(UPrimitiveComponent* Comp, AActor* Other, UPrimit
 	AAurenCharacter* Auren = Cast<AAurenCharacter>(Other);
 	if (!Auren || bFired || NextLevel.IsNone())
 	{
+		return;
+	}
+	if (!IsOpen())
+	{
+		// Shut: say where to go first. Shown each time he walks up to it (overlap begins once per approach).
+		APlayerController* PC = Cast<APlayerController>(Auren->GetController());
+		if (ADBDHUD* HUD = PC ? Cast<ADBDHUD>(PC->GetHUD()) : nullptr)
+		{
+			HUD->ShowHint(ShutTitle, ShutHint);
+		}
+		UE_LOG(LogTemp, Display, TEXT("DBDRegion: gate -> %s is shut until %s"), *NextLevel.ToString(), *RequiresBeat.ToString());
 		return;
 	}
 	bFired = true;

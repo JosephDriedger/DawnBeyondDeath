@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Async/Future.h"
+#include "Abilities/DBDAbilityTypes.h"
 #include "World/DBDRegionDef.h"
 #include "DBDRegionActor.generated.h"
 
@@ -136,6 +137,22 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UProceduralMeshComponent> Beacon;
 
+	/** WORLDS.md 0.4: a pale pillar of light over each gate (same order as Def->Gates), lit while the gate is open. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UProceduralMeshComponent>> WayOnPillars;
+
+	/** How bright the wayfinding lamps burn (DBDSection::Lamp). */
+	static constexpr float LampGlowStrength = 8.0f;
+
+	/** The pillar of light over each gate (cm). */
+	static constexpr float WayOnBaseRadius = 700.0f;
+	static constexpr float WayOnTopRadius = 2200.0f;
+	static constexpr float WayOnHeight = 50000.0f;
+
+	/** Abilities the safety net gave on arrival, still to be named on the HUD. */
+	TArray<EDBDAbility> UnannouncedAbilities;
+	FTimerHandle AnnounceTimer;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UExponentialHeightFogComponent> Fog;
 
@@ -173,6 +190,10 @@ private:
 	void BuildAtmosphere();
 	void BuildFarTerrain();
 	void BuildBeacon();
+	void BuildWayOn();
+	bool IsGateOpen(const FDBDGateSpawn& Gate) const;
+	void HandleStoryBeat(FName BeatId);
+	void AnnounceNextAbility();
 	void PlacePlayer();
 	void ConfigureLight();
 

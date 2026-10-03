@@ -31,6 +31,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Dialogue")
 	bool bRearmOnExit = false;
 
+	/** The line waits until this story beat has fired (None = no condition). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Dialogue")
+	FName RequiresBeat = NAME_None;
+
 protected:
 	virtual void BeginPlay() override;
 

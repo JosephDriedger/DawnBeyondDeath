@@ -53,6 +53,18 @@ Worlds are **data-driven and procedural, not hand-placed**, so they can be this 
 4. **Sound and light** — Soren's stillness draws the ambient sound toward him; the ember-glow sits in the direction of travel.
 5. **Echoes** — a walking Echo of Auren shows the path at key junctions and then fades.
 
+**As built (2026-10-03), checked from eye height at six points per region:**
+- **The way on is where pale light rises.** Every gate has a pillar of pale light over it (`ADBDRegionActor::BuildWayOn`),
+  like the Breaking Dawn's light at the end of the world. A gate that waits on a story beat keeps its pillar dark until then.
+- **Lamps mark the true road in gold** (`DBDSection::Lamp`, the lantern's colour in every region). Veilwood's Lantern Road
+  has one every 18 m, alternating sides, so through the fog the next two or three always show; Auren wakes on that road.
+- **Veilwood's north sky is brighter**, so the canopy gaps show which way the Root Cathedral lies.
+- **Story beats that matter are not skippable.** The Cathedral's west doors stay shut until Soren's revelation and say where to
+  go ("Something waits at the altar, at the heart of the nave"); the revelation's trigger spans the nave. Lines that only make
+  sense afterwards wait for it too (`RequiresBeat` on gates and dialogue triggers).
+- **Abilities are never silent.** If a region's safety net grants one the player walked past (going round the Debris Arch), the
+  HUD names it and its key a few seconds after arrival.
+
 ### 0.5 What exploration gives (no collectibles, no lore logs — GDD §8)
 | Reward | What it is | Where it shows up |
 |---|---|---|

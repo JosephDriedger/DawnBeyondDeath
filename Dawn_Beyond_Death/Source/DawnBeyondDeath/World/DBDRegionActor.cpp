@@ -28,7 +28,10 @@
 #include "World/DBDMemoryEchoScene.h"
 #include "Game/DBDMemories.h"
 #include "Game/DBDGameInstance.h"
+#include "Game/DBDAssets.h"
 #include "HAL/IConsoleManager.h"
+#include "Algo/Reverse.h"
+#include "TimerManager.h"
 
 using namespace DBDWorld;
 
@@ -130,6 +133,10 @@ void ADBDRegionActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		P.Future.Wait();
 	}
 	Pending.Empty();
+	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
+	{
+		GI->OnStoryBeatFired.RemoveAll(this);
+	}
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -160,19 +167,34 @@ void ADBDRegionActor::StartRegion()
 
 		// Safety net (FINALE.md §2): entering a region always has the earlier regions' abilities,
 		// even if their Grace moment was missed or the region was entered directly (tests, debug).
+		// They are named on the HUD a few seconds in, like any other unlock, so a player who went round the
+		// Debris Arch still learns the key.
+		auto Grant = [this, GI](EDBDAbility Ability)
+		{
+			if (GI->HasAbility(Ability)) return;
+			GI->UnlockAbility(Ability, false);
+			UnannouncedAbilities.Add(Ability);
+		};
 		switch (Region)
 		{
-		case EDBDRegion::BreakingDawn: GI->UnlockAbility(EDBDAbility::Sanctum, false); [[fallthrough]];
-		case EDBDRegion::Cathedral:    GI->UnlockAbility(EDBDAbility::LightStep, false); [[fallthrough]];
-		case EDBDRegion::Veilwood:     GI->UnlockAbility(EDBDAbility::Beam, false); break;
+		case EDBDRegion::BreakingDawn: Grant(EDBDAbility::Sanctum); [[fallthrough]];
+		case EDBDRegion::Cathedral:    Grant(EDBDAbility::LightStep); [[fallthrough]];
+		case EDBDRegion::Veilwood:     Grant(EDBDAbility::Beam); break;
 		default: break;
 		}
+		Algo::Reverse(UnannouncedAbilities);   // in the order they are earned
+		if (UnannouncedAbilities.Num() > 0)
+		{
+			GetWorldTimerManager().SetTimer(AnnounceTimer, this, &ADBDRegionActor::AnnounceNextAbility, 4.0f, false);
+		}
+		GI->OnStoryBeatFired.AddUObject(this, &ADBDRegionActor::HandleStoryBeat);
 	}
 
 	BuildMaterials();
 	BuildAtmosphere();
 	BuildFarTerrain();
 	BuildBeacon();
+	BuildWayOn();
 	ConfigureLight();
 
 	// Generate the ground under the start immediately so Auren never falls through an unbuilt world.
@@ -195,6 +217,12 @@ void ADBDRegionActor::BuildMaterials()
 			UE_LOG(LogTemp, Warning, TEXT("DBDRegion: missing material %s"), *P);
 		}
 		Materials.Add(M);
+	}
+	// The lamps that mark the way are the lantern's gold everywhere, not a region colour (WORLDS.md 0.4).
+	Materials.SetNum(DBDSection::Count);
+	if (!Materials[DBDSection::Lamp])
+	{
+		Materials[DBDSection::Lamp] = DBDAssets::MakeGlow(this, DBDPalette::WarmLight, LampGlowStrength);
 	}
 }
 
@@ -302,6 +330,56 @@ void ADBDRegionActor::BuildBeacon()
 	ApplyBuilder(Beacon, B, false, false);
 }
 
+void ADBDRegionActor::BuildWayOn()
+{
+	// The way on is where pale light rises: Breaking Dawn's pillar at the end of the world, and one like it over every
+	// gate. A gate that waits on a story beat keeps its pillar dark until then (HandleStoryBeat lights it).
+	for (const FDBDGateSpawn& G : Def->Gates)
+	{
+		UProceduralMeshComponent* Pillar = NewObject<UProceduralMeshComponent>(this);
+		Pillar->SetupAttachment(Root);
+		Pillar->bUseAsyncCooking = false;
+		Pillar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Pillar->SetCastShadow(false);
+		Pillar->RegisterComponent();
+		FDBDMeshBuilder B;
+		B.Cylinder(DBDSection::Beam, Def->GroundAt(G.Pos.X, G.Pos.Y, -200.0f), WayOnBaseRadius, WayOnTopRadius, WayOnHeight, 20, DBDColor(255, 0, 0), false);
+		ApplyBuilder(Pillar, B, false, false);
+		Pillar->SetVisibility(IsGateOpen(G));
+		WayOnPillars.Add(Pillar);
+	}
+}
+
+bool ADBDRegionActor::IsGateOpen(const FDBDGateSpawn& Gate) const
+{
+	const UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance());
+	return Gate.RequiresBeat.IsNone() || (GI && GI->HasStoryBeatFired(Gate.RequiresBeat));
+}
+
+void ADBDRegionActor::HandleStoryBeat(FName BeatId)
+{
+	for (int32 i = 0; i < Def->Gates.Num() && i < WayOnPillars.Num(); ++i)
+	{
+		if (Def->Gates[i].RequiresBeat == BeatId && WayOnPillars[i])
+		{
+			WayOnPillars[i]->SetVisibility(true);
+			UE_LOG(LogTemp, Display, TEXT("DBDRegion: the way on is open (%s)"), *BeatId.ToString());
+		}
+	}
+}
+
+void ADBDRegionActor::AnnounceNextAbility()
+{
+	UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance());
+	if (!GI || UnannouncedAbilities.Num() == 0) return;
+	GI->AnnounceAbility(UnannouncedAbilities[0]);
+	UnannouncedAbilities.RemoveAt(0);
+	if (UnannouncedAbilities.Num() > 0)
+	{
+		GetWorldTimerManager().SetTimer(AnnounceTimer, this, &ADBDRegionActor::AnnounceNextAbility, 5.0f, false);
+	}
+}
+
 void ADBDRegionActor::ApplyBuilder(UProceduralMeshComponent* Mesh, FDBDMeshBuilder& Builder, bool bCollision, bool bSyncCollision)
 {
 	for (int32 S = 0; S < DBDSection::Count; ++S)
@@ -311,7 +389,7 @@ void ADBDRegionActor::ApplyBuilder(UProceduralMeshComponent* Mesh, FDBDMeshBuild
 		{
 			continue;
 		}
-		const bool bCollide = bCollision && S != DBDSection::Glow && S != DBDSection::Water && S != DBDSection::Beam;
+		const bool bCollide = bCollision && S != DBDSection::Glow && S != DBDSection::Water && S != DBDSection::Beam && S != DBDSection::Lamp;
 		TArray<FProcMeshTangent> NoTangents;
 		Mesh->CreateMeshSection(S, D.Verts, D.Tris, D.Normals, D.UVs, D.Colors, NoTangents, bCollide);
 		if (Materials.IsValidIndex(S) && Materials[S])
@@ -665,7 +743,7 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		const FVector P = Def->GroundAt(G.Pos.X, G.Pos.Y, 200.0f);
 		if (ADBDRegionGate* Gate = World->SpawnActor<ADBDRegionGate>(ADBDRegionGate::StaticClass(), P, FRotator(0, G.Yaw, 0), Params))
 		{
-			Gate->Configure(G.NextLevel, G.Radius);
+			Gate->Configure(G.NextLevel, G.Radius, G.RequiresBeat, G.ShutTitle, G.ShutHint);
 			Chunk.Spawned.Add(Gate);
 			UE_LOG(LogTemp, Display, TEXT("DBDRegion: gate -> %s at (%.0f,%.0f,%.0f)"), *G.NextLevel.ToString(), P.X, P.Y, P.Z);
 		}
@@ -681,6 +759,7 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		Trigger->LineId = T.LineId;
 		Trigger->Radius = T.Radius;
 		Trigger->bRearmOnExit = T.bRearmOnExit;
+		Trigger->RequiresBeat = T.RequiresBeat;
 		Trigger->FinishSpawning(Xf);
 		Chunk.Spawned.Add(Trigger);
 	}

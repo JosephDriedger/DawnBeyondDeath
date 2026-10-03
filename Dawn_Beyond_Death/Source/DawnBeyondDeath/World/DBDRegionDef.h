@@ -58,6 +58,11 @@ struct FDBDGateSpawn
 	float Yaw = 0.0f;
 	FName NextLevel;
 	float Radius = 900.0f;
+	/** The gate stays shut (and its pillar of light dark) until this story beat has fired. None = always open. */
+	FName RequiresBeat;
+	/** What Auren is told at a shut gate: where to go first. */
+	FText ShutTitle;
+	FText ShutHint;
 };
 
 /** A silent two-figure memory vignette (STORY.md Scene 8 / Scene 13). See ADBDMemoryEchoScene. */
@@ -80,6 +85,8 @@ struct FDBDDialogueTriggerSpawn
 	FVector2D Pos;
 	float Radius = 500.0f;
 	bool bRearmOnExit = false;
+	/** Silent until this story beat has fired (a line that only makes sense afterwards). */
+	FName RequiresBeat;
 };
 
 /** A "Soren appears" cinematic (STORY.md Scene 3/9-style). See ADBDSorenAppearScene. */

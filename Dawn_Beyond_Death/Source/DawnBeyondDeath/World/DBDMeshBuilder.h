@@ -16,6 +16,7 @@ namespace DBDSection
 		Special,       // statues / canopy foliage (region specific)
 		Water,         // still water (no collision)
 		Beam,          // additive light shafts (no collision)
+		Lamp,          // warm wayfinding lights along the true road, the same gold in every region (no collision)
 		Count
 	};
 }

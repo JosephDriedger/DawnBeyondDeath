@@ -33,7 +33,7 @@ Lower layers do not know the higher ones: components know nothing of the HUD; th
 - **Unity build:** helpers in an anonymous namespace need names unique across the module (a duplicate silently breaks the build).
 - **Asset paths** are spelled once (`DBDAssets`) or, for a single use, next to it with a comment.
 - **Never load Blueprints from a constructor** (Niagara has not finished initialising; it crashed a packaged build). Load at spawn.
-- **Source files are CRLF.** Use the editor, or a script that normalises line endings; a plain `\n` search/replace will not match.
+- **Line endings differ by file** (some CRLF, most LF). Keep each file's own; a script that edits by search/replace must match it.
 - **Tests** are headless: `-DBDTest="t:verb=args;..."` (`0:help` prints every verb; a new verb is one entry in the table in `DBDTestHarness.cpp`), always through a hidden launcher with `-RenderOffScreen -nosound -nocursor`.
 
 ## 4. Known deviations (honest list)

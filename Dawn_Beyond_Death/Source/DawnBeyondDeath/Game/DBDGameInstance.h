@@ -6,6 +6,7 @@
 #include "DBDGameInstance.generated.h"
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FDBDOnAbilityUnlocked, EDBDAbility /*Ability*/);
+DECLARE_MULTICAST_DELEGATE_OneParam(FDBDOnStoryBeatFired, FName /*BeatId*/);
 
 /**
  * UDBDGameInstance
@@ -73,6 +74,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Dawn|Persistence")
 	bool HasStoryBeatFired(FName BeatId) const;
 
+	/** Broadcast the first time each beat fires (a gate that waits on one opens). */
+	FDBDOnStoryBeatFired OnStoryBeatFired;
+
 	// ── Snapshot API ──────────────────────────────────────────────────────────
 	/**
 	 * Snapshot Auren's state before a level transition.
@@ -138,10 +142,14 @@ public:
 
 	/**
 	 * Unlocks an ability for the rest of the run. bAnnounce broadcasts OnAbilityUnlocked so the
-	 * HUD names it and its controls; the region safety net (ADBDRegionActor) unlocks silently.
+	 * HUD names it and its controls; the region safety net (ADBDRegionActor) unlocks silently and announces
+	 * a few seconds later, once the HUD is listening.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Dawn|Abilities")
 	void UnlockAbility(EDBDAbility Ability, bool bAnnounce = true);
+
+	/** Names an ability Auren already has, with its controls (the chime and OnAbilityUnlocked). */
+	void AnnounceAbility(EDBDAbility Ability);
 
 	FDBDOnAbilityUnlocked OnAbilityUnlocked;
 
