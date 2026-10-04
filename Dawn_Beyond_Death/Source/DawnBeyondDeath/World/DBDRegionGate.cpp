@@ -5,6 +5,7 @@
 #include "Components/GraceComponent.h"
 #include "Components/RepentanceComponent.h"
 #include "Components/SphereComponent.h"
+#include "Components/DawnLightComponent.h"
 #include "Game/DBDGameInstance.h"
 #include "Game/DBDHUD.h"
 #include "Game/DBDTravel.h"
@@ -85,6 +86,7 @@ void ADBDRegionGate::OnOverlap(UPrimitiveComponent* Comp, AActor* Other, UPrimit
 		const float Rep = Auren->GetRepentanceSystem() ? Auren->GetRepentanceSystem()->GetRepentanceNormalized() : 0.0f;
 		const float Grace = Auren->GetGraceSystem() ? Auren->GetGraceSystem()->GetGraceNormalized() : 0.0f;
 		GI->SaveSnapshot(Deaths, Rep, Grace);
+		GI->LightThroughGate = Auren->DawnLight ? Auren->DawnLight->GetLightNormalized() : -1.0f;
 	}
 	DBDTravel::FadeAndOpen(this, NextLevel);
 }

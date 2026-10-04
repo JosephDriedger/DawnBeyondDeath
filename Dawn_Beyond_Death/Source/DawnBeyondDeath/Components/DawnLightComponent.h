@@ -37,6 +37,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Light", meta=(ClampMin=0, ClampMax=1))
 	float MaxLight = 1.0f;
 
+	/** The Light a region begins with (a fraction of MaxLight) - or what he carried through the gate, if more. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Light", meta=(ClampMin=0, ClampMax=1))
+	float StartLight = 0.40f;
+
 	/** Slow always-on drain — world is fallen, light costs something everywhere */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Light")
 	float AmbientDrainRate = 0.015f;

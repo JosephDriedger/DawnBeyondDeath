@@ -1,4 +1,5 @@
 #include "Components/DawnLightComponent.h"
+#include "Game/DBDGameInstance.h"
 #include "Kismet/KismetMaterialLibrary.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -17,7 +18,14 @@ UDawnLightComponent::UDawnLightComponent()
 void UDawnLightComponent::BeginPlay()
 {
 	Super::BeginPlay();
-	CurrentLight = MaxLight * 0.40f;
+	// A region begins at 40 %, or with what he carried through the gate if that was more.
+	float Start = StartLight;
+	if (UDBDGameInstance* GI = GetOwner() ? Cast<UDBDGameInstance>(GetOwner()->GetGameInstance()) : nullptr)
+	{
+		Start = FMath::Max(Start, GI->LightThroughGate);
+		GI->LightThroughGate = -1.0f;
+	}
+	CurrentLight = MaxLight * FMath::Clamp(Start, 0.0f, 1.0f);
 	BroadcastToMPC();
 }
 

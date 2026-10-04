@@ -136,6 +136,12 @@ public:
 	UPROPERTY(BlueprintReadWrite, Category="Dawn|Persistence")
 	bool bShouldResumeAtLastShrine = false;
 
+	/**
+	 * Auren's Light as he went through a gate (normalised), for the next region to start from - walking through a door
+	 * used to put him back to 40 % whatever he had. Consumed (reset to -1) by UDawnLightComponent::BeginPlay.
+	 */
+	float LightThroughGate = -1.0f;
+
 	// ── Abilities (FINALE.md §2) ─────────────────────────────────────────────
 	UFUNCTION(BlueprintPure, Category="Dawn|Abilities")
 	bool HasAbility(EDBDAbility Ability) const;

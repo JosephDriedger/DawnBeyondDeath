@@ -243,7 +243,7 @@ Light is Auren's life, weapon power, and spiritual state — one value, **0–1*
 **Restore:**
 - Shrines and holy ground (a shrine's glow, 8 m; a Sanctum; a lit arena pillar): 20 %/s while inside. Kneeling at a shrine
   also makes it his resurrection point. A shrine never knelt at glows faintly, so it can be seen from the road
-- Every region begins at 40 %. In Ashen Rise and Veilwood he arrives inside a shrine's glow (in Ashen Rise it fills while
+- Every region begins at 40 %, or with the Light he carried through the gate if that was more. In Ashen Rise and Veilwood he arrives inside a shrine's glow (in Ashen Rise it fills while
   he wakes), which is also where he returns if he dies before kneeling anywhere - so dying can never leave him too dark
   to reach a shrine. The narration names this once each (DIALOGUE.md 5.4)
 - Grace events (authored, never earned)
