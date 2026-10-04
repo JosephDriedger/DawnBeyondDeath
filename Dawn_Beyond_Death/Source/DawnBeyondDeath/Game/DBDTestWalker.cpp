@@ -218,7 +218,9 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 	}
 
 	// The Beam on a Corrupt beside the way, held until it is purified (or it has had its chance).
-	if (!BeamTarget.IsValid() && Corrupt && Auren->DawnLight && Auren->DawnLight->GetLightNormalized() > 0.35f)
+	// (A careful player waits until it has the Light to finish: the Beam costs 8 %/s and locks below 25 %, and an awake
+	// Corrupt claws for 12 % - started under ~70 % it fails, and costs most of his Light.)
+	if (!BeamTarget.IsValid() && Corrupt && Auren->DawnLight && Auren->DawnLight->GetLightNormalized() > (bCareful ? 0.7f : 0.35f))
 	{
 		BeamTarget = Corrupt;
 		Beamed.Add(Corrupt);

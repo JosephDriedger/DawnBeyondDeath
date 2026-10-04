@@ -92,10 +92,14 @@ namespace
 
 			// The processional line: the east stair, the plaza, up the nave to the altar (the revelation opens the west
 			// doors), round it, on through the choir to the west gate.
-			for (float X = 1110.0f; X > 240.0f; X -= 40.0f) Route.Add(M2(X, 0));
-			Route.Add(M2(210, -24));
-			Route.Add(M2(140, -24));
-			for (float X = 100.0f; X > -1160.0f; X -= 40.0f) Route.Add(M2(X, -12));
+			// (Through the plaza between its rows of pedestals; round the altar by the south aisle, between the column rows;
+			// back to the nave's centre through the gap between two columns; the centre line clears the choir stalls.)
+			for (float X = 1110.0f; X > 780.0f; X -= 40.0f) Route.Add(M2(X, -6.5f));
+			for (float X = 760.0f; X > 240.0f; X -= 40.0f) Route.Add(M2(X, 0));
+			Route.Add(M2(205, -22));
+			Route.Add(M2(160, -22));
+			Route.Add(M2(160, 0));
+			for (float X = 120.0f; X > -1160.0f; X -= 40.0f) Route.Add(M2(X, 0));
 			Route.Add(M2(-1160, 0));
 		}
 
