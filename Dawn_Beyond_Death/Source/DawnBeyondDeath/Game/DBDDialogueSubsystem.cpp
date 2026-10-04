@@ -201,4 +201,8 @@ void UDBDDialogueSubsystem::PopulateLines()
 	Add(TEXT("Death.Fall"), TEXT("The world did not catch him."), 0, false);
 	Add(TEXT("Death.Soren"), TEXT("He was not stopped. He chose to stop."), 0, false);
 	Add(TEXT("Death.Unknown"), TEXT("It did not matter how."), 0, false);
+
+	// ── 5.4 What Light is (once each) ────────────────────────────────────────
+	Add(TEXT("Hint.ShrineGlow"), TEXT("Where a shrine still burns, his light comes back to him."), 30, true);
+	Add(TEXT("Hint.LightFailing"), TEXT("His light is failing. A shrine would give it back."), 30, true);
 }

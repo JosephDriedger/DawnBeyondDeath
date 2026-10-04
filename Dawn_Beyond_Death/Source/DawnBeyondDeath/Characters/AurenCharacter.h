@@ -219,6 +219,11 @@ private:
 	TWeakObjectPtr<AActor> PendingDeathCauser;
 	FString PendingDeathCause;
 
+	/** The narration's two lines about Light (shrine glow, Light running low): edges, so each fires as it happens. */
+	bool bWasAtShrine = false;
+	bool bWasLow = false;
+	static constexpr float LowLightHint = 0.25f;
+
 	FTimerHandle RespawnTimer;
 	FTimerHandle RespawnFadeTimer;
 	FTimerHandle InputRestoreTimer;

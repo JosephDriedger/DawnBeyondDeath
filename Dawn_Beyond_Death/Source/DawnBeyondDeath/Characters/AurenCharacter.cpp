@@ -229,6 +229,24 @@ void AAurenCharacter::Tick(float DeltaTime)
 	{
 		AurenPointLight->SetIntensity(DawnLight->CurrentLight * MaxLightIntensity);
 	}
+
+	// What Light is and where it comes from, told once each, in the narration's voice (DIALOGUE.md 5.4): the first
+	// time a shrine's glow fills him, and the first time his Light runs low. Without them a player who walked the
+	// road and never stopped at a shrine ran out, and woke back at the start to run out again.
+	if (DawnLight)
+	{
+		const bool bAtShrine = DawnLight->bIsAtShrine && DawnLight->CurrentLight < DawnLight->MaxLight;
+		const bool bLow = DawnLight->GetLightNormalized() < LowLightHint;
+		if ((bAtShrine && !bWasAtShrine) || (bLow && !bWasLow))
+		{
+			if (UDBDDialogueSubsystem* Dialogue = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDBDDialogueSubsystem>() : nullptr)
+			{
+				Dialogue->TriggerLine(bLow && !bWasLow ? TEXT("Hint.LightFailing") : TEXT("Hint.ShrineGlow"), -1.0f, nullptr, /*bIgnoreCombatState=*/true);
+			}
+		}
+		bWasAtShrine = bAtShrine;
+		bWasLow = bLow;
+	}
 }
 
 void AAurenCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

@@ -42,6 +42,13 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Shrine")
 	TObjectPtr<UPointLightComponent> ShrineLight;
 
+	/** The shrine's light before Auren first kneels at it, and after. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Shrine")
+	float UnlitIntensity = 700.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Shrine")
+	float LitIntensity = 4000.0f;
+
 	// ── Volume ────────────────────────────────────────────────────────────────
 	/** Auren entering this sphere consecrates the ground — enemies treat it as holy */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Shrine")

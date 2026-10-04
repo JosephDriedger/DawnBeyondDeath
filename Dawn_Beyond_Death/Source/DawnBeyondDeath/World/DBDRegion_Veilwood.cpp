@@ -25,6 +25,10 @@ namespace
 			DarknessDrain = 0.0035f;
 			FarTerrainDrop = 1500.0f;
 
+			// A shrine on the road just behind where he arrives, its glow over him: the forest drains Light twice as fast
+			// as Ashen Rise and the first clearing is 400 m on, so a death before he had knelt anywhere sent him back here
+			// with too little Light to reach any shrine at all.
+			Shrines.Add({TEXT("VW_S0_Threshold"), M2(RoadX(-1412.0f), -1412)});
 			// Lantern clearings with a stone lantern-shrine each
 			for (int32 i = 0; i < 5; ++i)
 			{
@@ -393,6 +397,7 @@ void FVeilwood::Landmarks(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 		FDBDRng R(FMath::RoundToInt(S.Pos.X), FMath::RoundToInt(S.Pos.Y), Seed);
 		B.Cylinder(DBDSection::Stone, G, 520, 470, 50, 16, DBDColor(200, 0, 100), true);
 		B.Cylinder(DBDSection::Stone, G + FVector(0, 0, 50), 260, 220, 40, 12, DBDColor(210, 0, 100), true);
+		if (FMath::Abs(S.Pos.X / 100.0f - RoadX(S.Pos.Y / 100.0f)) < 10.0f) continue;     // one on the road keeps the road open: no ring
 		for (int32 i = 0; i < 7; ++i)
 		{
 			const float A = 2 * PI * i / 7.0f;

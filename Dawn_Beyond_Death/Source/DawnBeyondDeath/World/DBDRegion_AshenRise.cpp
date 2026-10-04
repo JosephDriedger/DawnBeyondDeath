@@ -36,7 +36,10 @@ namespace
 
 			// Shrines (S1..S6)
 			Shrines = {
-				{TEXT("AR_S1_Crater"), M2(30, -1385)},
+				// He wakes in its glow (GraceRadius 8 m): the Light he wakes with fills while he rises, which is how a
+				// player first learns what a shrine is for - and a death before he has knelt anywhere returns him here.
+				// West of him, so its ring of columns stands beside him and not between him and the camera.
+				{TEXT("AR_S1_Crater"), M2(-7, -1400)},
 				{TEXT("AR_S2_EchoAlcove"), M2(-700, -950)},
 				{TEXT("AR_S3_Undercroft"), M2(-600, -350)},
 				{TEXT("AR_S4_ColossusWing"), M2(760, -60)},

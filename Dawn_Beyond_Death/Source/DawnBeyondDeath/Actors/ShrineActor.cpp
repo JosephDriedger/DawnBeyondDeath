@@ -18,7 +18,8 @@ AShrineActor::AShrineActor()
 
 	ShrineLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("ShrineLight"));
 	ShrineLight->SetupAttachment(ShrineMesh);
-	ShrineLight->SetIntensity(0.0f); // Off until Auren first touches the shrine
+	// Faint until Auren first kneels, then full: a shrine never knelt at was dark, and could not be seen from the road.
+	ShrineLight->SetIntensity(UnlitIntensity);
 	ShrineLight->SetLightColor(FLinearColor(1.0f, 0.88f, 0.55f));
 	ShrineLight->SetAttenuationRadius(1200.0f);
 	ShrineLight->SetCastShadows(false);
@@ -40,6 +41,8 @@ void AShrineActor::BeginPlay()
 	GraceSphere->OnComponentBeginOverlap.AddDynamic(this, &AShrineActor::OnGraceSphereOverlapBegin);
 	GraceSphere->OnComponentEndOverlap.AddDynamic(this, &AShrineActor::OnGraceSphereOverlapEnd);
 
+	ShrineLight->SetIntensity(UnlitIntensity);
+
 	// Restore activated state if this shrine was already touched in a prior level
 	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
 	{
@@ -47,7 +50,7 @@ void AShrineActor::BeginPlay()
 		{
 			bFirstTouchDone = true;
 			bActivated      = true;
-			ShrineLight->SetIntensity(4000.0f);
+			ShrineLight->SetIntensity(LitIntensity);
 		}
 	}
 
@@ -107,7 +110,7 @@ void AShrineActor::OnInteract_Implementation(AActor* Interactor)
 	{
 		bFirstTouchDone = true;
 		bActivated      = true;
-		ShrineLight->SetIntensity(4000.0f);
+		ShrineLight->SetIntensity(LitIntensity);
 
 		if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
 		{
