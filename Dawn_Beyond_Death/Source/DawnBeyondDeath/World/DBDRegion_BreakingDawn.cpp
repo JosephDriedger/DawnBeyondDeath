@@ -64,6 +64,20 @@ namespace
 			// (Scene 20a/20b) are not wired yet - see WORLDS.md's implementation checklist.
 			SorenScenes.Add({TEXT("Dawn.Confrontation"), M2(1600, 500), M(15), M2(1690, 545), 210.0f,
 			                  5.0f, 5.0f, M(12), TEXT("Dawn.Soren.01"), {}, 4.5f, true});
+
+			// The road, every 40 m, to the Dawn Terrace where Soren waits (no gate: the fight is the way on).
+			for (int32 i = 0; i + 1 < NumRoad; ++i)
+			{
+				const FVector2D A = RoadPt(i), To = RoadPt(i + 1);
+				const int32 Steps = FMath::Max(1, FMath::RoundToInt(FVector2D::Distance(A, To) / 40.0f));
+				for (int32 s = 0; s < Steps; ++s)
+				{
+					const FVector2D P = FMath::Lerp(A, To, static_cast<float>(s) / Steps);
+					if (P.X > 1560.0f) break;
+					Route.Add(M2(P.X, P.Y));
+				}
+			}
+			Route.Add(M2(1600, 500));
 		}
 
 		// ── the road: a polyline that straightens into the Last Road ─────────

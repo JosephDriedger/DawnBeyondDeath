@@ -94,6 +94,17 @@ namespace
 
 		static float RoadX(float Y) { return 55.0f * FMath::Sin(Y / 310.0f) + 22.0f * FMath::Sin(Y / 105.0f + 0.7f); }
 
+
+			// The Lantern Road north, off it to the Kneeling Grove (Soren's first words) and to the Fork (Light Step), to the gate.
+			auto RoadTo = [this](float FromY, float ToY) { for (float Y = FromY; Y < ToY; Y += 40.0f) Route.Add(M2(RoadX(Y), Y)); };
+			RoadTo(-1395.0f, 280.0f);
+			Route.Add(M2(90, 290));
+			Route.Add(M2(140, 300));
+			RoadTo(340.0f, 980.0f);
+			Route.Add(M2(-60, 995));
+			Route.Add(M2(-90, 1000));
+			RoadTo(1040.0f, 1500.0f);
+			Route.Add(M2(0, 1560));
 		float HeightM(float X, float Y) const
 		{
 			float H = DBDNoise::Fbm2D(X / 420.0f, Y / 420.0f, Seed, 4) * 13.0f + DBDNoise::Fbm2D(X / 95.0f, Y / 95.0f, Seed + 3, 3) * 3.2f +

@@ -91,6 +91,11 @@ namespace
 		static float Slope(float Y)
 		{
 			const float T = SmoothStep(-1450.0f, 1480.0f, Y);
+
+			// The Processional Way north from the crater, through the arch pass (Grace 1, the Beam) to the gate.
+			for (float Y = -1380.0f; Y < 1250.0f; Y += 40.0f) Route.Add(M2(RoadX(Y), Y));
+			Route.Add(M2(0, 1250));
+			Route.Add(M2(0, 1560));
 			return -6.0f + 78.0f * FMath::Pow(T, 1.15f) + 85.0f * SmoothStep(1440.0f, 1620.0f, Y);
 		}
 

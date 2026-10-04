@@ -89,6 +89,14 @@ namespace
 			// Cath.Soren.05 (DIALOGUE.md 3.4) fires alongside it.
 			GraceEvents.Add({TEXT("Cath.Grace4"), M2(-700, -550), EGraceTriggerCondition::PlayerProximity, M(10), 0.3f, TEXT("Cath.Soren.05"),
 			                 EDBDAbility::Sanctum});      // FINALE.md §2: the frozen forms give Sanctum
+
+			// The processional line: the east stair, the plaza, up the nave to the altar (the revelation opens the west
+			// doors), round it, on through the choir to the west gate.
+			for (float X = 1110.0f; X > 240.0f; X -= 40.0f) Route.Add(M2(X, 0));
+			Route.Add(M2(210, -24));
+			Route.Add(M2(140, -24));
+			for (float X = 100.0f; X > -1160.0f; X -= 40.0f) Route.Add(M2(X, -12));
+			Route.Add(M2(-1160, 0));
 		}
 
 		float HeightM(float X, float Y) const

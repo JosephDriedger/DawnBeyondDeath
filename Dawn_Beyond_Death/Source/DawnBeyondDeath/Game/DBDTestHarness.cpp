@@ -267,6 +267,12 @@ TConstArrayView<UDBDTestHarness::FVerb> UDBDTestHarness::Verbs()
 			       A->DawnLight && A->DawnLight->bIsAtShrine, A->DawnLight ? A->DawnLight->CurrentLight : -1.0f,
 			       GI ? GI->GetPurifiedCount() : -1, GI ? GI->GetDestroyedCount() : -1);
 		} },
+		{ TEXT("walk"), true, TEXT("walk[=careful | <x>,<y>,...]  walk this region's route start to gate with real keys (or these points, metres); reports stuck places"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.StartWalk(A, S.Args); } },
+		{ TEXT("playthrough"), true, TEXT("playthrough[=careful]      walk every region in turn through its gate, fight Soren with the bot, quit at the menu after the ending"), [](FH& H, const FStep& S, AAurenCharacter* A)
+		{
+			if (UDBDTestRun* TestRun = H.GetWorld()->GetGameInstance()->GetSubsystem<UDBDTestRun>()) TestRun->bPlaythrough = true;
+			H.StartWalk(A, S.Args);
+		} },
 		{ TEXT("bot"), true, TEXT("bot=<seconds>              a scripted defender (Pulses what is near, Beams Corrupts) and a tally"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.Bot.Start(A, H.Clock, FCString::Atof(*S.Args), false); } },
 		{ TEXT("botduel"), true, TEXT("botduel=<seconds>          the same, and it fights Soren"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.Bot.Start(A, H.Clock, FCString::Atof(*S.Args), true); } },
 
@@ -303,10 +309,46 @@ TConstArrayView<UDBDTestHarness::FVerb> UDBDTestHarness::Verbs()
 
 // ---------------------------------------------------------------------------------------------------------------------
 
+bool UDBDTestRun::ShouldCreateSubsystem(UObject* Outer) const
+{
+	return FString(FCommandLine::Get()).Contains(TEXT("-DBDTest="));
+}
+
 bool UDBDTestHarness::ShouldCreateSubsystem(UObject* Outer) const
 {
 	const UWorld* World = Cast<UWorld>(Outer);
 	return World && World->IsGameWorld() && FString(FCommandLine::Get()).Contains(TEXT("-DBDTest="));
+}
+
+void UDBDTestHarness::StartWalk(AAurenCharacter* Auren, const FString& Args)
+{
+	TArray<FVector2D> Route;
+	const TArray<float> F = TestArgFloats(Args);
+	for (int32 i = 0; i + 1 < F.Num(); i += 2)
+	{
+		Route.Add(FVector2D(F[i], F[i + 1]) * 100.0f);
+	}
+	if (Route.Num() == 0)
+	{
+		const ADBDRegionActor* Region = FindLastActor<ADBDRegionActor>(GetWorld());
+		if (Region && Region->GetDefinition()) Route = Region->GetDefinition()->Route;
+	}
+	UDBDTestRun* TestRun = GetWorld()->GetGameInstance()->GetSubsystem<UDBDTestRun>();
+	if (TestRun && TestRun->bPlaythrough)
+	{
+		if (TestRun->RegionsWalked++ == 0) TestRun->StartSeconds = FPlatformTime::Seconds();
+		UE_LOG(LogTemp, Display, TEXT("DBDTest PLAYTHROUGH region %d: %s, %.0f s into the run"), TestRun->RegionsWalked, *GetWorld()->GetMapName(), FPlatformTime::Seconds() - TestRun->StartSeconds);
+	}
+	Walker.Start(Auren, Route, Clock, Args.Contains(TEXT("careful")));
+}
+
+void UDBDTestHarness::FinishPlaythrough()
+{
+	if (QuitAt >= 0.0f) return;
+	const UDBDTestRun* TestRun = GetWorld()->GetGameInstance()->GetSubsystem<UDBDTestRun>();
+	UE_LOG(LogTemp, Display, TEXT("DBDTest PLAYTHROUGH DONE: back at the menu after %d regions, %.0f s"), TestRun ? TestRun->RegionsWalked : 0, TestRun ? FPlatformTime::Seconds() - TestRun->StartSeconds : 0.0);
+	if (GEngine) GEngine->Exec(GetWorld(), TEXT("csvprofile stop"));
+	QuitAt = Clock + 4.0f;
 }
 
 void UDBDTestHarness::Parse()
@@ -360,6 +402,19 @@ void UDBDTestHarness::Tick(float DeltaTime)
 		Clock = 0.0f;
 	}
 	Clock += DeltaTime;
+	if (QuitAt >= 0.0f && Clock >= QuitAt)
+	{
+		FPlatformMisc::RequestExit(false);
+		return;
+	}
+
+	// The menu again after a playthrough has been through the regions: the ending has played, the run is over.
+	const UDBDTestRun* TestRun = GetWorld()->GetGameInstance()->GetSubsystem<UDBDTestRun>();
+	if (TestRun && TestRun->bPlaythrough && TestRun->RegionsWalked > 0 && IsPawnlessMap(GetWorld()))
+	{
+		FinishPlaythrough();
+		return;
+	}
 
 	for (FStep& S : Steps)
 	{
@@ -370,6 +425,13 @@ void UDBDTestHarness::Tick(float DeltaTime)
 		}
 	}
 
+	Walker.Tick(Auren, Clock, DeltaTime);
+	if (Walker.ConsumeArrivedWithoutGate() && TestRun && TestRun->bPlaythrough && Auren)
+	{
+		UE_LOG(LogTemp, Display, TEXT("DBDTest PLAYTHROUGH: the route is done here and there is no gate - the bot takes the fight"));
+		Bot.Start(Auren, Clock, 1500.0f, true);
+		bPlaythroughFight = true;
+	}
 	Bot.Tick(Auren, Clock, DeltaTime);
 
 	// mouse=: one move per frame, as a real mouse sends them

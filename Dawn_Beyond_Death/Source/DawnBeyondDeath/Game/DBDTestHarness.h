@@ -3,10 +3,31 @@
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
 #include "Game/DBDTestBot.h"
+#include "Game/DBDTestWalker.h"
+#include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DBDTestHarness.generated.h"
 
 class AAurenCharacter;
+
+/**
+ * UDBDTestRun
+ * What a scripted run remembers across level loads (the harness itself starts over in every level): whether this is a
+ * playthrough, and how many regions it has been through - so the main menu after the ending ends the run instead of
+ * starting a new game. Exists only with -DBDTest=.
+ */
+UCLASS()
+class DAWNBEYONDDEATH_API UDBDTestRun : public UGameInstanceSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
+
+	bool bPlaythrough = false;
+	int32 RegionsWalked = 0;
+	double StartSeconds = 0.0;
+};
 
 /**
  * UDBDTestHarness
@@ -74,6 +95,14 @@ private:
 	double LastLogTime = 0.0;
 	uint64 LastLogFrame = 0;
 	FDBDTestBot Bot;
+	FDBDTestWalker Walker;
+	/** playthrough: the walk ended where the fight is, so the bot is fighting it. */
+	bool bPlaythroughFight = false;
+	float QuitAt = -1.0f;
+
+	void StartWalk(AAurenCharacter* Auren, const FString& Args);
+	/** The main menu again after a playthrough: the run is over. */
+	void FinishPlaythrough();
 
 	void Parse();
 	void Run(const FStep& Step);
