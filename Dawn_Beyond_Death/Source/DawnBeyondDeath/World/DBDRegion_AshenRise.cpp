@@ -68,6 +68,9 @@ namespace
 			// after his first death here, or as he comes to it: the road is never shut. (The wall it closes is
 			// FAshenRise::Colonnade.)
 			Seals.Add({M2(RoadX(SealY), SealY), 0.0f, FVector(760.0f, 180.0f, 560.0f), TEXT("Ash.PassageOpened"), M(35)});
+			// WORLDS.md 1.3 K / STORY.md Scene 5 - the rubble choking the Debris Arch settles as the light comes down on it (Grace 1,
+			// 30 m): the lane the road takes through it is one block that sinks; the rest of the rubble stays (FAshenRise::DebrisArch).
+			Seals.Add({M2(RoadX(DebrisArchY), DebrisArchY), 0.0f, FVector(700.0f, 650.0f, 380.0f), TEXT("Ash.ArchOpened"), M(32)});
 
 			// STORY.md Scene 3 - Soren watches from the ridge as Auren crosses the Cinder Fields' western edge
 			SorenScenes.Add({TEXT("Ash.SorenWatches"), M2(450, 600), M(15), M2(1100, 800), 35.0f});
@@ -93,15 +96,18 @@ namespace
 			                 NAME_None, EDBDAbility::Beam});
 
 			// The Processional Way north from the crater, through the arch pass (Grace 1, the Beam) to the gate.
-			for (float Y = -1380.0f; Y < 1250.0f; Y += 40.0f) Route.Add(M2(RoadX(Y), Y));
-			Route.Add(M2(0, 1250));
+			for (float Y = -1380.0f; Y < 1550.0f; Y += 40.0f) Route.Add(M2(RoadX(Y), Y));
 			Route.Add(M2(0, 1560));
 		}
 
 		// ── the road ─────────────────────────────────────────────────────────
-		static float RoadX(float Y) { return 38.0f * FMath::Sin(Y / 380.0f) + 16.0f * FMath::Sin(Y / 140.0f + 1.3f); }
+		/** The Processional Way's line (m). Past the Debris Arch it straightens onto x = 0, through the Gate of Ash to the gate itself:
+		 *  it used to pass the gate 33 m off, outside its trigger. */
+		static float RoadX(float Y) { return (38.0f * FMath::Sin(Y / 380.0f) + 16.0f * FMath::Sin(Y / 140.0f + 1.3f)) * (1.0f - SmoothStep(1290.0f, 1440.0f, Y)); }
 		/** The Colonnade's north wall, and the sealed arch in it on the road (m). */
 		static constexpr float SealY = -458.0f;
+		/** The Debris Arch over the road, choked with rubble until Grace 1 (m). */
+		static constexpr float DebrisArchY = 1250.0f;
 
 		static float Slope(float Y)
 		{

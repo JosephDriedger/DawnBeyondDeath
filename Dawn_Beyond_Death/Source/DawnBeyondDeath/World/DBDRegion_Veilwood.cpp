@@ -103,11 +103,13 @@ namespace
 			RoadTo(340.0f, 980.0f);
 			Route.Add(M2(-60, 995));
 			Route.Add(M2(-90, 1000));
-			RoadTo(1040.0f, 1500.0f);
+			RoadTo(1040.0f, 1550.0f);
 			Route.Add(M2(0, 1560));
 		}
 
-		static float RoadX(float Y) { return 55.0f * FMath::Sin(Y / 310.0f) + 22.0f * FMath::Sin(Y / 105.0f + 0.7f); }
+		/** The Lantern Road's line (m). Its last stretch turns onto x = 0, up the Root Cathedral's nave and through its door to the
+		 *  gate: it used to run past the nave outside its western trees and end 49 m from the gate. */
+		static float RoadX(float Y) { return (55.0f * FMath::Sin(Y / 310.0f) + 22.0f * FMath::Sin(Y / 105.0f + 0.7f)) * (1.0f - SmoothStep(1170.0f, 1320.0f, Y)); }
 
 		float HeightM(float X, float Y) const
 		{
@@ -144,7 +146,8 @@ namespace
 			H += 45.0f * SmoothStep(1440.0f, 1620.0f, FMath::Abs(X));
 			H += 45.0f * (1.0f - SmoothStep(-1620.0f, -1480.0f, Y));
 			// the Lantern Road: a graded ribbon swallowed by roots
-			const float RoadH = 0.45f * DBDNoise::Fbm2D(Y / 260.0f, 2.0f, Seed + 8, 2) * 13.0f;
+			// (it climbs onto the Root Cathedral's platform with the ground, rather than cutting through it)
+			const float RoadH = 0.45f * DBDNoise::Fbm2D(Y / 260.0f, 2.0f, Seed + 8, 2) * 13.0f + 14.0f * SmoothStep(1240.0f, 1340.0f, Y);
 			H = FMath::Lerp(RoadH, H, SmoothStep(6.0f, 26.0f, Dist));
 			return H;
 		}

@@ -370,13 +370,16 @@ void FAshenRise::HollowGrove(FDBDMeshBuilder& B) const
 
 void FAshenRise::DebrisArch(FDBDMeshBuilder& B) const
 {
-	const float Ym = 1250.0f;
+	const float Ym = DebrisArchY;
 	const FVector G = GroundAt(M(RoadX(Ym)), M(Ym), -40.0f);
 	B.Arch(G, 0.0f, 5200, 3600, 4300, 900, 1400, 720, DBDColor(110, 50, 70), 7, 0.06f, 70.0f, false, 25, DBDSection::DarkStone);
 	FDBDRng R(4, 4, Seed);
 	for (int32 i = 0; i < 46; ++i)
 	{
-		B.Rock(G + FVector(R.Range(-3400, 3400), R.Range(-1200, 1200), R.Range(0, 300)), R.Range(160, 520), Stone(R), 10 + i);
+		const FVector At(R.Range(-3400, 3400), R.Range(-1200, 1200), R.Range(0, 300));
+		const float Size = R.Range(160, 520);
+		if (FMath::Abs(At.X) < 700.0f + Size) continue;     // the road's lane: the block that settles (FDBDRegionDef::Seals) fills it
+		B.Rock(G + At, Size, Stone(R), 10 + i);
 	}
 }
 
