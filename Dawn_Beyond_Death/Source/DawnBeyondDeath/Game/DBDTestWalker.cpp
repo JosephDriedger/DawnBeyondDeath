@@ -373,8 +373,16 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 				if (BlockedInARow >= 2 || bLast)
 				{
 					// Carry him past it, as a player would find another way round; the report has the place.
+					// onto the ground there, found from high above (it can be far above or below where he stands)
 					const FVector2D To = Route[Next];
-					Auren->SetActorLocation(FVector(To.X, To.Y, Pos.Z + 300.0f), false, nullptr, ETeleportType::TeleportPhysics);
+					FHitResult Ground;
+					FCollisionQueryParams Params(SCENE_QUERY_STAT(DBDWalkerCarry), false, Auren);
+					float Z = Pos.Z + 300.0f;
+					if (Auren->GetWorld()->LineTraceSingleByObjectType(Ground, FVector(To.X, To.Y, Pos.Z + 50000.0f), FVector(To.X, To.Y, Pos.Z - 50000.0f), FCollisionObjectQueryParams(ECC_WorldStatic), Params))
+					{
+						Z = Ground.ImpactPoint.Z + Auren->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 20.0f;
+					}
+					Auren->SetActorLocation(FVector(To.X, To.Y, Z), false, nullptr, ETeleportType::TeleportPhysics);
 					BlockedInARow = 0;
 				}
 				if (!bLast) ++Next;

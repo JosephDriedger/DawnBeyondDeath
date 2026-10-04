@@ -428,9 +428,20 @@ void UDBDTestHarness::Tick(float DeltaTime)
 	Walker.Tick(Auren, Clock, DeltaTime);
 	if (Walker.ConsumeArrivedWithoutGate() && TestRun && TestRun->bPlaythrough && Auren)
 	{
-		UE_LOG(LogTemp, Display, TEXT("DBDTest PLAYTHROUGH: the route is done here and there is no gate - the bot takes the fight"));
-		Bot.Start(Auren, Clock, 1500.0f, true);
-		bPlaythroughFight = true;
+		const ADBDRegionActor* Region = FindLastActor<ADBDRegionActor>(GetWorld());
+		if (Region && Region->GetDefinition() && Region->GetDefinition()->Gates.Num() > 0)
+		{
+			// the route ends at a gate, and it did not take him: that is the finding, and the run cannot go on
+			UE_LOG(LogTemp, Warning, TEXT("DBDTest PLAYTHROUGH STOPPED: at the end of %s's route the gate did not take him"), *GetWorld()->GetMapName());
+			if (GEngine) GEngine->Exec(GetWorld(), TEXT("csvprofile stop"));
+			QuitAt = Clock + 3.0f;
+		}
+		else
+		{
+			UE_LOG(LogTemp, Display, TEXT("DBDTest PLAYTHROUGH: the route is done here and there is no gate - the bot takes the fight"));
+			Bot.Start(Auren, Clock, 1500.0f, true);
+			bPlaythroughFight = true;
+		}
 	}
 	Bot.Tick(Auren, Clock, DeltaTime);
 
