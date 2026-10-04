@@ -22,6 +22,7 @@ else is new material written to fit the world plan in [WORLDS.md](WORLDS.md).
 
 ### 0.2 Presentation
 - Subtitles only for Soren, lower-third, centred, one line at a time (two at most). Serif type, warm-white on a soft dark band.
+  The one exception is the narration (the death screen's voice), twice in a game, about Light (§5.4).
 - Pace: line holds for `0.35 s + 0.055 s × characters`, minimum 2.0 s. Lines never appear while Auren is in combat.
 - Soren speaks **in the world** — from a ridge, a doorway, the far end of a hall — never as a floating head or a cutscene.
   Every line has a *place* (WORLDS.md) and a *trigger* below.
@@ -185,6 +186,15 @@ No text. The Echo replays what Auren did, silently.
 - Deaths 1–3: full death screen.
 - Death 4+: the line fades in over the respawn, no black frame.
 - Never a "You Died" banner. Never a counter.
+
+### 5.4 What Light is (the narration, once each)
+Two lines in the death screen's voice, in the subtitle band, each shown once (added 2026-10-04: a player who walked
+the road and never stopped at a shrine ran out of Light, and woke at the start to run out again).
+
+| When | Line |
+|---|---|
+| The first time a shrine's glow fills him (in Ashen Rise: as he wakes) | "Where a shrine still burns, his light comes back to him." |
+| The first time his Light falls below a quarter | "His light is failing. A shrine would give it back." |
 
 ---
 

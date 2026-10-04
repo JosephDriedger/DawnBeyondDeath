@@ -191,6 +191,14 @@ game unplayable): `0:help` lists the verbs; the basic run is
 Pulse`, and the pause menu in the screenshot. (Moving the mouse with `mouse=` does nothing off-screen: mouse look reads
 raw input from a captured window.)
 
+### Playing it through
+`-DBDTest="4:newgame;8:playthrough"` from the main menu plays the whole game with real keys: a scripted player walks
+each region's route (`FDBDRegionDef::Route`), through every gate, and the test bot takes the fight with Soren; the run
+quits at the menu after the ending. `playthrough=careful` plays someone who knows shrines restore Light (it detours to
+them); without it, the player rests only at shrines it walks past. `walk` does one region. The log has a line every 20 s
+(`DBDTest WALK` - position, Light, fps, memory, actors), every place it got stuck or could not get past (`BLOCKED`),
+every death, and a summary per region.
+
 ### Profiling
 `Tools/perf/perf.ps1` runs the whole tour (main menu, a sprint through each region, teleport hops, the finale fight)
 hidden at 1920x1080 and prints a summary per scenario; `-Only ash_run` runs one, and

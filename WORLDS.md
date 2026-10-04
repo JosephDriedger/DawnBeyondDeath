@@ -151,7 +151,7 @@ gold-white as the one warm colour that moves.
 
 | # | Name | Position (x, y, z) | What it is | Purpose |
 |---|---|---|---|---|
-| A | **Resurrection Crater** | (0, −1400, −6) | 120 m glassed bowl, a ring of cracked pavement, a shattered altar-ring where the first shrine (S1) grows. Sanctuary: no drain until Auren first leaves. | STORY Scene 1 & 2; safe onboarding |
+| A | **Resurrection Crater** | (0, −1400, −6) | 120 m glassed bowl, a ring of cracked pavement, a shattered altar-ring where the first shrine (S1) grows. *As built:* S1 stands 7 m west of where he wakes, so its glow fills his Light while he rises - the first lesson in what a shrine is for, and where he returns if he dies before kneeling anywhere. | STORY Scene 1 & 2; safe onboarding |
 | B | **Ash Steps** | (±1200, −1250…−900) | Dune fields with sparse bone-white dead trees; first Lurkers pacing at the light edge. Leads to the Processional Way. | Teaches Light through Lurker behaviour |
 | — | **Processional Way** | x≈0 from y=−1350 to +1350 | The old paved road; toppled, headless angel statues every 60 m; the safe spine of the region. | Spine / wayfinding |
 | C | **Echo Alcove** | (−700, −950, −8) | Half-buried chapel cave; a stone where the first Echo walks, pauses, continues. Shrine S2 inside. | STORY Scene 2: first Echo. Optional Echo memory #1 |
@@ -175,6 +175,10 @@ gold-white as the one warm colour that moves.
 - **Alternative to the sealed passage** (so a player who never dies is never stuck): the Aqueduct/Undercroft
   route re-emerges north of the Colonnade. Additionally, Grace 1 also fires on a **time gate** (10 min in-region) and
   when Light first drops below 15 %.
+- *As built (2026-10-04):* the sealed arch stands where the road meets the Colonnade's north wall, and its stones
+  (`ADBDSealedPassage`, `FDBDRegionDef::Seals`) grind down into the ground as Auren comes within 35 m, or after his
+  first death in the region, whichever is first - so the road is never shut. Before this the road ran into the solid
+  wall 50 m from an arch that never opened (found by the test walker). The time gate and the Light trigger are not built.
 
 ### 1.5 Story beats → places (STORY.md Act One)
 1. *The Resurrection* — Crater, rising from the ground; ash, first breath.
