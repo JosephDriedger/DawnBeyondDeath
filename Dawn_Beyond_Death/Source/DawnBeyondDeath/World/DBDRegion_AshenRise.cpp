@@ -64,6 +64,11 @@ namespace
 
 			Gates.Add({M2(0, 1560), 90.0f, TEXT("/Game/Maps/Regions/Lvl_Veilwood"), M(28)});
 
+			// WORLDS.md 1.3 D / STORY.md Scene 4 - the sealed passage in the Colonnade's north wall, on the road. It opens
+			// after his first death here, or as he comes to it: the road is never shut. (The wall it closes is
+			// FAshenRise::Colonnade.)
+			Seals.Add({M2(RoadX(SealY), SealY), 0.0f, FVector(760.0f, 180.0f, 560.0f), TEXT("Ash.PassageOpened"), M(35)});
+
 			// STORY.md Scene 3 - Soren watches from the ridge as Auren crosses the Cinder Fields' western edge
 			SorenScenes.Add({TEXT("Ash.SorenWatches"), M2(450, 600), M(15), M2(1100, 800), 35.0f});
 
@@ -95,6 +100,8 @@ namespace
 		{
 			const float T = SmoothStep(-1450.0f, 1480.0f, Y);
 
+		/** The Colonnade's north wall, and the sealed arch in it on the road (m). */
+		static constexpr float SealY = -458.0f;
 			// The Processional Way north from the crater, through the arch pass (Grace 1, the Beam) to the gate.
 			for (float Y = -1380.0f; Y < 1250.0f; Y += 40.0f) Route.Add(M2(RoadX(Y), Y));
 			Route.Add(M2(0, 1250));

@@ -114,12 +114,13 @@ void FAshenRise::Colonnade(FDBDMeshBuilder& B) const
 			}
 		}
 	}
-	// the north wall with the sealed passage
-	const FVector Wn = FVector(0, M(-458), M(Base));
-	B.Wall(Wn + FVector(M(-120), 0, 0), Wn + FVector(M(-9), 0, 0), 2200, 400, DBDColor(110, 20, 70), 801, 0.25f);
-	B.Wall(Wn + FVector(M(9), 0, 0), Wn + FVector(M(120), 0, 0), 2200, 400, DBDColor(110, 20, 70), 802, 0.25f);
+	// the north wall with the sealed passage, where the Processional Way meets it (the stones in it are an
+	// ADBDSealedPassage - FDBDRegionDef::Seals - so they can open)
+	const float ArchX = RoadX(SealY);
+	const FVector Wn = FVector(M(ArchX), M(SealY), M(Base));
+	B.Wall(FVector(M(-120), M(SealY), M(Base)), Wn + FVector(M(-9), 0, 0), 2200, 400, DBDColor(110, 20, 70), 801, 0.25f);
+	B.Wall(Wn + FVector(M(9), 0, 0), FVector(M(120), M(SealY), M(Base)), 2200, 400, DBDColor(110, 20, 70), 802, 0.25f);
 	B.Arch(Wn, 0.0f, 1500, 700, 900, 300, 400, 220, DBDColor(120, 20, 70), 803, 0.0f, 0.0f, true, 17);
-	B.Box(DBDSection::DarkStone, Wn + FVector(0, 0, 500), FVector(760, 180, 560), FQuat::Identity, DBDColor(70, 120, 90), 0.06f, 804);     // the sealing stones
 	// side walls
 	B.Wall(FVector(M(-120), M(-640), M(Base)), FVector(M(-120), M(-458), M(Base)), 1400, 380, DBDColor(100, 0, 90), 805, 0.7f, DBDSection::DarkStone);
 	B.Wall(FVector(M(120), M(-640), M(Base)), FVector(M(120), M(-458), M(Base)), 1400, 380, DBDColor(100, 0, 90), 806, 0.7f, DBDSection::DarkStone);

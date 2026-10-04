@@ -65,6 +65,19 @@ struct FDBDGateSpawn
 	FText ShutHint;
 };
 
+/** Stones sealing an arch on the way, that open on their own (ADBDSealedPassage). Pos is the ground at the arch's centre. */
+struct FDBDSealSpawn
+{
+	FVector2D Pos;
+	float Yaw = 0.0f;
+	/** Half size of the stones (cm): across the arch, through it, up. */
+	FVector Extent = FVector(760.0f, 180.0f, 560.0f);
+	/** Recorded when it opens. */
+	FName OpenedBeat;
+	/** Auren this close (cm) opens it. */
+	float OpenRadius = 2500.0f;
+};
+
 /** A silent two-figure memory vignette (STORY.md Scene 8 / Scene 13). See ADBDMemoryEchoScene. */
 struct FDBDMemoryEchoSceneSpawn
 {
@@ -231,6 +244,7 @@ public:
 	TArray<FDBDNestSpawn> Nests;
 	TArray<FDBDCorruptSpawn> Corrupts;
 	TArray<FDBDGateSpawn> Gates;
+	TArray<FDBDSealSpawn> Seals;
 	TArray<FDBDDialogueTriggerSpawn> DialogueTriggers;
 	TArray<FDBDSorenSceneSpawn> SorenScenes;
 	TArray<FDBDGraceSpawn> GraceEvents;
@@ -289,6 +303,7 @@ public:
 		for (const FDBDNestSpawn& S : Nests) if (Near(S.Pos)) return true;
 		for (const FDBDCorruptSpawn& S : Corrupts) if (Near(S.Pos)) return true;
 		for (const FDBDGateSpawn& S : Gates) if (Near(S.Pos)) return true;
+		for (const FDBDSealSpawn& S : Seals) if (Near(S.Pos)) return true;
 		for (const FDBDMemoryVignetteSpawn& S : MemoryVignettes) if (Near(S.Pos)) return true;
 		for (const FDBDKeepsakeLanternSpawn& S : KeepsakeLanterns) if (Near(S.Pos)) return true;
 		for (const FDBDSorenSceneSpawn& S : SorenScenes) if (Near(S.TriggerPos) || Near(S.SorenPos)) return true;

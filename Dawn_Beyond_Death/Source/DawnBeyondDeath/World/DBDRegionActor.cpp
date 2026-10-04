@@ -22,6 +22,7 @@
 #include "ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 #include "World/DBDRegionGate.h"
+#include "World/DBDSealedPassage.h"
 #include "World/DBDCatastrophe.h"
 #include "Game/DBDHUD.h"
 #include "Game/DBDTravel.h"
@@ -877,6 +878,20 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 			Chunk.Spawned.Add(Gate);
 			UE_LOG(LogTemp, Display, TEXT("DBDRegion: gate -> %s at (%.0f,%.0f,%.0f)"), *G.NextLevel.ToString(), P.X, P.Y, P.Z);
 		}
+	}
+	for (const FDBDSealSpawn& S : Def->Seals)
+	{
+		if (!InChunk(B, S.Pos)) continue;
+		const FTransform Xf(FRotator(0.0f, S.Yaw, 0.0f), Def->GroundAt(S.Pos.X, S.Pos.Y));
+		ADBDSealedPassage* Seal = World->SpawnActorDeferred<ADBDSealedPassage>(ADBDSealedPassage::StaticClass(), Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		if (!Seal) continue;
+		Seal->Configure(S.OpenedBeat, S.OpenRadius, S.Extent);
+		Seal->FinishSpawning(Xf);
+		if (IsValid(Seal) && Materials.IsValidIndex(DBDSection::DarkStone) && Materials[DBDSection::DarkStone])
+		{
+			Seal->SetStoneMaterial(Materials[DBDSection::DarkStone]);     // the region's own dark stone (it may have opened already and gone)
+		}
+		Chunk.Spawned.Add(Seal);
 	}
 	for (const FDBDDialogueTriggerSpawn& T : Def->DialogueTriggers)
 	{
