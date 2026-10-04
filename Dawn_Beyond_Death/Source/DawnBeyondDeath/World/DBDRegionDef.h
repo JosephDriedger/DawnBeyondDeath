@@ -253,6 +253,10 @@ public:
 	TArray<FDBDMemoryVignetteSpawn> MemoryVignettes;
 	TArray<FDBDKeepsakeLanternSpawn> KeepsakeLanterns;
 
+	/** The way a player is meant to go, start to gate (cm, XY): the road or the processional line, and the turns off it
+	 *  the story needs (where an ability is given). Wayfinding is built along it, and the test walker follows it. */
+	TArray<FVector2D> Route;
+
 	/** The world still coming down around Auren - falling debris, distant collapses (ADBDCatastrophe, WASTELAND.md §4). */
 	bool bCatastrophe = false;
 
@@ -267,10 +271,6 @@ public:
 	virtual FColor TerrainColour(float X, float Y, float Z, const FVector& Normal) const;
 
 	/** Structures and scatter for the chunk covering Bounds (already set as the builder's clip). */
-	/** The way a player is meant to go, start to gate (cm, XY): the road or the processional line, and the turns off it
-	 *  the story needs (where an ability is given). Wayfinding is built along it, and the test walker follows it. */
-	TArray<FVector2D> Route;
-
 	virtual void BuildChunk(const FIntPoint& Coord, const FBox2D& Bounds, FDBDMeshBuilder& Builder) const = 0;
 
 	/** Geometry that is always loaded (beacons visible from anywhere in the region). */

@@ -91,21 +91,21 @@ namespace
 
 			GraceEvents.Add({TEXT("Ash.Grace1"), M2(0, 1250), EGraceTriggerCondition::PlayerProximity, M(30), 0.25f,
 			                 NAME_None, EDBDAbility::Beam});
-		}
 
-		// ── the road ─────────────────────────────────────────────────────────
-		static float RoadX(float Y) { return 38.0f * FMath::Sin(Y / 380.0f) + 16.0f * FMath::Sin(Y / 140.0f + 1.3f); }
-
-		static float Slope(float Y)
-		{
-			const float T = SmoothStep(-1450.0f, 1480.0f, Y);
-
-		/** The Colonnade's north wall, and the sealed arch in it on the road (m). */
-		static constexpr float SealY = -458.0f;
 			// The Processional Way north from the crater, through the arch pass (Grace 1, the Beam) to the gate.
 			for (float Y = -1380.0f; Y < 1250.0f; Y += 40.0f) Route.Add(M2(RoadX(Y), Y));
 			Route.Add(M2(0, 1250));
 			Route.Add(M2(0, 1560));
+		}
+
+		// ── the road ─────────────────────────────────────────────────────────
+		static float RoadX(float Y) { return 38.0f * FMath::Sin(Y / 380.0f) + 16.0f * FMath::Sin(Y / 140.0f + 1.3f); }
+		/** The Colonnade's north wall, and the sealed arch in it on the road (m). */
+		static constexpr float SealY = -458.0f;
+
+		static float Slope(float Y)
+		{
+			const float T = SmoothStep(-1450.0f, 1480.0f, Y);
 			return -6.0f + 78.0f * FMath::Pow(T, 1.15f) + 85.0f * SmoothStep(1440.0f, 1620.0f, Y);
 		}
 

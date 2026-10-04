@@ -94,10 +94,6 @@ namespace
 			// to the player's imagination (no destroy/purify sequence fires here).
 			CorruptGraceScenes.Add({TEXT("Veil.Grace3"), M2(-95, 1000), M(15), M(8), M2(-70, 1040), M(10), 4.0f,
 			                        EDBDAbility::LightStep});      // FINALE.md §2: the Fork gives Light Step
-		}
-
-		static float RoadX(float Y) { return 55.0f * FMath::Sin(Y / 310.0f) + 22.0f * FMath::Sin(Y / 105.0f + 0.7f); }
-
 
 			// The Lantern Road north, off it to the Kneeling Grove (Soren's first words) and to the Fork (Light Step), to the gate.
 			auto RoadTo = [this](float FromY, float ToY) { for (float Y = FromY; Y < ToY; Y += 40.0f) Route.Add(M2(RoadX(Y), Y)); };
@@ -109,6 +105,10 @@ namespace
 			Route.Add(M2(-90, 1000));
 			RoadTo(1040.0f, 1500.0f);
 			Route.Add(M2(0, 1560));
+		}
+
+		static float RoadX(float Y) { return 55.0f * FMath::Sin(Y / 310.0f) + 22.0f * FMath::Sin(Y / 105.0f + 0.7f); }
+
 		float HeightM(float X, float Y) const
 		{
 			float H = DBDNoise::Fbm2D(X / 420.0f, Y / 420.0f, Seed, 4) * 13.0f + DBDNoise::Fbm2D(X / 95.0f, Y / 95.0f, Seed + 3, 3) * 3.2f +
