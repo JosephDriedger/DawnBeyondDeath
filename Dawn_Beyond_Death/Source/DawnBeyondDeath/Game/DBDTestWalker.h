@@ -38,6 +38,8 @@ private:
 
 	float StartTime = 0.0f;
 	float NextLog = 0.0f;
+	double LastLogWall = 0.0;
+	uint64 LastLogFrame = 0;
 	float ArrivedAt = -1.0f;
 
 	// progress and getting unstuck

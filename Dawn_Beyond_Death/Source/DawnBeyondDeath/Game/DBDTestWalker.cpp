@@ -164,8 +164,16 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 	if (Now >= NextLog)
 	{
 		NextLog = Now + 20.0f;
-		UE_LOG(LogTemp, Display, TEXT("DBDTest WALK t=%.0f waypoint %d/%d pos=(%.0f, %.0f) m light=%.2f walked=%.0f m stuck=%d"), Now - StartTime, Next, Route.Num(),
-		       Pos.X / 100.0f, Pos.Y / 100.0f, Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f, Walked / 100.0f, StuckCount);
+		// fps and memory too: a playthrough is also a soak test
+		const double Wall = FPlatformTime::Seconds();
+		const float Fps = LastLogWall > 0.0 ? (GFrameCounter - LastLogFrame) / FMath::Max(Wall - LastLogWall, 1e-3) : 0.0f;
+		LastLogWall = Wall;
+		LastLogFrame = GFrameCounter;
+		const float UsedMB = FPlatformMemory::GetStats().UsedPhysical / (1024.0f * 1024.0f);
+		int32 Actors = 0;
+		for (TActorIterator<AActor> It(Auren->GetWorld()); It; ++It) ++Actors;
+		UE_LOG(LogTemp, Display, TEXT("DBDTest WALK t=%.0f waypoint %d/%d pos=(%.0f, %.0f) m light=%.2f walked=%.0f m stuck=%d fps=%.0f mem=%.0f MB actors=%d"), Now - StartTime, Next, Route.Num(),
+		       Pos.X / 100.0f, Pos.Y / 100.0f, Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f, Walked / 100.0f, StuckCount, Fps, UsedMB, Actors);
 	}
 
 	// Answer whatever is prompting (the lantern, a shrine in front of him).
