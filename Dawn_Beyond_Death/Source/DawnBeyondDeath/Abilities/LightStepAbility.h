@@ -29,6 +29,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|LightStep")
 	float CooldownSeconds = 0.9f;
 
+	/** 0 when ready, 1 the moment it was used, falling to 0 as the cooldown runs out (the HUD's cooldown fill). */
+	float GetCooldownFraction() const;
+
 	/** Light spent per step, normalised. Never spent if it would leave Auren with nothing. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|LightStep")
 	float LightCost = 0.04f;

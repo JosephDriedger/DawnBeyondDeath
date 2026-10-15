@@ -156,3 +156,10 @@ bool USanctumAbility::TryPlant()
 	GetWorld()->GetTimerManager().SetTimer(CooldownTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { bOnCooldown = false; }), CooldownSeconds, false);
 	return true;
 }
+
+float USanctumAbility::GetCooldownFraction() const
+{
+	const UWorld* World = GetWorld();
+	if (!bOnCooldown || !World || CooldownSeconds <= 0.0f) return 0.0f;
+	return FMath::Clamp(World->GetTimerManager().GetTimerRemaining(CooldownTimer) / CooldownSeconds, 0.0f, 1.0f);
+}

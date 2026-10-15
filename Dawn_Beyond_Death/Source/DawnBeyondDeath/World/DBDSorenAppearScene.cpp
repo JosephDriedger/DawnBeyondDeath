@@ -2,7 +2,10 @@
 
 #include "Characters/AurenCharacter.h"
 #include "Characters/SorenCharacter.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/SphereComponent.h"
+#include "EngineUtils.h"
+#include "World/DBDRegionActor.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Game/DBDDialogueSubsystem.h"
 #include "Game/DBDFinale.h"
@@ -33,6 +36,13 @@ void ADBDSorenAppearScene::BeginPlay()
 		if (AActor* A = GetWorld()->SpawnActor<AActor>(SorenClass, SpawnLoc, SorenSpawnRotation, Params))
 		{
 			Soren = Cast<ASorenCharacter>(A);
+			if (Soren)
+			{
+				// He waits where he is, unseen and still, until the scene begins: his ground (a far ridge) may not be
+				// built yet, and he used to fall through the world and play his scene 4 km below it.
+				Soren->GetCharacterMovement()->DisableMovement();
+				Soren->SetActorHiddenInGame(true);
+			}
 		}
 	}
 
@@ -68,6 +78,17 @@ void ADBDSorenAppearScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Oth
 	if (!bBeginBossFightAfterLines && !Director->TryFireBeat(BeatId)) return;
 
 	bFired = true;
+	// Now he is put on the ground there (built first if it is not yet) and shown.
+	for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It)
+	{
+		const FVector At = SorenSpawnLocation.IsZero() ? GetActorLocation() : SorenSpawnLocation;
+		It->EnsureGroundAt(At);
+		const float Z = It->GetGroundHeight(At.X, At.Y) + Soren->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 10.0f;
+		Soren->SetActorLocation(FVector(At.X, At.Y, Z), false, nullptr, ETeleportType::TeleportPhysics);
+		break;
+	}
+	Soren->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	Soren->SetActorHiddenInGame(false);
 	UE_LOG(LogTemp, Display, TEXT("DBDScene: %s begins (Soren at %s, %d line(s))"), *BeatId.ToString(), *Soren->GetActorLocation().ToCompactString(), (LineId.IsNone() ? 0 : 1) + ExtraLineIds.Num());
 	Director->SetEnemiesFrozen(true);
 	Director->CutTo(Soren, HoldSeconds);

@@ -73,6 +73,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Sanctum")
 	float CooldownSeconds = 18.0f;
 
+	/** 0 when ready, 1 the moment it was used, falling to 0 as the cooldown runs out (the HUD's cooldown fill). */
+	float GetCooldownFraction() const;
+
 	/** Light spent to plant one, normalised. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Sanctum")
 	float LightCost = 0.12f;

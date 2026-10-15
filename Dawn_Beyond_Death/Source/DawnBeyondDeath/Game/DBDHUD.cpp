@@ -3,6 +3,7 @@
 #include "Game/DBDGameInstance.h"
 #include "Game/DBDControls.h"
 #include "Game/DBDSettingsWidget.h"
+#include "Game/DBDStatusHUD.h"
 #include "Game/DBDTravel.h"
 #include "Game/DBDUIStyle.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
@@ -44,6 +45,10 @@ public:
 		[
 			SNew(SOverlay)
 			.Visibility(EVisibility::SelfHitTestInvisible)
+
+			// Light, Grace, Repentance, abilities, and Soren's health in the fight (DBDStatusHUD).
+			+ SOverlay::Slot()
+			[ SAssignNew(StatusWidget, SDBDStatusWidget) ]
 
 			// World-space caption (DIALOGUE.md 2.3), positioned every frame by ADBDHUD.
 			+ SOverlay::Slot()
@@ -233,7 +238,12 @@ public:
 						DBDUI::Panel(
 							SAssignNew(PauseBox, SVerticalBox)
 							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))[DBDUI::Heading(FText::FromString(TEXT("Rest")))]
-							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 26.0f))[DBDUI::Rule(200.0f)]
+							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 12.0f))[DBDUI::Rule(200.0f)]
+							+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 0.0f, 0.0f, 22.0f))
+							[
+								SNew(STextBlock).Text_Lambda([this]() { return StatusWidget.IsValid() ? StatusWidget->StatsLine() : FText::GetEmpty(); })
+								.Font(DBDUI::Font("Regular", 12, 80)).ColorAndOpacity(DBDUI::InkDim)
+							]
 							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))
 							[
 								SAssignNew(ResumeEntry, SDBDMenuButton).Label(FText::FromString(TEXT("Resume")))
@@ -455,6 +465,7 @@ private:
 	TSharedPtr<SCanvas> CaptionCanvas;
 	TSharedPtr<STextBlock> CaptionText;
 	TSharedPtr<SBorder> DeathBorder;
+	TSharedPtr<SDBDStatusWidget> StatusWidget;
 	TSharedPtr<STextBlock> DeathLineText;
 	TSharedPtr<SVerticalBox> PauseBox;
 	TSharedPtr<SWidgetSwitcher> PauseRoot;

@@ -171,6 +171,7 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Dawn|Mercy")
 	int32 GetDestroyedCount() const { return DestroyedCount; }
+	int32 GetTouchedShrineCount() const { return TouchedShrineIds.Num(); }
 
 	/**
 	 * True if this run ends in Purification: more Corrupts purified than destroyed - or none destroyed at all, so a

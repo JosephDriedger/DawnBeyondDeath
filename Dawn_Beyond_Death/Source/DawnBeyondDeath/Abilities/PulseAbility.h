@@ -47,6 +47,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Pulse")
 	float CooldownSeconds = 1.5f;
 
+	/** 0 when ready, 1 the moment it was used, falling to 0 as the cooldown runs out (the HUD's cooldown fill). */
+	float GetCooldownFraction() const;
+
 	/** Assign NS_PulseBurst in BP_Auren — radial burst played when the pulse fires */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Pulse|VFX")
 	TObjectPtr<UNiagaraSystem> PulseEffect;

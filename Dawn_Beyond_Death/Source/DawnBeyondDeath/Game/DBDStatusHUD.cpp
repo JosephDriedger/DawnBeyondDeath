@@ -1,0 +1,325 @@
+#include "Game/DBDStatusHUD.h"
+
+#include "Abilities/BeamAbility.h"
+#include "Abilities/LightStepAbility.h"
+#include "Abilities/PulseAbility.h"
+#include "Abilities/SanctumAbility.h"
+#include "Characters/AurenCharacter.h"
+#include "Characters/SorenCharacter.h"
+#include "Components/DawnLightComponent.h"
+#include "Components/DeathSystemComponent.h"
+#include "Components/GraceComponent.h"
+#include "Components/RepentanceComponent.h"
+#include "EngineUtils.h"
+#include "Engine/World.h"
+#include "Game/DBDControls.h"
+#include "Game/DBDGameInstance.h"
+#include "Game/DBDUIStyle.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/Text/STextBlock.h"
+
+static TAutoConsoleVariable<int32> CVarDBDShowHUD(
+	TEXT("dbd.ShowHUD"), 1, TEXT("1 shows Auren's Light, abilities and stats on screen (and Soren's health in the fight); 0 hides them."), ECVF_Default);
+
+namespace
+{
+	constexpr float StatusBarWidth = 280.0f;
+	constexpr float StatusSlotSize = 52.0f;
+	constexpr float StatusBossWidth = 520.0f;
+	/** Where the Beam locks and where he can no longer run: the notches on the Light bar (AurenCharacter / BeamAbility). */
+	constexpr float StatusBeamLock = 0.25f;
+	constexpr float StatusSprintLine = 0.60f;
+
+	const FLinearColor StatusTrack(0.03f, 0.03f, 0.04f, 0.78f);
+	const FLinearColor StatusEmber(1.0f, 0.42f, 0.22f);
+	const FLinearColor StatusViolet(0.62f, 0.45f, 0.95f);
+
+	TSharedRef<SWidget> StatusLabel(const TCHAR* Text, const FLinearColor& Colour = DBDUI::InkDim, int32 Size = 10)
+	{
+		return SNew(STextBlock).Text(FText::FromString(Text)).Font(DBDUI::Font("Bold", Size, 260)).ColorAndOpacity(Colour)
+			.ShadowOffset(FVector2D(1.0f, 1.0f)).ShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f));
+	}
+}
+
+EDBDAbility SDBDStatusWidget::AbilityAt(int32 Index)
+{
+	switch (Index)
+	{
+	case 0: return EDBDAbility::Pulse;
+	case 1: return EDBDAbility::Beam;
+	case 2: return EDBDAbility::LightStep;
+	default: return EDBDAbility::Sanctum;
+	}
+}
+
+bool SDBDStatusWidget::IsOn() const
+{
+	return CVarDBDShowHUD.GetValueOnGameThread() != 0 && bHaveAuren;
+}
+
+FLinearColor SDBDStatusWidget::LightColour() const
+{
+	// gold; toward ember below a quarter, throbbing when it is nearly out
+	const float Low = 1.0f - FMath::Clamp(DisplayedLight / StatusBeamLock, 0.0f, 1.0f);
+	FLinearColor C = FMath::Lerp(DBDUI::Gold, StatusEmber, Low);
+	C = FMath::Lerp(C, FLinearColor::White, 0.35f * Low * Pulse);
+	return C;
+}
+
+TSharedRef<SWidget> SDBDStatusWidget::MakeBar(float Width, float Height, TFunction<float()> Fill, TFunction<FLinearColor()> Colour)
+{
+	return SNew(SBox).WidthOverride(Width).HeightOverride(Height)
+	[
+		SNew(SOverlay)
+		+ SOverlay::Slot()
+		[
+			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(StatusTrack)
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Left)
+		[
+			SNew(SBox).WidthOverride_Lambda([Width, Fill]() { return Width * FMath::Clamp(Fill(), 0.0f, 1.0f); })
+			[
+				SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor_Lambda([Colour]() { return FSlateColor(Colour()); })
+			]
+		]
+	];
+}
+
+TSharedRef<SWidget> SDBDStatusWidget::MakeAbilitySlot(int32 Index)
+{
+	const EDBDAbility Ability = AbilityAt(Index);
+	// short enough for the slot: "Left mouse" -> "LMB"
+	FString KeyText = DBDControls::KeysFor(DBDControls::ActionFor(Ability), false).ToString();
+	KeyText.ReplaceInline(TEXT("Left mouse"), TEXT("LMB"), ESearchCase::IgnoreCase);
+	KeyText.ReplaceInline(TEXT("Right mouse"), TEXT("RMB"), ESearchCase::IgnoreCase);
+	KeyText.ReplaceInline(TEXT("Middle mouse"), TEXT("MMB"), ESearchCase::IgnoreCase);
+	const FText Keys = FText::FromString(KeyText);
+
+	return SNew(SBox).WidthOverride(StatusSlotSize + 14.0f).Padding(FMargin(0.0f, 0.0f, 8.0f, 0.0f))
+	[
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+		[
+			SNew(SBox).WidthOverride(StatusSlotSize).HeightOverride(StatusSlotSize)
+			[
+				SNew(SOverlay)
+				// the frame: gold while the Beam is on, faint while he does not have it yet
+				+ SOverlay::Slot()
+				[
+					SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+					.BorderBackgroundColor_Lambda([this, Index]()
+					{
+						if (!bHeld[Index]) return FSlateColor(FLinearColor(0.02f, 0.02f, 0.025f, 0.45f));
+						return FSlateColor(bBeamOn && Index == 1 ? FLinearColor(0.35f, 0.27f, 0.10f, 0.9f) : StatusTrack);
+					})
+				]
+				// the cooldown: a veil that drains away from the top
+				+ SOverlay::Slot().VAlign(VAlign_Bottom)
+				[
+					SNew(SBox).HeightOverride_Lambda([this, Index]() { return StatusSlotSize * Cooldown[Index]; })
+					[
+						SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.0f, 0.0f, 0.0f, 0.62f))
+					]
+				]
+				// the first letter of its name, big
+				+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+				[
+					SNew(STextBlock).Text(FText::FromString(DBDAbility::DisplayName(Ability).ToString().Left(1)))
+					.Font(DBDUI::Font("Light", 26, 40))
+					.ColorAndOpacity_Lambda([this, Index]()
+					{
+						if (!bHeld[Index]) return FSlateColor(DBDUI::InkFaint);
+						return FSlateColor(bBeamOn && Index == 1 ? DBDUI::Gold : (Cooldown[Index] > 0.0f ? DBDUI::InkDim : DBDUI::Ink));
+					})
+				]
+				// the lit edge
+				+ SOverlay::Slot().VAlign(VAlign_Top)
+				[
+					SNew(SBox).HeightOverride(2.0f)
+					[
+						SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+						.BorderBackgroundColor_Lambda([this, Index]() { return FSlateColor(bHeld[Index] && Cooldown[Index] <= 0.0f ? DBDUI::Gold : FLinearColor(0.0f, 0.0f, 0.0f, 0.0f)); })
+					]
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 3.0f, 0.0f, 0.0f))
+		[
+			SNew(STextBlock).Text(Keys).Font(DBDUI::Font("Regular", 10, 100))
+			.ColorAndOpacity_Lambda([this, Index]() { return FSlateColor(bHeld[Index] ? DBDUI::InkDim : DBDUI::InkFaint); })
+			.ShadowOffset(FVector2D(1.0f, 1.0f)).ShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f))
+		]
+	];
+}
+
+void SDBDStatusWidget::Construct(const FArguments& InArgs)
+{
+	ChildSlot
+	[
+		SNew(SOverlay)
+		.Visibility_Lambda([this]() { return IsOn() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+
+		// ── top left: Light, Grace, Repentance, abilities ──
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(FMargin(34.0f, 30.0f, 0.0f, 0.0f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(SBox).WidthOverride(StatusBarWidth)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Bottom)
+					[
+						StatusLabel(TEXT("LIGHT"), DBDUI::Ink, 11)
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom)
+					[
+						SNew(STextBlock).Text_Lambda([this]() { return FText::AsNumber(FMath::RoundToInt(DisplayedLight * 100.0f)); })
+						.Font(DBDUI::Font("Light", 20, 40)).ColorAndOpacity_Lambda([this]() { return FSlateColor(LightColour()); })
+						.ShadowOffset(FVector2D(1.0f, 1.0f)).ShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f))
+					]
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 4.0f, 0.0f, 0.0f))
+			[
+				SNew(SOverlay)
+				+ SOverlay::Slot()
+				[
+					MakeBar(StatusBarWidth, 12.0f, [this]() { return DisplayedLight; }, [this]() { return LightColour(); })
+				]
+				// the notches
+				+ SOverlay::Slot().HAlign(HAlign_Left).Padding(FMargin(StatusBarWidth * StatusBeamLock, 0.0f, 0.0f, 0.0f))
+				[
+					SNew(SBox).WidthOverride(1.0f).HeightOverride(12.0f)[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.0f, 0.0f, 0.0f, 0.75f))]
+				]
+				+ SOverlay::Slot().HAlign(HAlign_Left).Padding(FMargin(StatusBarWidth * StatusSprintLine, 0.0f, 0.0f, 0.0f))
+				[
+					SNew(SBox).WidthOverride(1.0f).HeightOverride(12.0f)[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.0f, 0.0f, 0.0f, 0.75f))]
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 9.0f, 0.0f, 0.0f))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()[StatusLabel(TEXT("GRACE"), DBDUI::InkDim, 9)]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 2.0f, 0.0f, 0.0f))
+					[
+						MakeBar(StatusBarWidth * 0.5f - 8.0f, 4.0f, [this]() { return Grace; }, []() { return FLinearColor(0.95f, 0.88f, 0.62f); })
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(16.0f, 0.0f, 0.0f, 0.0f))
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()[StatusLabel(TEXT("REPENTANCE"), DBDUI::InkDim, 9)]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 2.0f, 0.0f, 0.0f))
+					[
+						MakeBar(StatusBarWidth * 0.5f - 8.0f, 4.0f, [this]() { return Repentance; }, []() { return StatusViolet; })
+					]
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 14.0f, 0.0f, 0.0f))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth()[MakeAbilitySlot(0)]
+				+ SHorizontalBox::Slot().AutoWidth()[MakeAbilitySlot(1)]
+				+ SHorizontalBox::Slot().AutoWidth()[MakeAbilitySlot(2)]
+				+ SHorizontalBox::Slot().AutoWidth()[MakeAbilitySlot(3)]
+			]
+		]
+
+		// ── top centre: Soren, while he fights ──
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(FMargin(0.0f, 34.0f, 0.0f, 0.0f))
+		[
+			SNew(SVerticalBox)
+			.Visibility_Lambda([this]() { return bSorenFight ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+			[
+				SNew(STextBlock).Text_Lambda([this]()
+				{
+					static const TCHAR* Numerals[] = {TEXT("I"), TEXT("II"), TEXT("III")};
+					return FText::FromString(FString::Printf(TEXT("SOREN    %s"), Numerals[FMath::Clamp(SorenPhase, 1, 3) - 1]));
+				})
+				.Font(DBDUI::Font("Regular", 14, 360)).ColorAndOpacity(DBDUI::Ink)
+				.ShadowOffset(FVector2D(1.0f, 1.0f)).ShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.85f))
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 6.0f, 0.0f, 0.0f))
+			[
+				MakeBar(StatusBossWidth, 8.0f, [this]() { return SorenHealth; }, []() { return FLinearColor(0.78f, 0.74f, 0.70f); })
+			]
+		]
+	];
+}
+
+void SDBDStatusWidget::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
+{
+	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
+
+	Time += InDeltaTime;
+	UWorld* World = GWorld;
+	APlayerController* PC = World && World->IsGameWorld() ? World->GetFirstPlayerController() : nullptr;
+	AAurenCharacter* Auren = PC ? Cast<AAurenCharacter>(PC->GetPawn()) : nullptr;
+	// (not while a scene has the controls: a memory, a cutscene, waking, dying)
+	bHaveAuren = Auren != nullptr && Auren->DawnLight != nullptr && Auren->InputEnabled();
+	if (!bHaveAuren)
+	{
+		return;
+	}
+
+	Light = Auren->DawnLight->GetLightNormalized();
+	DisplayedLight = FMath::FInterpTo(DisplayedLight, Light, InDeltaTime, Light < DisplayedLight ? 5.0f : 3.0f);
+	Pulse = 0.5f + 0.5f * FMath::Sin(Time * 7.0f);
+	Grace = Auren->GetGraceSystem() ? Auren->GetGraceSystem()->GetGraceNormalized() : 0.0f;
+	Repentance = Auren->GetRepentanceSystem() ? Auren->GetRepentanceSystem()->GetRepentanceNormalized() : 0.0f;
+	Deaths = Auren->GetDeathSystem() ? Auren->GetDeathSystem()->DeathCount : 0;
+
+	for (int32 i = 0; i < NumAbilities; ++i)
+	{
+		bHeld[i] = Auren->HasAbility(AbilityAt(i));
+	}
+	Cooldown[0] = Auren->Pulse ? Auren->Pulse->GetCooldownFraction() : 0.0f;
+	Cooldown[1] = 0.0f;
+	Cooldown[2] = Auren->LightStep ? Auren->LightStep->GetCooldownFraction() : 0.0f;
+	Cooldown[3] = Auren->Sanctum ? Auren->Sanctum->GetCooldownFraction() : 0.0f;
+	bBeamOn = Auren->Beam && Auren->Beam->bBeamActive;
+	// the Beam is locked below a quarter of his Light: shown by veiling it
+	if (bHeld[1] && Light < StatusBeamLock) Cooldown[1] = 1.0f;
+
+	if (const UDBDGameInstance* GI = Cast<UDBDGameInstance>(Auren->GetGameInstance()))
+	{
+		Purified = GI->GetPurifiedCount();
+		Destroyed = GI->GetDestroyedCount();
+		Shrines = GI->GetTouchedShrineCount();
+	}
+
+	// Soren: found twice a second, not every frame
+	SorenSearch -= InDeltaTime;
+	if (SorenSearch <= 0.0f)
+	{
+		SorenSearch = 0.5f;
+		Soren.Reset();
+		for (TActorIterator<ASorenCharacter> It(World); It; ++It)
+		{
+			if (It->IsFighting()) { Soren = *It; break; }
+		}
+	}
+	bSorenFight = Soren.IsValid() && Soren->IsFighting();
+	if (bSorenFight)
+	{
+		SorenHealth = Soren->GetHealthNormalized();
+		SorenPhase = Soren->GetPhaseNumber();
+	}
+}
+
+FText SDBDStatusWidget::StatsLine() const
+{
+	return FText::Format(NSLOCTEXT("DBDStatus", "Stats", "Falls  {0}      Purified  {1}      Destroyed  {2}      Shrines  {3}"),
+		FText::AsNumber(Deaths), FText::AsNumber(Purified), FText::AsNumber(Destroyed), FText::AsNumber(Shrines));
+}
