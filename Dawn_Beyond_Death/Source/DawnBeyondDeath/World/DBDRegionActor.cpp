@@ -934,6 +934,7 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		Scene->WalkAwayDistance = S.WalkAwayDistance;
 		Scene->SorenSpawnLocation = SorenP;
 		Scene->SorenSpawnRotation = FRotator(0.0f, S.SorenYaw, 0.0f);
+		UE_LOG(LogTemp, Display, TEXT("DBDRegion: Soren scene %s at (%.0f,%.0f), radius %.0f"), *S.BeatId.ToString(), S.TriggerPos.X, S.TriggerPos.Y, S.TriggerRadius);
 		Scene->FinishSpawning(Xf);
 		Chunk.Spawned.Add(Scene);
 	}

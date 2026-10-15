@@ -203,6 +203,6 @@ void UDBDDialogueSubsystem::PopulateLines()
 	Add(TEXT("Death.Unknown"), TEXT("It did not matter how."), 0, false);
 
 	// ── 5.4 What Light is (once each) ────────────────────────────────────────
-	Add(TEXT("Hint.ShrineGlow"), TEXT("Where a shrine still burns, his light comes back to him."), 30, true);
-	Add(TEXT("Hint.LightFailing"), TEXT("His light is failing. A shrine would give it back."), 30, true);
+	Add(TEXT("Hint.ShrineGlow"), TEXT("Where a shrine still burns, his light comes back to him."), 0, true);
+	Add(TEXT("Hint.LightFailing"), TEXT("His light is failing. A shrine would give it back."), 0, true);
 }

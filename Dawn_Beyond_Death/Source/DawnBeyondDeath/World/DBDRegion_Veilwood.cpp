@@ -73,7 +73,7 @@ namespace
 			// STORY.md Scene 9 - Soren steps between Auren and the Kneeling Grove Corrupt and speaks
 			// for the first time (DIALOGUE.md 2.1, canon), then steps aside. The Corrupt is untouched -
 			// the player still makes the purify/destroy choice.
-			SorenScenes.Add({TEXT("Veil.SorenIntervenes"), M2(GroveX(), 300), M(15), M2(GroveX() - 5.0f, 290), 270.0f,
+			SorenScenes.Add({TEXT("Veil.SorenIntervenes"), M2(GroveX(), 300), M(25), M2(GroveX() - 5.0f, 290), 270.0f,
 			                  4.5f, 7.0f, M(6), TEXT("Veil.Soren.01")});
 
 			// STORY.md Scene 8 - Echo Memory: Before the Fall, at the Drowned Chapel (WORLDS.md 2.3:

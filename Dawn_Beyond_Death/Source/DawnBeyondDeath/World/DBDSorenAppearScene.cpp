@@ -54,6 +54,10 @@ void ADBDSorenAppearScene::CheckInside()
 void ADBDSorenAppearScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Other, UPrimitiveComponent* OtherComp,
                                            int32 OtherBodyIndex, bool bFromSweep, const FHitResult& Sweep)
 {
+	if (Cast<AAurenCharacter>(Other))
+	{
+		UE_LOG(LogTemp, Display, TEXT("DBDScene: Auren is in %s (fired %d, Soren %s)"), *BeatId.ToString(), bFired ? 1 : 0, Soren ? TEXT("there") : TEXT("MISSING"));
+	}
 	if (bFired || !Soren || !Cast<AAurenCharacter>(Other)) return;
 
 	UGameInstance* GI = GetGameInstance();
@@ -64,6 +68,7 @@ void ADBDSorenAppearScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Oth
 	if (!bBeginBossFightAfterLines && !Director->TryFireBeat(BeatId)) return;
 
 	bFired = true;
+	UE_LOG(LogTemp, Display, TEXT("DBDScene: %s begins (Soren at %s, %d line(s))"), *BeatId.ToString(), *Soren->GetActorLocation().ToCompactString(), (LineId.IsNone() ? 0 : 1) + ExtraLineIds.Num());
 	Director->SetEnemiesFrozen(true);
 	Director->CutTo(Soren, HoldSeconds);
 
@@ -93,7 +98,10 @@ void ADBDSorenAppearScene::SpeakNextLine()
 	{
 		if (UDBDDialogueSubsystem* Dialogue = GI->GetSubsystem<UDBDDialogueSubsystem>())
 		{
-			Dialogue->TriggerLine(LineSequence[LineSeqIndex], -1.0f, Soren, /*bIgnoreCombatState=*/true);
+			if (!Dialogue->TriggerLine(LineSequence[LineSeqIndex], -1.0f, Soren, /*bIgnoreCombatState=*/true))
+			{
+				UE_LOG(LogTemp, Warning, TEXT("DBDScene: line %s was not shown (already said, or a more important line was up)"), *LineSequence[LineSeqIndex].ToString());
+			}
 		}
 	}
 

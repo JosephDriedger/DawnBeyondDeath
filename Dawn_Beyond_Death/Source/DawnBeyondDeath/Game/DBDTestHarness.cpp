@@ -433,6 +433,21 @@ void UDBDTestHarness::Tick(float DeltaTime)
 		}
 	}
 
+	// The fight has begun: the bot takes over from the walker (the walker is no fighter)
+	if (Walker.IsRunning() && TestRun && TestRun->bPlaythrough && Auren && !bPlaythroughFight)
+	{
+		for (TActorIterator<ASorenCharacter> It(GetWorld()); It; ++It)
+		{
+			if (It->IsFighting())
+			{
+				Walker.Stop(Auren, TEXT("Soren's fight began"));
+				UE_LOG(LogTemp, Display, TEXT("DBDTest PLAYTHROUGH: the fight has begun - the bot takes it"));
+				Bot.Start(Auren, Clock, 1500.0f, true);
+				bPlaythroughFight = true;
+				break;
+			}
+		}
+	}
 	Walker.Tick(Auren, Clock, DeltaTime);
 	if (Walker.ConsumeArrivedWithoutGate() && TestRun && TestRun->bPlaythrough && Auren)
 	{

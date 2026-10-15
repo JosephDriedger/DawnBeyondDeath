@@ -310,11 +310,12 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 				Used.Remove(*It);
 				Shrine = *It;
 				ShrineSince = ShrineChosen = Now;
+					bShrineStraight = false;
 				break;
 			}
 		}
 	}
-	if (Shrine.IsValid())
+	if (Shrine.IsValid() && (bShrineStraight || (bShrineStraight = FVector::Dist2D(Shrine->GetActorLocation(), Pos) < 2500.0f)))
 	{
 		if (Used.Contains(Shrine.Get()))
 		{
@@ -343,7 +344,7 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 
 	// Steer: the clearest heading nearest to the one wanted, or (getting unstuck) off to one side.
 	FVector Heading = Want;
-	if (Shrine.IsValid())
+	if (Shrine.IsValid() && (bShrineStraight || (bShrineStraight = FVector::Dist2D(Shrine->GetActorLocation(), Pos) < 2500.0f)))
 	{
 		// the way to a shrine goes straight at it: its own pillar would otherwise count as a wall to steer round
 	}
