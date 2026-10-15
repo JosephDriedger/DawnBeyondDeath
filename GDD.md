@@ -255,6 +255,8 @@ Light is Auren's life, weapon power, and spiritual state — one value, **0–1*
 - Enemy detection range grows with Light (2 m in the dark, 8 m at full; Spitters 6–15 m)
 - 0: the Death System fires
 
+**On screen:** a Light bar (top left, notched at the Beam lock and the sprint line), slim Grace and Repentance bars, the four abilities with keys and cooldowns, Soren's health in the fight, and a stats line in the pause menu (PRESENTATION.md §7).
+
 **World response:** Auren's own light, the screen-edge vignette, and the Material Parameter Collection follow his Light in real time. A high shimmer in the sound fades as Light drains.
 
 ### 7.2 Death System

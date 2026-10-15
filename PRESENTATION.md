@@ -68,3 +68,14 @@ lines, which reads as Unreal's missing-texture grid, and walls are flat colour. 
   off-screen run ignores: mouse look reads raw input from a captured window.)
 - Menus, Controls and Settings as planned; textures as planned (`Tools/world/make_textures.py` -> `import_textures.py`
   -> `make_materials.py`), checked from eye height in all four regions.
+
+## 7. The HUD (2026-10-15)
+
+The game had no on-screen status at all (the design said the world is the HUD), so a player could not tell how much Light they had, which abilities they held or how long until they could use them. Added (`Game/DBDStatusHUD`, in the menus' own type and colours):
+
+- **Light**, top left: the one bar that is both his life and his power (he has no other health). Gold; ember from 40 % and throbbing when nearly out; a notch at 25 % (the Beam locks) and 60 % (he can no longer run); eases down when he is hit.
+- **Grace** and **Repentance** under it as slim bars.
+- **Abilities**: four slots with their keys (read from the real bindings), a veil that drains away as the cooldown runs, dim until he has found the ability, a gold edge when ready, the Beam veiled below 25 % Light and lit while held.
+- **Soren**, top centre, only while he fights: his health and phase (I-III).
+- **Pause menu**: a line of stats under *Rest* - falls, Corrupts purified and destroyed, shrines found.
+- Hidden while a scene has the controls (memories, cutscenes, waking, dying). `dbd.ShowHUD 0` turns it off.
