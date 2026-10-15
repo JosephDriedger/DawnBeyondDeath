@@ -98,6 +98,7 @@ private:
 	TObjectPtr<UNiagaraComponent> ActiveImpactFX;
 
 	TWeakObjectPtr<ADBDCharacterBase> CurrentTarget;
+	float DiagTimer = 0.0f;
 
 	/** Where the Beam goes this frame: the living enemy nearest the centre of the view (within AimConeDegrees, in range,
 	 *  in Auren's sight) or, with none, along the view to the first surface. Relights a dark arena pillar it touches. */

@@ -114,6 +114,17 @@ void UBeamAbility::TickComponent(float DeltaTime, ELevelTick TickType,
 		NewTarget->ApplyDamage(DamagePerSecond * DeltaTime * (GI ? GI->GetMercyMultiplier() : 1.0f), Owner, TEXT("Beam"));
 	}
 
+	// (a line a second while it burns: what it is on, how hurt that is, and where it ends)
+	DiagTimer -= DeltaTime;
+	if (DiagTimer <= 0.0f)
+	{
+		DiagTimer = 1.0f;
+		for (TActorIterator<ADBDCharacterBase> It(GetWorld()); It; ++It)
+		{
+			if (*It != Owner && FVector::Dist(It->GetActorLocation(), Owner->GetActorLocation()) < 2500.0f) UE_LOG(LogTemp, Verbose, TEXT("Beam: %s health %.0f alive %d at %s"), *It->GetName(), It->CurrentHealth, It->IsAlive() ? 1 : 0, *It->GetActorLocation().ToCompactString());
+		}
+		UE_LOG(LogTemp, Verbose, TEXT("Beam: on %s (health %.0f of %.0f), ends at %s, Light %.2f"), NewTarget ? *NewTarget->GetName() : TEXT("nothing"), NewTarget ? NewTarget->CurrentHealth : 0.0f, NewTarget ? NewTarget->MaxHealth : 0.0f, *BeamEnd.ToCompactString(), Owner->FindComponentByClass<UDawnLightComponent>() ? Owner->FindComponentByClass<UDawnLightComponent>()->CurrentLight : -1.0f);
+	}
 	UpdateBeamVFX(BeamEnd, NewTarget != nullptr);
 }
 
@@ -230,25 +241,41 @@ ADBDCharacterBase* UBeamAbility::Aim(FVector& OutEnd) const
 
 	// What it takes: the living character nearest the centre of the view, within the cone and the range, that Auren can
 	// see from his hand (a wall between them stops it).
+	// Measured from where the line passes Auren, not from the camera (which sits metres behind him): from there an enemy
+	// right in front of him fell outside the cone even with the player looking straight at it, and the Beam ran dry on a
+	// Corrupt it never touched. Anyone within a metre of the line counts, however near.
 	const FVector Source = BeamSource();
-	const float MinCos = FMath::Cos(FMath::DegreesToRadians(AimConeDegrees));
+	const float ConeTan = FMath::Tan(FMath::DegreesToRadians(AimConeDegrees));
+	const bool bLogAim = DiagTimer <= 0.0f;
+	// Sight is judged from his chest, not his hand: the hand follows the animation (it was under the ground in a pose, and the
+	// terrain then "stood between" him and a Corrupt right in front of him).
+	const FVector SightFrom = Owner->GetActorLocation() + FVector(0.f, 0.f, 40.f);
 	ADBDCharacterBase* Best = nullptr;
-	float BestCos = MinCos;
+	float BestPerp = TNumericLimits<float>::Max();
 	for (TActorIterator<ADBDCharacterBase> It(GetWorld()); It; ++It)
 	{
 		ADBDCharacterBase* Char = *It;
 		if (Char == Owner || !Char->IsAlive()) continue;
 		const FVector Chest = Char->GetActorLocation() + FVector(0.f, 0.f, 20.f);
-		const FVector ToChar = Chest - CamLoc;
 		if (FVector::Dist(Source, Chest) > BeamRange) continue;
-		const float Cos = FVector::DotProduct(ToChar.GetSafeNormal(), Dir);
-		if (Cos <= BestCos) continue;
+		const FVector ToChar = Chest - Start;
+		const float Along = FVector::DotProduct(ToChar, Dir);
+		if (bLogAim) UE_LOG(LogTemp, Verbose, TEXT("Beam: considering %s at %s (cam line passes %.0f cm off)"), *Char->GetName(), *Chest.ToCompactString(), (ToChar - Dir * FVector::DotProduct(ToChar, Dir)).Size());
+		if (Along <= -50.0f) continue;                                  // behind him
+		const float Perp = (ToChar - Dir * Along).Size();
+		if (Perp > 100.0f && Perp > ConeTan * FMath::Max(Along, 1.0f)) continue;
+		if (bLogAim) UE_LOG(LogTemp, Verbose, TEXT("Beam: candidate %s along %.0f perp %.0f"), *Char->GetName(), Along, Perp);
+		if (Perp >= BestPerp) continue;
 		FHitResult Block;
 		FCollisionQueryParams Sight(SCENE_QUERY_STAT(DBDBeamSight), false, Owner);
 		Sight.AddIgnoredActor(Char);
-		if (GetWorld()->LineTraceSingleByChannel(Block, Source, Chest, ECC_Visibility, Sight)) continue;
+		if (GetWorld()->LineTraceSingleByChannel(Block, SightFrom, Chest, ECC_Visibility, Sight))
+		{
+			if (bLogAim) UE_LOG(LogTemp, Verbose, TEXT("Beam: %s is out of sight: %s / %s stands between (hand at %s)"), *Char->GetName(), Block.GetActor() ? *Block.GetActor()->GetName() : TEXT("?"), Block.GetComponent() ? *Block.GetComponent()->GetName() : TEXT("?"), *Source.ToCompactString());
+			continue;
+		}
 		Best = Char;
-		BestCos = Cos;
+		BestPerp = Perp;
 	}
 	if (Best)
 	{

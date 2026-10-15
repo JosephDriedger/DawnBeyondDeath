@@ -125,6 +125,11 @@ void AEnemyCharacterBase::Tick(float DeltaTime)
 
 void AEnemyCharacterBase::OnHit(float Amount, AActor* DamageCauser)
 {
+	// A sustained beam hurts every frame: each tick of it used to flinch the target and shove it 4 m/s back, so at 280 frames
+	// a second the Corrupt was thrown clear of the Beam within a moment, the lock was lost and the Light burned on nothing.
+	// Only a blow (a Pulse, a strike) staggers.
+	if (Amount < 3.0f) return;
+
 	// A flinch, unless it is mid-attack (the strike is not interrupted)
 	if (NativeAnim && !NativeAnim->IsPlaying(TEXT("Attack")))
 	{
