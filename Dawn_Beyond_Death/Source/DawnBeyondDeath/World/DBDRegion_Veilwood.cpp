@@ -47,7 +47,7 @@ namespace
 
 			// Corrupt scenes (WORLDS.md 2.4) - the first is the Kneeling Grove
 			Corrupts = {
-				{TEXT("KneelingGrove"), M2(150, 300), 200.0f, true},
+				{TEXT("KneelingGrove"), M2(GroveX(), 300), 200.0f, true},
 				{TEXT("Sentry"), M2(RoadX(-200.0f) + 4.0f, -200), 90.0f, false},
 				{TEXT("WeepingPairA"), M2(-520, 260), 20.0f, true},
 				{TEXT("WeepingPairB"), M2(-514, 266), 200.0f, true},
@@ -73,7 +73,7 @@ namespace
 			// STORY.md Scene 9 - Soren steps between Auren and the Kneeling Grove Corrupt and speaks
 			// for the first time (DIALOGUE.md 2.1, canon), then steps aside. The Corrupt is untouched -
 			// the player still makes the purify/destroy choice.
-			SorenScenes.Add({TEXT("Veil.SorenIntervenes"), M2(150, 300), M(15), M2(90, 295), 180.0f,
+			SorenScenes.Add({TEXT("Veil.SorenIntervenes"), M2(GroveX(), 300), M(15), M2(GroveX() - 5.0f, 290), 270.0f,
 			                  4.5f, 7.0f, M(6), TEXT("Veil.Soren.01")});
 
 			// STORY.md Scene 8 - Echo Memory: Before the Fall, at the Drowned Chapel (WORLDS.md 2.3:
@@ -95,11 +95,10 @@ namespace
 			CorruptGraceScenes.Add({TEXT("Veil.Grace3"), M2(-95, 1000), M(15), M(8), M2(-70, 1040), M(10), 4.0f,
 			                        EDBDAbility::LightStep});      // FINALE.md §2: the Fork gives Light Step
 
-			// The Lantern Road north, off it to the Kneeling Grove (Soren's first words) and to the Fork (Light Step), to the gate.
+			// The Lantern Road north, through the Kneeling Grove (Soren's first words), off it to the Fork (Light Step), to the gate.
 			auto RoadTo = [this](float FromY, float ToY) { for (float Y = FromY; Y < ToY; Y += 40.0f) Route.Add(M2(RoadX(Y), Y)); };
 			RoadTo(-1395.0f, 280.0f);
-			Route.Add(M2(90, 290));
-			Route.Add(M2(140, 300));
+			Route.Add(M2(GroveX() - 3.0f, 300));      // the Kneeling Grove is on the road
 			RoadTo(340.0f, 980.0f);
 			Route.Add(M2(-60, 995));
 			Route.Add(M2(-90, 1000));
@@ -109,6 +108,8 @@ namespace
 
 		/** The Lantern Road's line (m). Its last stretch turns onto x = 0, up the Root Cathedral's nave and through its door to the
 		 *  gate: it used to run past the nave outside its western trees and end 49 m from the gate. */
+		/** The Kneeling Grove (Soren's first words, STORY.md Scene 9) stands on the Lantern Road: it was 110 m off it, and anyone following the road never met him. */
+		static float GroveX() { return RoadX(300.0f) + 12.0f; }
 		static float RoadX(float Y) { return (55.0f * FMath::Sin(Y / 310.0f) + 22.0f * FMath::Sin(Y / 105.0f + 0.7f)) * (1.0f - SmoothStep(1170.0f, 1320.0f, Y)); }
 
 		float HeightM(float X, float Y) const
@@ -140,7 +141,7 @@ namespace
 				const float Ym = -1000.0f + i * 500.0f;
 				Clearing(RoadX(Ym) + 26.0f, Ym, 34.0f);
 			}
-			Clearing(150.0f, 300.0f, 48.0f);
+			Clearing(GroveX(), 300.0f, 40.0f);
 			Clearing(-780.0f, -330.0f, 24.0f);
 			// the forest closes in as hills at the region's edge
 			H += 45.0f * SmoothStep(1440.0f, 1620.0f, FMath::Abs(X));
@@ -216,7 +217,7 @@ namespace
 				const float Yc = -1000.0f + i * 500.0f;
 				D *= SmoothStep(30.0f, 46.0f, FMath::Sqrt(FMath::Square(Xm - RoadX(Yc) - 26.0f) + FMath::Square(Ym - Yc)));
 			}
-			D *= SmoothStep(44.0f, 70.0f, FMath::Sqrt(FMath::Square(Xm - 150.0f) + FMath::Square(Ym - 300.0f)));      // Kneeling Grove
+			D *= SmoothStep(44.0f, 70.0f, FMath::Sqrt(FMath::Square(Xm - GroveX()) + FMath::Square(Ym - 300.0f)));      // Kneeling Grove
 			D *= SmoothStep(20.0f, 40.0f, FMath::Sqrt(FMath::Square(Xm + 780.0f) + FMath::Square(Ym + 330.0f)));
 			D *= SmoothStep(70.0f, 110.0f, FMath::Sqrt(FMath::Square(Xm - 300.0f) + FMath::Square(Ym)));             // the Titan stands alone
 			D *= 1.0f - 0.85f * (1.0f - SmoothStep(80.0f, 240.0f, FMath::Sqrt(FMath::Square(Xm - 900.0f) + FMath::Square(Ym - 900.0f))));   // marsh: thin
@@ -502,9 +503,9 @@ void FVeilwood::Landmarks(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 		B.Arch(FVector(0, M(1530), M(Z0)), 0.0f, 2600, 1600, 2600, 900, 900, 500, DBDColor(120, 0, 210), 3, 0.05f, 30.0f, true, 17, DBDSection::Wood);
 	}
 	// Kneeling Grove: one enormous tree, alone
-	if (NearVeil(Bounds, 150, 300, 60))
+	if (NearVeil(Bounds, GroveX(), 300, 60))
 	{
-		GreatTree(B, GroundAt(M(190), M(320)), 8800.0f, 640.0f, 42, true);
+		GreatTree(B, GroundAt(M(GroveX() + 30.0f), M(322)), 8800.0f, 640.0f, 42, true);
 	}
 	// Canopy Walk: root bridges at 30 m between the great trees
 	if (NearVeil(Bounds, 0, 700, 400))

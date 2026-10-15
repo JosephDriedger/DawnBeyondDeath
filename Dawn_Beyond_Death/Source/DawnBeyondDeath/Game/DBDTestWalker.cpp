@@ -309,7 +309,7 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 			{
 				Used.Remove(*It);
 				Shrine = *It;
-				ShrineSince = Now;
+				ShrineSince = ShrineChosen = Now;
 				break;
 			}
 		}
@@ -324,7 +324,7 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 		{
 			// (still on the way: the clock starts when he is within 3 m)
 		}
-		else if (Now - ShrineSince > 6.0f)
+		else if (Now - ShrineSince > 6.0f || Now - ShrineChosen > 45.0f)
 		{
 			{
 				FHitResult H; FCollisionQueryParams QP; QP.AddIgnoredActor(Auren);
@@ -343,9 +343,9 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 
 	// Steer: the clearest heading nearest to the one wanted, or (getting unstuck) off to one side.
 	FVector Heading = Want;
-	if (Shrine.IsValid() && FVector::Dist2D(Shrine->GetActorLocation(), Pos) < 1500.0f)
+	if (Shrine.IsValid())
 	{
-		// the last 15 metres to a shrine go straight at it: its own pillar would otherwise count as a wall to steer round
+		// the way to a shrine goes straight at it: its own pillar would otherwise count as a wall to steer round
 	}
 	else if (Now < UnstickUntil)
 	{

@@ -26,6 +26,7 @@ namespace
 			Shrines = {
 				{TEXT("CS_S1_Plaza"), M2(1040, 60)},
 				{TEXT("CS_S2_CloisterE"), M2(800, 470)},
+				{TEXT("CS_S7_Approach"), M2(300, -24)},        // the long walk from the plaza to the choir had no shrine on it: Light ran out in the nave
 				{TEXT("CS_S3_Ossuary"), M2(-200, -250)},
 				{TEXT("CS_S4_Choir"), M2(-600, 30)},
 				{TEXT("CS_S5_BellTower"), M2(350, -500)},

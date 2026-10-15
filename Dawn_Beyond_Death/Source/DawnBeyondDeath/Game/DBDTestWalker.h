@@ -73,6 +73,7 @@ private:
 	float NextDiag = 0.0f;
 	TWeakObjectPtr<AActor> Shrine;          // the one it is walking up to
 	float ShrineSince = 0.0f;
+	float ShrineChosen = 0.0f;
 	TWeakObjectPtr<ADBDCharacterBase> BeamTarget;
 	float BeamUntil = 0.0f;
 	TSet<TWeakObjectPtr<AActor>> Used;      // prompts answered and shrines rested at
