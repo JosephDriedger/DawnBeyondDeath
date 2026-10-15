@@ -343,9 +343,9 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 
 	// Steer: the clearest heading nearest to the one wanted, or (getting unstuck) off to one side.
 	FVector Heading = Want;
-	if (Shrine.IsValid() && FVector::Dist2D(Shrine->GetActorLocation(), Pos) < 800.0f)
+	if (Shrine.IsValid() && FVector::Dist2D(Shrine->GetActorLocation(), Pos) < 1500.0f)
 	{
-		// the last few metres to a shrine go straight at it: its own pillar would otherwise count as a wall to steer round
+		// the last 15 metres to a shrine go straight at it: its own pillar would otherwise count as a wall to steer round
 	}
 	else if (Now < UnstickUntil)
 	{
@@ -358,6 +358,12 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 			const FVector D = Want.RotateAngleAxis(A, FVector::UpVector);
 			if (IsClear(Auren, D)) { Heading = D; break; }
 		}
+	}
+	if (Now >= NextDiag)
+	{
+		NextDiag = Now + 2.0f;
+		UE_LOG(LogTemp, Verbose, TEXT("DBDTest WALK DIAG"));
+		UE_LOG(LogTemp, Display, TEXT("DBDTest WALK diag: pos=%s shrine=%s dist=%.0f next=%d toNext=%.0f want=%s heading=%s unstick=%d rest=%d"), *Pos.ToCompactString(), Shrine.IsValid() ? *Shrine->GetName() : TEXT("-"), Shrine.IsValid() ? FVector::Dist2D(Shrine->GetActorLocation(), Pos) : -1.0f, Next, ToNext, *Want.ToCompactString(), *Heading.ToCompactString(), Now < UnstickUntil, Now < RestUntil);
 	}
 	TurnTo(Auren, Heading, DeltaTime);
 	if (!bWHeld || Now >= NextWRefresh)

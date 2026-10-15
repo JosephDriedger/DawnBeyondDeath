@@ -70,6 +70,7 @@ private:
 	TArray<FKey> ReleaseNextFrame;
 
 	float NextPulse = 0.0f;
+	float NextDiag = 0.0f;
 	TWeakObjectPtr<AActor> Shrine;          // the one it is walking up to
 	float ShrineSince = 0.0f;
 	TWeakObjectPtr<ADBDCharacterBase> BeamTarget;
