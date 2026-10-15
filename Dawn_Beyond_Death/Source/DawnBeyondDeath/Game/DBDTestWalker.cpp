@@ -320,9 +320,18 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 		{
 			Shrine.Reset();
 		}
-		else if (Now - ShrineSince > 6.0f + FVector::Dist2D(Shrine->GetActorLocation(), Pos) / 300.0f && FVector::Dist2D(Shrine->GetActorLocation(), Pos) < 1000.0f)
+		else if (FVector::Dist2D(Shrine->GetActorLocation(), Pos) > 300.0f && (ShrineSince = Now) < 0.0f)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("DBDTest WALK NO PROMPT: walked up to %s for 6 s and E was never offered"), *Shrine->GetName());
+			// (still on the way: the clock starts when he is within 3 m)
+		}
+		else if (Now - ShrineSince > 6.0f)
+		{
+			{
+				FHitResult H; FCollisionQueryParams QP; QP.AddIgnoredActor(Auren);
+				const FVector S0 = Auren->GetActorLocation();
+				const bool bH = Auren->GetWorld()->LineTraceSingleByChannel(H, S0, S0 + Auren->GetActorForwardVector() * Auren->InteractReach, ECC_Visibility, QP);
+				UE_LOG(LogTemp, Warning, TEXT("DBDTest WALK NO PROMPT: walked up to %s for 6 s and E was never offered (he is %.0f cm away at %s facing %s, shrine at %s; trace %s %s)"), *Shrine->GetName(), FVector::Dist2D(Shrine->GetActorLocation(), Pos), *Pos.ToCompactString(), *Auren->GetActorForwardVector().ToCompactString(), *Shrine->GetActorLocation().ToCompactString(), bH ? TEXT("hit") : TEXT("missed"), H.GetActor() ? *H.GetActor()->GetName() : TEXT("-"));
+			}
 			Used.Add(Shrine.Get());
 			Shrine.Reset();
 		}
@@ -334,7 +343,11 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 
 	// Steer: the clearest heading nearest to the one wanted, or (getting unstuck) off to one side.
 	FVector Heading = Want;
-	if (Now < UnstickUntil)
+	if (Shrine.IsValid() && FVector::Dist2D(Shrine->GetActorLocation(), Pos) < 800.0f)
+	{
+		// the last few metres to a shrine go straight at it: its own pillar would otherwise count as a wall to steer round
+	}
+	else if (Now < UnstickUntil)
 	{
 		Heading = Want.RotateAngleAxis(80.0f * UnstickSide, FVector::UpVector);
 	}

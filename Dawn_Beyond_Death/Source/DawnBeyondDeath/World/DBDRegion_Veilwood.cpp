@@ -86,7 +86,7 @@ namespace
 			MemoryVignettes.Add({TEXT("Veil.MemTeaching"), TEXT("Teaching"), M2(-1000, 700), M(18), 0.0f, FVector2D(M(4), 0.0f)});
 
 			// SOREN.md 3.2 - the line that slips: north of the Kneeling Grove, after the first purification choice
-			DialogueTriggers.Add({TEXT("Veil.Soren.08"), M2(150, 420), M(10)});
+			DialogueTriggers.Add({TEXT("Veil.Soren.08"), M2(RoadX(420.0f), 420), M(12)});
 
 			// STORY.md Scene 10 / WORLDS.md "Grace 3: The Fork" - the ForkCorrupt rises and steps
 			// into the Lurkers blocking the false-road fork, clearing the path. Unearned - the
@@ -398,8 +398,8 @@ void FVeilwood::Landmarks(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 		if (!B.Visible(FVector(S.Pos.X, S.Pos.Y, 0), 1400)) continue;
 		const FVector G = GroundAt(S.Pos.X, S.Pos.Y, -20.0f);
 		FDBDRng R(FMath::RoundToInt(S.Pos.X), FMath::RoundToInt(S.Pos.Y), Seed);
-		B.Cylinder(DBDSection::Stone, G, 520, 470, 50, 16, DBDColor(200, 0, 100), true);
-		B.Cylinder(DBDSection::Stone, G + FVector(0, 0, 50), 260, 220, 40, 12, DBDColor(210, 0, 100), true);
+		B.Cylinder(DBDSection::Stone, G, 520, 400, 50, 16, DBDColor(200, 0, 100), true);     // (the sides lean less than 45 degrees: steeper cannot be walked up)
+		B.Cylinder(DBDSection::Stone, G + FVector(0, 0, 50), 260, 180, 40, 12, DBDColor(210, 0, 100), true);
 		if (FMath::Abs(S.Pos.X / 100.0f - RoadX(S.Pos.Y / 100.0f)) < 10.0f) continue;     // one on the road keeps the road open: no ring
 		for (int32 i = 0; i < 7; ++i)
 		{

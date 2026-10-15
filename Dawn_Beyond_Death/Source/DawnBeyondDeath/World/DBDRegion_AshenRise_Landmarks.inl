@@ -402,8 +402,8 @@ void FAshenRise::ShrineDressing(FDBDMeshBuilder& B) const
 		if (!B.Visible(FVector(S.Pos.X, S.Pos.Y, 0), 1600)) continue;
 		const FVector G = GroundAt(S.Pos.X, S.Pos.Y, -20.0f);
 		FDBDRng R(FMath::RoundToInt(S.Pos.X), FMath::RoundToInt(S.Pos.Y), Seed);
-		B.Cylinder(DBDSection::Stone, G, 620, 560, 60, 20, DBDColor(200, 0, 0), true);
-		B.Cylinder(DBDSection::Stone, G + FVector(0, 0, 60), 380, 340, 45, 16, DBDColor(210, 0, 0), true);
+		B.Cylinder(DBDSection::Stone, G, 620, 480, 60, 20, DBDColor(200, 0, 0), true);     // (the sides lean less than 45 degrees: steeper cannot be walked up)
+		B.Cylinder(DBDSection::Stone, G + FVector(0, 0, 60), 380, 280, 45, 16, DBDColor(210, 0, 0), true);
 		for (int32 i = 0; i < 6; ++i)
 		{
 			const float A = 2 * PI * i / 6.0f;

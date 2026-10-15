@@ -63,7 +63,7 @@ namespace
 			// SOREN.md 3.3 - beat F (The Sickness) in the Library of Names, the first time the dark shows in him;
 			// and his one regret, as Auren leaves the Chapter House where the Vigil Echo plays.
 			MemoryVignettes.Add({TEXT("Cath.MemSickness"), TEXT("Sickness"), M2(-700, -550), M(14), 0.0f, FVector2D(M(4), 0.0f)});
-			DialogueTriggers.Add({TEXT("Cath.Soren.07"), M2(360, 500), M(10)});
+			DialogueTriggers.Add({TEXT("Cath.Soren.07"), M2(520, -8), M(10)});
 
 			// STORY.md Scene 13 - the Cathedral's three Echoes, silent (DIALOGUE.md 3.2: "no subtitles").
 			// Approximate readings of each beat, not full choreography - these are ambient ghost-walk
@@ -71,8 +71,8 @@ namespace
 			// (the PlayerStart) meets them roughly in story order (Vigil, Refusal, Fall) before reaching
 			// the Altar; a player approaching from elsewhere may see them in a different order - true
 			// sequencing (e.g. gating the Fall on the first two having fired) isn't wired yet.
-			MemoryEchoScenes.Add({TEXT("Cath.EchoVigil"), M2(400, 550), M(15), M2(400, 550), M2(400, 550), 100.0f, 0.1f, 4.0f});      // Echo 1: The Vigil, Chapter House
-			MemoryEchoScenes.Add({TEXT("Cath.EchoRefusal"), M2(0, -250), M(12), M2(10, -250), M2(-10, -250), 90.0f, 3.0f, 2.0f});      // Echo 2: The Refusal, the Passing Door
+			MemoryEchoScenes.Add({TEXT("Cath.EchoVigil"), M2(620, -8), M(15), M2(620, -8), M2(620, -8), 100.0f, 0.1f, 4.0f});      // Echo 1: The Vigil, Chapter House
+			MemoryEchoScenes.Add({TEXT("Cath.EchoRefusal"), M2(400, -8), M(12), M2(410, -8), M2(390, -8), 90.0f, 3.0f, 2.0f});      // Echo 2: The Refusal, the Passing Door
 			MemoryEchoScenes.Add({TEXT("Cath.EchoFall"), M2(200, 8), M(12), M2(210, 20), M2(195, 8), 60.0f, 3.0f, 2.5f});              // Echo 3: The Fall, approaching the Altar
 
 			// STORY.md Scene 14 - Soren's Revelation, all four lines canon (DIALOGUE.md 3.3). Soren is
@@ -87,7 +87,7 @@ namespace
 			// STORY.md Scene 15 - Grace 4: the frozen forms illuminate and the Lurkers scatter, restoring
 			// Light, when Auren is deep in the Library of Names (heaviest Lurker density in the region).
 			// Cath.Soren.05 (DIALOGUE.md 3.4) fires alongside it.
-			GraceEvents.Add({TEXT("Cath.Grace4"), M2(-700, -550), EGraceTriggerCondition::PlayerProximity, M(10), 0.3f, TEXT("Cath.Soren.05"),
+			GraceEvents.Add({TEXT("Cath.Grace4"), M2(-480, -8), EGraceTriggerCondition::PlayerProximity, M(14), 0.3f, TEXT("Cath.Soren.05"),
 			                 EDBDAbility::Sanctum});      // FINALE.md §2: the frozen forms give Sanctum
 
 			// The processional line: the east stair, the plaza, up the nave to the altar (the revelation opens the west

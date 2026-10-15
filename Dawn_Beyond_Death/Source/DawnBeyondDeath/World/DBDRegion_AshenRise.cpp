@@ -73,7 +73,7 @@ namespace
 			Seals.Add({M2(RoadX(DebrisArchY), DebrisArchY), 0.0f, FVector(700.0f, 650.0f, 380.0f), TEXT("Ash.ArchOpened"), M(32)});
 
 			// STORY.md Scene 3 - Soren watches from the ridge as Auren crosses the Cinder Fields' western edge
-			SorenScenes.Add({TEXT("Ash.SorenWatches"), M2(450, 600), M(15), M2(1100, 800), 35.0f});
+			SorenScenes.Add({TEXT("Ash.SorenWatches"), M2(RoadX(560.0f), 560), M(35), M2(1100, 800), 35.0f});
 
 			// STORY.md Scene 5 - light descends on the Debris Arch as Auren approaches, and gives him
 			// Beam (FINALE.md §2) just before Veilwood's first Corrupt. Proximity, not first death, so a
