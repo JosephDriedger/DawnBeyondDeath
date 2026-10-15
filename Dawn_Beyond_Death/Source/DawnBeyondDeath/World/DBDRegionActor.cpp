@@ -175,6 +175,7 @@ void ADBDRegionActor::StartRegion()
 				}
 			}
 			GI->bShouldResumeAtLastShrine = false;
+			bResumedFromSave = true;
 		}
 
 		// Safety net (FINALE.md §2): entering a region always has the earlier regions' abilities,
@@ -210,6 +211,15 @@ void ADBDRegionActor::StartRegion()
 	ConfigureLight();
 	// Arriving: up out of black, and the place's name a moment later
 	if (UGameplayStatics::GetPlayerPawn(this, 0)) DBDTravel::FadeIn(this);
+	// GDD 11: progress is saved at region gates - so arriving in a region (or starting a new game) writes the save, a moment
+	// in, once Auren has taken what the run carried. Only kneeling at a shrine (which no one could do) and Leave wrote it.
+	if (UGameplayStatics::GetPlayerPawn(this, 0) && !bResumedFromSave)
+	{
+		GetWorldTimerManager().SetTimer(SaveTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			if (UDBDGameInstance* SaveGI = Cast<UDBDGameInstance>(GetGameInstance())) SaveGI->WriteSaveGame();
+		}), 3.0f, false);
+	}
 	// The place's name, a moment after arriving (not behind the main menu: no one is playing there).
 	GetWorldTimerManager().SetTimer(TitleTimer, this, &ADBDRegionActor::ShowTitle, TitleDelay, false);
 
@@ -808,10 +818,6 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		{
 			Shrine->ShrineId = S.Id;
 			UE_LOG(LogTemp, Display, TEXT("DBDRegion: shrine %s at (%.0f,%.0f,%.0f)"), *S.Id.ToString(), P.X, P.Y, P.Z);
-			if (Materials.IsValidIndex(DBDSection::Glow) && Materials[DBDSection::Glow])
-			{
-				Shrine->ShrineMesh->SetMaterial(0, Materials[DBDSection::Glow]);
-			}
 			Chunk.Spawned.Add(Shrine);
 		}
 	}

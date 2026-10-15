@@ -208,6 +208,9 @@ private:
 	void AnnounceNextAbility();
 	void ShowTitle();
 	FTimerHandle TitleTimer;
+	/** The save written a moment after arriving (not after a Continue, which has just loaded it). */
+	FTimerHandle SaveTimer;
+	bool bResumedFromSave = false;
 	/** Seconds after arriving before the region's name is shown. */
 	static constexpr float TitleDelay = 2.5f;
 	void PlacePlayer();

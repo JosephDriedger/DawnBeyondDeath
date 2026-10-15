@@ -25,7 +25,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnShrineActivated);
  *   - EnemyCharacterBase treats bIsAtShrine as maximum light → all darkness enemies flee.
  *   - Ambient light drain is also paused (DawnLightComponent handles this internally).
  *
- * Blueprint subclass to add VFX: glowing column, warm particle haze, audio moment.
+ * The shrine is a glowing pillar (ShrineMesh) at the centre of the platform its region builds around it.
  */
 UCLASS()
 class DAWNBEYONDDEATH_API AShrineActor : public AActor, public IInteractable
@@ -48,6 +48,13 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Shrine")
 	float LitIntensity = 4000.0f;
+
+	/** How bright the pillar glows before Auren first kneels at it, and after. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Shrine")
+	float UnlitGlow = 1.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Shrine")
+	float LitGlow = 5.0f;
 
 	// ── Volume ────────────────────────────────────────────────────────────────
 	/** Auren entering this sphere consecrates the ground — enemies treat it as holy */
@@ -104,6 +111,9 @@ protected:
 
 private:
 	bool bFirstTouchDone = false;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialInstanceDynamic> PillarGlow;
 
 	UFUNCTION()
 	void OnGraceSphereOverlapBegin(UPrimitiveComponent* Comp, AActor* OtherActor,

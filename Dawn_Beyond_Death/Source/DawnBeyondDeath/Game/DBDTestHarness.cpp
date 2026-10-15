@@ -231,6 +231,14 @@ TConstArrayView<UDBDTestHarness::FVerb> UDBDTestHarness::Verbs()
 		{ TEXT("stand"), true, TEXT("stand"), [](FH&, const FStep&, AAurenCharacter* A) { A->EndKneel(); } },
 		{ TEXT("interact"), true, TEXT("interact                   what E would do: whatever Auren is facing"), [](FH&, const FStep&, AAurenCharacter* A)
 		{
+			{
+				FHitResult Hit;
+				FCollisionQueryParams P;
+				P.AddIgnoredActor(A);
+				const FVector S0 = A->GetActorLocation();
+				const bool bHit = A->GetWorld()->LineTraceSingleByChannel(Hit, S0, S0 + A->GetActorForwardVector() * A->InteractReach, ECC_Visibility, P);
+				UE_LOG(LogTemp, Display, TEXT("DBDTest INTERACT trace from %s facing %s: %s %s / %s"), *S0.ToCompactString(), *A->GetActorForwardVector().ToCompactString(), bHit ? TEXT("hit") : TEXT("missed"), Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("-"), Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("-"));
+			}
 			AActor* Target = A->GetInteractTarget();
 			UE_LOG(LogTemp, Display, TEXT("DBDTest INTERACT target=%s"), Target ? *Target->GetName() : TEXT("none"));
 			if (Target) IInteractable::Execute_OnInteract(Target, A);
