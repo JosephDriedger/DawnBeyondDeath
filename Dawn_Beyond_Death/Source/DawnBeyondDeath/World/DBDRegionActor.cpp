@@ -1063,6 +1063,8 @@ void ADBDRegionActor::UpdateMaterialParameters(const FVector& PlayerPos, float D
 		TArray<FTransform> Xf;
 		Xf.SetNum(N);
 		const float Box = A.ParticleRadius;
+		const APlayerController* CamPC = GetWorld()->GetFirstPlayerController();
+		const FVector EyePos = (CamPC && CamPC->PlayerCameraManager) ? CamPC->PlayerCameraManager->GetCameraLocation() : PlayerPos;
 		for (int32 i = 0; i < N; ++i)
 		{
 			Pos[i] += Vel[i] * DeltaSeconds;
@@ -1075,7 +1077,9 @@ void ADBDRegionActor::UpdateMaterialParameters(const FVector& PlayerPos, float D
 			if (Pos[i].Z < -Box * 0.15f) Pos[i].Z += Box * 1.15f;
 			if (Pos[i].Z > Box) Pos[i].Z -= Box * 1.15f;
 			const float Twinkle = 1.0f + 0.5f * FMath::Sin(RegionTime * 2.3f + i);
-			Xf[i] = FTransform(FRotator(RegionTime * 40.0f + i * 13.0f, i * 29.0f, RegionTime * 30.0f), PlayerPos + Pos[i], FVector(A.ParticleSize / 100.0f * Twinkle));
+			// a flake right at the lens filled a tenth of the screen as a flat white square: they shrink away inside 4 m of the camera
+			const float NearFade = FMath::Clamp((FVector::Dist(PlayerPos + Pos[i], EyePos) - 150.0f) / 250.0f, 0.0f, 1.0f);
+			Xf[i] = FTransform(FRotator(RegionTime * 40.0f + i * 13.0f, i * 29.0f, RegionTime * 30.0f), PlayerPos + Pos[i], FVector(A.ParticleSize / 100.0f * Twinkle * NearFade));
 		}
 		Particles->BatchUpdateInstancesTransforms(0, Xf, true, true, false);
 	}
