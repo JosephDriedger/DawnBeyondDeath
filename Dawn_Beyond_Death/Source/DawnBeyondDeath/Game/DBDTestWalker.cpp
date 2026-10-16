@@ -315,7 +315,7 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 			}
 		}
 	}
-	if (Shrine.IsValid() && (bShrineStraight || (bShrineStraight = FVector::Dist2D(Shrine->GetActorLocation(), Pos) < 2500.0f)))
+	if (Shrine.IsValid())
 	{
 		if (Used.Contains(Shrine.Get()))
 		{
