@@ -205,4 +205,7 @@ void UDBDDialogueSubsystem::PopulateLines()
 	// ── 5.4 What Light is (once each) ────────────────────────────────────────
 	Add(TEXT("Hint.ShrineGlow"), TEXT("Where a shrine still burns, his light comes back to him."), 0, true);
 	Add(TEXT("Hint.LightFailing"), TEXT("His light is failing. A shrine would give it back."), 0, true);
+	// the last phase of Soren's fight: the way to stand in it (the drain empties Light in seconds anywhere else)
+	Add(TEXT("Hint.SorenDrain"), TEXT("He is taking your light. The pillars still burn - stand in one."), 0, true);
+	Add(TEXT("Hint.SorenPillar"), TEXT("He put one out. Turn your light on it and it will burn again."), 0, true);
 }

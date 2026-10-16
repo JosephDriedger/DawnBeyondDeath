@@ -196,6 +196,8 @@ private:
 	int32 KnownAurenDeaths = 0;
 
 	bool bAttacking = false;
+	bool bDrainHinted = false;       // the pillar hints in phase 3, said once each
+	bool bPillarHinted = false;
 	float StrikeCooldownLeft = 0.0f;
 	float WrathCooldownLeft = 0.0f;
 	float LurkerCallLeft = 0.0f;
@@ -230,6 +232,7 @@ private:
 	void BreakPhase();
 	void Defeat();
 	void RestartPhase();
+	void SayHint(const TCHAR* LineId);
 	void CancelAttack();
 
 	void StartStrike();

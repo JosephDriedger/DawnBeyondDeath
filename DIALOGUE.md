@@ -195,6 +195,8 @@ the road and never stopped at a shrine ran out of Light, and woke at the start t
 |---|---|
 | The first time a shrine's glow fills him (in Ashen Rise: as he wakes) | "Where a shrine still burns, his light comes back to him." |
 | The first time his Light falls below a quarter | "His light is failing. A shrine would give it back." |
+| The first time Soren's drain touches him (phase 3) | "He is taking your light. The pillars still burn - stand in one." |
+| The first time Soren puts a pillar out | "He put one out. Turn your light on it and it will burn again." |
 
 ---
 

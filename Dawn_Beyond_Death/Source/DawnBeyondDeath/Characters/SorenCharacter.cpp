@@ -1,4 +1,5 @@
 #include "Characters/SorenCharacter.h"
+#include "Game/DBDDialogueSubsystem.h"
 #include "Game/DBDAssets.h"
 #include "Game/DBDAudio.h"
 
@@ -272,6 +273,7 @@ void ASorenCharacter::Tick(float DeltaSeconds)
 	if (T.LightDrainPerSecond > 0.0f && Dist < DrainRadius && Auren->DawnLight && !Auren->DawnLight->bIsAtShrine)
 	{
 		Auren->DawnLight->ConsumeLight(T.LightDrainPerSecond * DeltaSeconds);
+		if (!bDrainHinted) { bDrainHinted = true; SayHint(TEXT("Hint.SorenDrain")); }
 	}
 
 	if (T.ExtinguishInterval > 0.0f && ExtinguishLeft <= 0.0f)
@@ -335,6 +337,17 @@ void ASorenCharacter::LandWrath()
 	if (Auren && FVector::Dist2D(Auren->GetActorLocation(), GetActorLocation()) <= WrathRadius)
 	{
 		Auren->ApplyDamage(WrathDamage, this, TEXT("SorenWrath"));
+	}
+}
+
+void ASorenCharacter::SayHint(const TCHAR* LineId)
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UDBDDialogueSubsystem* Dialogue = GI->GetSubsystem<UDBDDialogueSubsystem>())
+		{
+			Dialogue->TriggerLine(FName(LineId), -1.0f, nullptr, /*bIgnoreCombatState=*/true);
+		}
 	}
 }
 
@@ -534,6 +547,7 @@ void ASorenCharacter::ExtinguishOnePillar(const FVector& NearTo)
 	if (Best)
 	{
 		Best->Extinguish();
+		if (!bPillarHinted) { bPillarHinted = true; SayHint(TEXT("Hint.SorenPillar")); }
 	}
 }
 
