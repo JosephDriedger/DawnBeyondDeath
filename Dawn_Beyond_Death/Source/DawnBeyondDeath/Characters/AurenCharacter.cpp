@@ -2,6 +2,7 @@
 #include "Components/AurenFeedbackComponent.h"
 #include "Game/DBDAudio.h"
 #include "EngineUtils.h"
+#include "Characters/SorenCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "World/DBDRegionActor.h"
 #include "Game/DBDMemories.h"
@@ -537,6 +538,12 @@ void AAurenCharacter::OnDeath_Implementation(AActor* DamageCauser, const FString
 
 	UGraceComponent* Grace = GetGraceSystem();
 	PendingLightRestore = (Grace && Grace->CanResurrect()) ? 0.30f : 0.20f;
+	// A fall in Soren's fight starts the phase over and puts him back at a shrine far from the arena: with 20 % he reached the
+	// drain with nothing to spend and fell again on the way in, every time. He comes back strong enough to cross to a pillar.
+	for (TActorIterator<ASorenCharacter> It(GetWorld()); It; ++It)
+	{
+		if (It->IsFighting()) { PendingLightRestore = 0.80f; break; }
+	}
 	if (Grace && Grace->CanResurrect())
 	{
 		Grace->AttemptResurrection();
