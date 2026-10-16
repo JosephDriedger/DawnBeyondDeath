@@ -761,6 +761,8 @@ void ADBDRegionActor::Tick(float DeltaSeconds)
 	// delayed encounter spawns, one chunk's worth a frame: arriving somewhere new readies a whole ring of chunks at
 	// once, and spawning all their enemies together was a visible hitch.
 	int32 SpawnBudget = EncounterChunksPerFrame;
+	// (Spawning can build ground and so change Loaded - e.g. Soren's scene - so it is not done while iterating the map.)
+	TArray<FIntPoint, TInlineAllocator<4>> ToSpawn;
 	for (TPair<FIntPoint, FLoadedChunk>& P : Loaded)
 	{
 		if (P.Value.PendingSpawnTimer >= 0.0f)
@@ -777,9 +779,16 @@ void ADBDRegionActor::Tick(float DeltaSeconds)
 				P.Value.PendingSpawnTimer = -1.0f;
 				if (bSpawnEncounters)
 				{
-					SpawnEncounters(P.Key, P.Value);
+					ToSpawn.Add(P.Key);
 				}
 			}
+		}
+	}
+	for (const FIntPoint& Coord : ToSpawn)
+	{
+		if (FLoadedChunk* Chunk = Loaded.Find(Coord))
+		{
+			SpawnEncounters(Coord, *Chunk);
 		}
 	}
 
