@@ -237,7 +237,8 @@ void AAurenCharacter::Tick(float DeltaTime)
 	if (DawnLight)
 	{
 		const bool bAtShrine = DawnLight->bIsAtShrine && DawnLight->CurrentLight < DawnLight->MaxLight;
-		const bool bLow = DawnLight->GetLightNormalized() < LowLightHint;
+		// not while he is down: running dry is what killed him, and the line came up over the death screen
+		const bool bLow = DawnLight->GetLightNormalized() < LowLightHint && (!DeathSystem || DeathSystem->IsAlive());
 		if ((bAtShrine && !bWasAtShrine) || (bLow && !bWasLow))
 		{
 			if (UDBDDialogueSubsystem* Dialogue = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDBDDialogueSubsystem>() : nullptr)
