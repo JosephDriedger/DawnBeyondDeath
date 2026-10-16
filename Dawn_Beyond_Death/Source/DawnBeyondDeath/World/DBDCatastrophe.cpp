@@ -91,7 +91,10 @@ void ADBDCatastrophe::DropNow()
 
 	FFalling F;
 	F.To = To;
-	F.From = To + FRotator(0.0f, FMath::FRandRange(0.0f, 360.0f), 0.0f).Vector() * FMath::FRandRange(2500.0f, 4500.0f) + FVector(0, 0, FMath::FRandRange(6500.0f, 9500.0f));
+	// It comes from behind where it lands, seen from the viewer: from the viewer's side its burning streak passed right
+	// across the lens (the menu's camera is up in the air, where it showed as a giant orange column filling the screen).
+	const float FromYaw = Pawn ? FMath::FRandRange(0.0f, 360.0f) : Yaw + FMath::FRandRange(-50.0f, 50.0f);
+	F.From = To + FRotator(0.0f, FromYaw, 0.0f).Vector() * FMath::FRandRange(2500.0f, 4500.0f) + FVector(0, 0, FMath::FRandRange(6500.0f, 9500.0f));
 	F.Duration = FVector::Dist(F.From, F.To) / CatFallSpeed;
 	F.Spin = FRotator(FMath::FRandRange(-200.0f, 200.0f), FMath::FRandRange(-200.0f, 200.0f), FMath::FRandRange(-200.0f, 200.0f));
 	const float Size = FMath::FRandRange(2.0f, 4.5f);
