@@ -152,6 +152,7 @@ public:
 	int32 GetPhaseNumber() const { return PhaseNumber; }
 
 	UFUNCTION(BlueprintPure, Category="Dawn|Soren")
+	bool IsAttacking() const { return bAttacking; }
 	bool IsFighting() const { return Phase == ESorenPhase::Phase1 || Phase == ESorenPhase::Phase2 || Phase == ESorenPhase::Phase3; }
 
 	/** Start the fight where he stands (the Dawn Terrace). Called by ADBDSorenAppearScene. */

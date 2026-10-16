@@ -36,7 +36,7 @@ private:
 	TSet<TWeakObjectPtr<AActor>> Seen;
 	TSet<TWeakObjectPtr<AActor>> Dead;
 
-	void Duel(AAurenCharacter* Auren, class ASorenCharacter* Soren);
+	void Duel(AAurenCharacter* Auren, class ASorenCharacter* Soren, class ADBDCharacterBase* Nearest, float NearestD);
 	void Defend(AAurenCharacter* Auren, class ADBDCharacterBase* Nearest, float NearestD, class ACorruptCharacter* NearCorrupt, float NearCorruptD);
 	void Finish(AAurenCharacter* Auren, float Now);
 };

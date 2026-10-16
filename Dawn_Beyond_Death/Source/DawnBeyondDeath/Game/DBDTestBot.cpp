@@ -17,7 +17,9 @@ namespace
 	constexpr float BotPulseRange = 520.0f;
 	constexpr float BotBeamRange = 1100.0f;
 	constexpr float BotTooClose = 300.0f;
-	constexpr float BotStepAwayRange = 260.0f;
+	constexpr float BotStepAwayRange = 430.0f;   // inside his strike (280 x 1.3) and a little more
+	constexpr float BotKeepAway = 720.0f;        // outside Wrath (650) - the Beam reaches 1100, so there is no reason to stand nearer
+	constexpr float BotKeepFar = 980.0f;
 	// Light fractions: below the first it retreats to a pillar, above the second it returns to the fight.
 	constexpr float BotRetreatLight = 0.55f;   // (a fall returns him with 30 %: it has to rest at a pillar first, not walk straight back into Soren's drain)
 	constexpr float BotRecoveredLight = 0.85f;
@@ -73,7 +75,7 @@ void FDBDTestBot::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 	}
 	if (Auren->GetDeathSystem()->IsAlive())
 	{
-		if (Soren) Duel(Auren, Soren);
+		if (Soren) Duel(Auren, Soren, Nearest, NearestD);
 		else Defend(Auren, Nearest, NearestD, NearCorrupt, NearCorruptD);
 	}
 
@@ -87,7 +89,7 @@ void FDBDTestBot::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 	}
 }
 
-void FDBDTestBot::Duel(AAurenCharacter* Auren, ASorenCharacter* Soren)
+void FDBDTestBot::Duel(AAurenCharacter* Auren, ASorenCharacter* Soren, ADBDCharacterBase* Nearest, float NearestD)
 {
 	const FVector ToSoren = Soren->GetActorLocation() - Auren->GetActorLocation();
 	const float Dist = ToSoren.Size2D();
@@ -96,38 +98,64 @@ void FDBDTestBot::Duel(AAurenCharacter* Auren, ASorenCharacter* Soren)
 	const float LightNow = Auren->DawnLight->CurrentLight;
 	if (LightNow < BotRetreatLight) bRecharging = true;
 	if (LightNow > BotRecoveredLight) bRecharging = false;
-	if (bRecharging)
+	// Phase 3 drains Light wherever Soren is (18 m), so there it holds a pillar - holy ground refills faster than the drain and
+	// the Beam together cost - and fights from it, relighting the pillar when he puts it out.
+	const bool bCamp = Soren->GetPhaseNumber() >= 3;
+	if (bRecharging || bCamp)
 	{
 		ADBDArenaPillar* Best = nullptr;
 		float BestD = TNumericLimits<float>::Max();
+		ADBDArenaPillar* Dark = nullptr;
+		float DarkD = TNumericLimits<float>::Max();
 		for (TActorIterator<ADBDArenaPillar> It(Auren->GetWorld()); It; ++It)
 		{
-			if (!It->IsLit()) continue;
 			const float D = FVector::Dist2D(It->GetActorLocation(), Auren->GetActorLocation());
-			if (D < BestD) { BestD = D; Best = *It; }
+			if (It->IsLit()) { if (D < BestD) { BestD = D; Best = *It; } }
+			else if (D < DarkD) { DarkD = D; Dark = *It; }
+		}
+		APlayerController* PC = Auren->GetController<APlayerController>();
+		// the pillar he stands at went dark: the Beam on it lights it again
+		if (Dark && DarkD < 450.0f && (!Best || DarkD < BestD) && PC)
+		{
+			PC->SetControlRotation(((Dark->GetActorLocation() + FVector(0.0f, 0.0f, 40.0f)) - (Auren->GetActorLocation() + FVector(0.0f, 0.0f, 60.0f))).Rotation());
+			Auren->BeamStart();
+			return;
 		}
 		if (Best && BestD > 150.0f)
 		{
 			Auren->AddMovementInput((Best->GetActorLocation() - Auren->GetActorLocation()).GetSafeNormal2D(), 1.0f);
 		}
-		Auren->BeamStop();
+		if (bCamp && Best && BestD < 450.0f && Dist < BotBeamRange && PC)
+		{
+			PC->SetControlRotation(((Soren->GetActorLocation() + FVector(0.0f, 0.0f, 20.0f)) - (Auren->GetActorLocation() + FVector(0.0f, 0.0f, 60.0f))).Rotation());
+			Auren->BeamStart();
+		}
+		else
+		{
+			Auren->BeamStop();
+		}
 		if (Dist < BotPulseRange && Auren->Pulse) Auren->Pulse->ActivatePulse();
 		return;
 	}
 
-	if (APlayerController* PC = Auren->GetController<APlayerController>())
+if (APlayerController* PC = Auren->GetController<APlayerController>())
 	{
 		// Yaw and pitch, so the Beam finds him.
 		PC->SetControlRotation(((Soren->GetActorLocation() + FVector(0.0f, 0.0f, 20.0f)) - (Auren->GetActorLocation() + FVector(0.0f, 0.0f, 60.0f))).Rotation());
 	}
 	const FVector Dir = ToSoren.GetSafeNormal2D();
-	if (Dist > BotPulseRange) Auren->AddMovementInput(Dir, 1.0f);
-	else if (Dist < BotTooClose) Auren->AddMovementInput(-Dir, 1.0f);
+	// Kite him: Auren is as fast as Soren is in the first two phases, and the Beam outreaches his strike and his Wrath, so
+	// a careful fighter never stands where either lands. (Standing at 300 cm, the bot was struck dead every time.)
+	const bool bWrath = Soren->IsAttacking() && Dist < BotKeepAway + 150.0f;
+	if (Dist < BotKeepAway || bWrath) Auren->AddMovementInput(-Dir, 1.0f);
+	else if (Dist > BotKeepFar) Auren->AddMovementInput(Dir, 1.0f);
 	if (Dist < BotStepAwayRange && StepCooldown <= 0.0f && Auren->HasAbility(EDBDAbility::LightStep))
 	{
 		Auren->ActivateLightStep();
 		StepCooldown = 3.0f;
 	}
+	// his Lurkers are Pulsed off before they reach Auren
+	if (Nearest && NearestD < BotPulseRange && Auren->Pulse && Auren->Pulse->ActivatePulse()) ++Pulses;
 	if (Dist < BotBeamRange && Auren->HasAbility(EDBDAbility::Beam) && LightNow > BotRetreatLight)
 	{
 		Auren->BeamStart();   // the Beam while there is Light to spend
