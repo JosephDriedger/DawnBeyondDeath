@@ -19,7 +19,7 @@ namespace
 	constexpr float BotTooClose = 300.0f;
 	constexpr float BotStepAwayRange = 260.0f;
 	// Light fractions: below the first it retreats to a pillar, above the second it returns to the fight.
-	constexpr float BotRetreatLight = 0.30f;
+	constexpr float BotRetreatLight = 0.55f;   // (a fall returns him with 30 %: it has to rest at a pillar first, not walk straight back into Soren's drain)
 	constexpr float BotRecoveredLight = 0.85f;
 }
 
@@ -81,7 +81,7 @@ void FDBDTestBot::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 	if (Now >= NextLog)
 	{
 		NextLog = Now + 5.0f;
-		if (Soren) UE_LOG(LogTemp, Display, TEXT("DBDTest DUEL soren hp=%.0f/%.0f phase=%d dist=%.0f pulses=%d"), Soren->CurrentHealth, Soren->MaxHealth, Soren->GetPhaseNumber(), FVector::Dist2D(Soren->GetActorLocation(), Auren->GetActorLocation()), Pulses);
+		if (Soren) { int32 Lit = 0; float NearLit = -1.0f; for (TActorIterator<ADBDArenaPillar> P(Auren->GetWorld()); P; ++P) { if (!P->IsLit()) continue; ++Lit; const float D = FVector::Dist2D(P->GetActorLocation(), Auren->GetActorLocation()); if (NearLit < 0.0f || D < NearLit) NearLit = D; } UE_LOG(LogTemp, Display, TEXT("DBDTest DUEL soren hp=%.0f/%.0f phase=%d dist=%.0f pulses=%d recharging=%d litPillars=%d nearestLit=%.0f sanctum=%d"), Soren->CurrentHealth, Soren->MaxHealth, Soren->GetPhaseNumber(), FVector::Dist2D(Soren->GetActorLocation(), Auren->GetActorLocation()), Pulses, bRecharging ? 1 : 0, Lit, NearLit, Auren->DawnLight->bIsAtShrine ? 1 : 0); }
 		UE_LOG(LogTemp, Display, TEXT("DBDTest BOT t=%.0f light=%.2f enemies=%d killed=%d nearest=%.0f deaths=%d"), Now - StartTime,
 		       Auren->DawnLight->CurrentLight, EnemiesSeen, Kills, NearestD < 1e8f ? NearestD : -1.0f, Auren->GetDeathSystem()->DeathCount - Deaths0);
 	}
