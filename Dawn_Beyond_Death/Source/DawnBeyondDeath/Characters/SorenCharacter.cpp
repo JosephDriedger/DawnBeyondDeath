@@ -34,9 +34,11 @@ ASorenCharacter::ASorenCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
-	// A third of this is one phase. Beam does 30/s, Pulse up to 20 a hit (more with mercy).
-	MaxHealth = 900.0f;
-	CurrentHealth = 900.0f;
+	// A third of this is one phase (900): half a minute of the Beam on him, which Light does not allow in one go - Auren
+	// has to fall back to a pillar and come again. Beam does 30/s, Pulse up to 20 a hit (more with mercy). It was 900 in all and
+	// the whole fight lasted two minutes.
+	MaxHealth = 2700.0f;
+	CurrentHealth = 2700.0f;
 
 	GetCharacterMovement()->MaxWalkSpeed = 350.0f;
 
@@ -51,11 +53,11 @@ ASorenCharacter::ASorenCharacter()
 	// Phase 1 learns him; phase 2 adds Wrath and Lurkers; phase 3 takes the light away.
 	FSorenPhaseTuning P1;
 	P1.WalkSpeed = 260.0f;
-	P1.StrikeCooldown = 2.8f;
+	P1.StrikeCooldown = 2.4f;
 
 	FSorenPhaseTuning P2;
 	P2.WalkSpeed = 340.0f;
-	P2.StrikeCooldown = 2.2f;
+	P2.StrikeCooldown = 2.0f;
 	P2.WrathCooldown = 9.0f;
 	P2.LurkerPack = 3;
 
@@ -63,8 +65,8 @@ ASorenCharacter::ASorenCharacter()
 	P3.WalkSpeed = 400.0f;
 	P3.StrikeCooldown = 1.8f;
 	P3.WrathCooldown = 7.0f;
-	P3.LightDrainPerSecond = 0.025f;
-	P3.ExtinguishInterval = 10.0f;
+	P3.LightDrainPerSecond = 0.02f;
+	P3.ExtinguishInterval = 14.0f;
 
 	PhaseTuning = {P1, P2, P3};
 }

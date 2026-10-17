@@ -114,6 +114,13 @@ void FDBDTestBot::Duel(AAurenCharacter* Auren, ASorenCharacter* Soren, ADBDChara
 			else if (D < DarkD) { DarkD = D; Dark = *It; }
 		}
 		APlayerController* PC = Auren->GetController<APlayerController>();
+		// a strike is coming: step out of its reach (the step is a dash of 7.5 m, over in a fifth of a second)
+		if (Soren->IsAttacking() && Dist < BotStepAwayRange && StepCooldown <= 0.0f && Auren->HasAbility(EDBDAbility::LightStep))
+		{
+			Auren->AddMovementInput(-ToSoren.GetSafeNormal2D(), 1.0f);
+			Auren->ActivateLightStep();
+			StepCooldown = 1.2f;
+		}
 		// the pillar he stands at went dark: the Beam on it lights it again
 		if (Dark && DarkD < 450.0f && (!Best || DarkD < BestD) && PC)
 		{
@@ -138,7 +145,7 @@ void FDBDTestBot::Duel(AAurenCharacter* Auren, ASorenCharacter* Soren, ADBDChara
 		return;
 	}
 
-if (APlayerController* PC = Auren->GetController<APlayerController>())
+	if (APlayerController* PC = Auren->GetController<APlayerController>())
 	{
 		// Yaw and pitch, so the Beam finds him.
 		PC->SetControlRotation(((Soren->GetActorLocation() + FVector(0.0f, 0.0f, 20.0f)) - (Auren->GetActorLocation() + FVector(0.0f, 0.0f, 60.0f))).Rotation());

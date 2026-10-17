@@ -30,7 +30,7 @@ public:
 	float Radius = 400.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dawn|Arena")
-	float RelightSeconds = 2.0f;
+	float RelightSeconds = 1.2f;
 
 	UFUNCTION(BlueprintPure, Category = "Dawn|Arena")
 	bool IsLit() const { return bLit; }

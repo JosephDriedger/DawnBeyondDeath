@@ -157,6 +157,8 @@ the dark rooms), which still wants real playtesting.
 
 **Duelist again, with the Beam aimed (yaw and pitch) and pillars to recharge on:** each burst from a full bar (about 6 s of Beam) took 45-75 off Soren's 900 before Light ran low and it fell back to a pillar; refilling from about 0.4 to 0.85 took 16 s. So one phase (300) is roughly four to six bursts, around two minutes if nothing goes wrong, and the script still died seven times in 400 s (Light reaching 0 while walking to a pillar, and Strikes). That is long but not impossible; a human who times Pulses and uses Light Step should do better. The Beam seems to deal well under its 30 per second (it scales with Light like Pulse). If the fight is too long in play, raise Beam/Pulse damage first.
 
+**Made harder (2026-10-17):** the whole fight took the scripted player two minutes with no falls, so Soren now has 2700 health (900 a phase), strikes a little faster (2.4 s / 2.0 s in phases 1 / 2), and in phase 3 drains 2 % a second and puts out a pillar every 14 s (the Beam relights one in 1.2 s). The script now kites him outside his strike and Wrath, Pulses Lurkers, holds a pillar in phase 3 and steps out of strikes; it needed about eight minutes and two falls to win. Phase 3 is the hard part: with a pillar put out every 8 s it never won (22 falls in 15 minutes).
+
 Where it lives: `ASorenCharacter` runs the fight; `ADBDFinaleDirector` (Game/DBDFinale.cpp) holds the scripts for
 the three memories, the break scenes and both endings, and listens to `OnPhaseBroken` / `OnSorenDefeated`;
 `ADBDCutscenePlayer` plays any `FDBDCutsceneDef` (acts of shots, figures, props, timed actions, lines, grade, fades):
