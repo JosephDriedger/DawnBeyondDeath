@@ -577,7 +577,9 @@ UMaterialInterface* ADBDKeepsakeLantern::RegionMaterial(const TCHAR* Stuff) cons
 {
 	const FString Map = GetWorld() ? GetWorld()->GetMapName() : FString();
 	const TCHAR* Prefix = Map.Contains(TEXT("Veilwood")) ? TEXT("Veil") : Map.Contains(TEXT("Cathedral")) ? TEXT("Cath") : Map.Contains(TEXT("BreakingDawn")) ? TEXT("Dawn") : TEXT("Ash");
-	return LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/World/Materials/MI_%s_%s.MI_%s_%s"), Prefix, Stuff, Prefix, Stuff));
+	// Veilwood has no statue material: its statues are cut from the dark stone.
+	const TCHAR* Name = (FCString::Strcmp(Prefix, TEXT("Veil")) == 0 && FCString::Strcmp(Stuff, TEXT("Statue")) == 0) ? TEXT("DarkStone") : Stuff;
+	return LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/World/Materials/MI_%s_%s.MI_%s_%s"), Prefix, Name, Prefix, Name));
 }
 
 float ADBDKeepsakeLantern::GroundZ(const FVector& At) const
