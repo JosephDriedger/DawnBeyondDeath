@@ -30,6 +30,9 @@ namespace
 	constexpr float WrathClipLength = 2.40f;
 }
 
+static TAutoConsoleVariable<int32> CVarDBDSorenOldRules(
+	TEXT("dbd.SorenOldRules"), 0, TEXT("1 puts out the pillar nearest Auren wherever he is, and gives no Light at the phase breaks (the fight as it was); for comparing the two in tests."), ECVF_Default);
+
 ASorenCharacter::ASorenCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -207,6 +210,19 @@ void ASorenCharacter::EnterPhase(int32 Number)
 	WrathCooldownLeft = Tuning().WrathCooldown * 0.5f;
 	LurkerCallLeft = 0.0f;
 	ExtinguishLeft = Tuning().ExtinguishInterval;
+
+	// Auren rises into the next phase with Light to spend (the break between them gave none back: one went into phase 3 at 46 %).
+	if (Number > 1 && CVarDBDSorenOldRules.GetValueOnGameThread() == 0)
+	{
+		AAurenCharacter* Auren = FindAuren();
+		if (Auren && Auren->GetDeathSystem() && Auren->GetDeathSystem()->IsAlive())
+		{
+			if (UDawnLightComponent* Light = Auren->DawnLight)
+			{
+				Light->RestoreLight(FMath::Max(0.0f, PhaseBreakLight - Light->CurrentLight));
+			}
+		}
+	}
 
 	// The ring of pillar-lights stands from the first phase: lit ground to fall back to and recharge on. Only in
 	// phase 3 does he start putting them out.
@@ -546,7 +562,7 @@ void ASorenCharacter::ExtinguishOnePillar(const FVector& NearTo)
 		const float D = FVector::DistSquared2D(P->GetActorLocation(), NearTo);
 		if (D < BestDist) { BestDist = D; Best = P; }
 	}
-	if (Best)
+	if (Best && (BestDist <= FMath::Square(PillarReach) || CVarDBDSorenOldRules.GetValueOnGameThread() != 0))
 	{
 		Best->Extinguish();
 		if (!bPillarHinted) { bPillarHinted = true; SayHint(TEXT("Hint.SorenPillar")); }

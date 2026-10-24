@@ -140,6 +140,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Soren")
 	float ArenaPillarRingRadius = 5000.0f;
 
+	/** He only puts out a pillar Auren is using: one this near him. A pillar lost while he crosses the arena stayed lost, and
+	 *  the next holy ground was 50 m on, under the drain. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Soren")
+	float PillarReach = 800.0f;
+
+	/** The Light (fraction) Auren has when a new phase begins: the break and the memory are a breath between them. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Soren")
+	float PhaseBreakLight = 0.80f;
+
 	/** Lurkers come from the edge of a ring this far out. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dawn|Soren")
 	float LurkerSpawnRadius = 6500.0f;
