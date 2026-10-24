@@ -30,6 +30,22 @@ void FDBDMeshBuilder::Tri(int32 S, const FVector& A, const FVector& B, const FVe
 
 void FDBDMeshBuilder::Quad(int32 S, const FVector& A, const FVector& B, const FVector& C, const FVector& Dv, FColor Col)
 {
+	// A corner that sits on the one before it (the tip of a cone, a wall that closes to a point) makes half the quad a
+	// zero-area triangle, which the physics cook reports as a bad triangle. Drop the repeated corner: three left is one triangle.
+	const FVector Corners[4] = {A, B, C, Dv};
+	FVector Kept[4];
+	int32 KeptCount = 0;
+	for (int32 k = 0; k < 4; ++k)
+	{
+		if (!Corners[k].Equals(Corners[(k + 3) % 4], 0.01f)) Kept[KeptCount++] = Corners[k];
+	}
+	if (KeptCount < 3) return;
+	if (KeptCount == 3)
+	{
+		Tri(S, Kept[0], Kept[1], Kept[2], Col);
+		return;
+	}
+
 	FDBDSectionData& D = Sections[S];
 	FVector N = FVector::CrossProduct(B - A, C - A);
 	if (N.SizeSquared() < 1e-6f)
@@ -161,8 +177,10 @@ void FDBDMeshBuilder::Ellipsoid(int32 S, const FVector& Center, const FVector& R
 			const int32 C = Base + (r + 1) * Segments + s2;
 			const int32 Dd = Base + (r + 1) * Segments + s;
 			// ring r is above ring r+1; ccw from outside = A, Dd, C, B (Th increases ccw seen from above)
-			if (r > 0) AddTriIndices(D, A, Dd, C);
-			if (r < Rings - 1) AddTriIndices(D, A, C, B);
+			// The rings at the poles are a point: at the top A and B are one place, at the bottom Dd and C are, so the triangle
+			// that uses both is flat there (these were the other way round: a flat triangle at each pole and a hole where the real one was).
+			if (r < Rings - 1) AddTriIndices(D, A, Dd, C);
+			if (r > 0) AddTriIndices(D, A, C, B);
 		}
 	}
 }
