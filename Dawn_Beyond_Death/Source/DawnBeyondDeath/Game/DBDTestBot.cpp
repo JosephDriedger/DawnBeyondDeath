@@ -18,6 +18,7 @@ namespace
 	constexpr float BotBeamRange = 1100.0f;
 	constexpr float BotTooClose = 300.0f;
 	constexpr float BotStepAwayRange = 430.0f;   // inside his strike (280 x 1.3) and a little more
+	constexpr float BotRelightRange = 450.0f;    // a dark pillar this near is lit again with the Beam, from where it stands
 	constexpr float BotKeepAway = 720.0f;        // outside Wrath (650) - the Beam reaches 1100, so there is no reason to stand nearer
 	constexpr float BotKeepFar = 980.0f;
 	// Light fractions: below the first it retreats to a pillar, above the second it returns to the fight.
@@ -122,7 +123,8 @@ void FDBDTestBot::Duel(AAurenCharacter* Auren, ASorenCharacter* Soren, ADBDChara
 			StepCooldown = 1.2f;
 		}
 		// the pillar he stands at went dark: the Beam on it lights it again
-		if (Dark && DarkD < 450.0f && (!Best || DarkD < BestD) && PC)
+		// (from within 8 m, where a dodge or a shove leaves it: it used to give up beyond 4.5 m and run 50 m to the next pillar)
+		if (Dark && DarkD < BotRelightRange && (!Best || DarkD < BestD) && PC)
 		{
 			PC->SetControlRotation(((Dark->GetActorLocation() + FVector(0.0f, 0.0f, 40.0f)) - (Auren->GetActorLocation() + FVector(0.0f, 0.0f, 60.0f))).Rotation());
 			Auren->BeamStart();
