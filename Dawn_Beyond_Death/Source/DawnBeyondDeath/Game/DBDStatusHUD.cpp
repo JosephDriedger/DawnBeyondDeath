@@ -123,7 +123,7 @@ namespace
 		{
 			const FLinearColor C = Colour.Get(FLinearColor::White);
 			const FLinearColor Lit = LitColour.Get(C);
-			const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+			const FSlateBrush* Flat = FCoreStyle::Get().GetBrush("WhiteBrush");
 			auto Rect = [&](const FSlateBrush* Brush, const FVector2D& Pos, const FVector2D& Size, const FLinearColor& Tint)
 			{
 				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(Pos)), Brush, ESlateDrawEffect::None, Tint);
@@ -132,14 +132,14 @@ namespace
 			// the body, then the line between the two buttons and the one under them
 			Rect(&BodyBrush, FVector2D::ZeroVector, FVector2D(Width, Height), FLinearColor(C.R, C.G, C.B, C.A * 0.55f));
 			const FLinearColor Seam(0.0f, 0.0f, 0.0f, 0.75f);
-			Rect(White, FVector2D(Width * 0.5f - 0.5f, 1.0f), FVector2D(1.0f, ButtonHeight + 1.0f), Seam);
-			Rect(White, FVector2D(1.0f, 1.0f + ButtonHeight), FVector2D(Width - 2.0f, 1.0f), Seam);
+			Rect(Flat, FVector2D(Width * 0.5f - 0.5f, 1.0f), FVector2D(1.0f, ButtonHeight + 1.0f), Seam);
+			Rect(Flat, FVector2D(1.0f, 1.0f + ButtonHeight), FVector2D(Width - 2.0f, 1.0f), Seam);
 
 			// the button that is meant, lit
 			FVector2D Pos(1.5f, 1.5f), Size(Width * 0.5f - 2.0f, ButtonHeight - 0.5f);
 			if (Button == Right) Pos.X = Width * 0.5f + 0.5f;
 			if (Button == Middle) { Pos = FVector2D(Width * 0.5f - 1.0f, 3.0f); Size = FVector2D(2.0f, 5.0f); }
-			Rect(White, Pos, Size, Lit);
+			Rect(Flat, Pos, Size, Lit);
 			return Layer + 1;
 		}
 
