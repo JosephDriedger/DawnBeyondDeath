@@ -124,8 +124,9 @@ namespace
 				const float T2 = FMath::Clamp((X + 165.0f) / 140.0f, 0.0f, 1.0f);
 				if (X > -166.0f && X < -24.0f) H = FMath::Min(H, FMath::Lerp(-30.0f, -62.0f, T2) + (1.0f - Lane) * 90.0f);
 			}
-			// the forecourt rises to the great stair at the gate
-			H += 4.0f * SmoothStep(980.0f, 1120.0f, X) * (1.0f - SmoothStep(1140.0f, 1160.0f, X));
+			// the great stair climbs 5.4 m (12 steps of 45 cm) from the plaza floor at x 1090 to the forecourt at the gate: the
+			// forecourt stands at the top of it
+			H += 5.2f * SmoothStep(1096.0f, 1100.6f, X) * (1.0f - SmoothStep(1140.0f, 1160.0f, X));
 			// the precinct wall's foot: ground climbs steeply outside it
 			H += 70.0f * SmoothStep(1170.0f, 1240.0f, FMath::Max(FMath::Abs(X), FMath::Abs(Y)) + (FMath::Abs(Y) < 26.0f && FMath::Abs(X) > 1100.0f ? -80.0f : 0.0f));
 			return H;
@@ -337,7 +338,9 @@ void FCathedral::PlazaAndGates(FDBDMeshBuilder& B) const
 	}
 	// the great stair and the eastern gate: 30 m doors, ajar
 	const float Zg = HeightM(1120.0f, 0.0f);
-	B.Stairs(FVector(M(1090.0f), 0, M(Zg) - 20.0f), 0.0f, 12, M(28.0f), 45.0f, 90.0f, DBDColor(180, 0, 60));
+	// (the flight climbs from the plaza floor to the forecourt, which HeightM raises to meet its top: with the forecourt only 4 m up
+	// its east end was a 5 m blank wall across the road, 29 m from where Auren starts)
+	B.Stairs(FVector(M(1090.0f), 0, M(HeightM(1090.0f, 0.0f)) - 20.0f), 0.0f, 12, M(28.0f), 45.0f, 90.0f, DBDColor(180, 0, 60));
 	for (int32 side = -1; side <= 1; side += 2)
 	{
 		B.Column(FVector(M(1150.0f), M(side * 18.0f), M(Zg)), M(38.0f), 620.0f, DBDColor(190, 0, 60), 900 + side, 0.0f, true);
