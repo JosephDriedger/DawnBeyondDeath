@@ -41,7 +41,7 @@ namespace
 				{TEXT("IA_Pulse"), LOCTEXT("Pulse", "Pulse"), LOCTEXT("PulseWhat", "A burst of light around Auren"), EDBDAbility::Pulse},
 				{TEXT("IA_Beam"), LOCTEXT("Beam", "Beam"), LOCTEXT("BeamWhat", "Hold. Held on a Corrupt to the end, it purifies"), EDBDAbility::Beam},
 				{TEXT("IA_LightStep"), LOCTEXT("LightStep", "Light Step"), LOCTEXT("LightStepWhat", "A dash through harm"), EDBDAbility::LightStep},
-				{TEXT("IA_Sanctum"), LOCTEXT("Sanctum", "Sanctum"), LOCTEXT("SanctumWhat", "Holy ground for a while: light returns"), EDBDAbility::Sanctum},
+				{TEXT("IA_Sanctum"), LOCTEXT("Sanctum", "Sanctum"), LOCTEXT("SanctumWhat", "Holy ground for a while: Light returns"), EDBDAbility::Sanctum},
 			}},
 			{LOCTEXT("World", "The World"), {
 				{TEXT("IA_Interact"), LOCTEXT("Interact", "Interact"), LOCTEXT("InteractWhat", "Take, touch, kneel at a shrine")},
