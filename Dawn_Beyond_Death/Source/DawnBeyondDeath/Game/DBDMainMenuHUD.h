@@ -24,6 +24,7 @@ public:
 	/** What the menu's buttons do (public so tests can press them). */
 	void HandleNewGame();
 	void HandleContinue();
+	void HandleLoadSlot(int32 Slot);
 	void HandleQuit();
 
 	ADBDMainMenuHUD();

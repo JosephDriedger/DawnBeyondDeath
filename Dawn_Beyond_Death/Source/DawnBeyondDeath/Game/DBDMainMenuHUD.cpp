@@ -24,6 +24,7 @@
 #define LOCTEXT_NAMESPACE "DBDMainMenu"
 
 DECLARE_DELEGATE(FDBDMainMenuAction);
+DECLARE_DELEGATE_OneParam(FDBDMainMenuSlotAction, int32 /*Slot*/);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SDBDMainMenuWidget - pure Slate, no UMG asset. The world shows through it (ADBDMenuBackdrop); the left side darkens to
@@ -34,12 +35,18 @@ class SDBDMainMenuWidget : public SCompoundWidget
 public:
 	SLATE_BEGIN_ARGS(SDBDMainMenuWidget) {}
 		SLATE_ARGUMENT(bool, bShowContinue)
+		/** Set when every slot holds a journey: what a new one would replace (empty otherwise). */
+		SLATE_ARGUMENT(FText, FullLine)
+		/** One label per slot for the Load Game page, and whether the slot holds a journey. */
+		SLATE_ARGUMENT(TArray<FText>, SlotLabels)
+		SLATE_ARGUMENT(TArray<bool>, SlotUsed)
+		SLATE_EVENT(FDBDMainMenuSlotAction, OnLoadSlot)
 		SLATE_EVENT(FDBDMainMenuAction, OnNewGame)
 		SLATE_EVENT(FDBDMainMenuAction, OnContinue)
 		SLATE_EVENT(FDBDMainMenuAction, OnQuit)
 	SLATE_END_ARGS()
 
-	enum EPage : int32 { Main = 0, Settings = 1, Controls = 2, ConfirmNew = 3 };
+	enum EPage : int32 { Main = 0, Settings = 1, Controls = 2, ConfirmNew = 3, Load = 4 };
 
 	void Construct(const FArguments& InArgs)
 	{
@@ -56,13 +63,29 @@ public:
 		{
 			FirstEntry = AddEntry(LOCTEXT("Continue", "Continue"), FDBDMenuClicked::CreateLambda([Continue]() { Continue.ExecuteIfBound(); }));
 		}
-		// With a journey to lose, New Game asks first.
-		const bool bHasSave = InArgs._bShowContinue;
-		TSharedRef<SDBDMenuButton> NewGameEntry = AddEntry(LOCTEXT("NewGame", "New Game"), FDBDMenuClicked::CreateLambda([this, NewGame, bHasSave]()
+		// A new journey goes into a free slot; only when every slot is used does New Game ask before it replaces one.
+		const bool bFull = !InArgs._FullLine.IsEmpty();
+		TSharedRef<SDBDMenuButton> NewGameEntry = AddEntry(LOCTEXT("NewGame", "New Game"), FDBDMenuClicked::CreateLambda([this, NewGame, bFull]()
 		{
-			if (bHasSave) { ShowPage(ConfirmNew); } else { NewGame.ExecuteIfBound(); }
+			if (bFull) { ShowPage(ConfirmNew); } else { NewGame.ExecuteIfBound(); }
 		}));
 		if (!FirstEntry.IsValid()) FirstEntry = NewGameEntry;
+		if (InArgs._bShowContinue)
+		{
+			AddEntry(LOCTEXT("LoadGame", "Load Game"), FDBDMenuClicked::CreateLambda([this]() { ShowPage(Load); }));
+		}
+
+		// The Load Game page: one button per slot, the empty ones dim and doing nothing.
+		TSharedRef<SVerticalBox> SlotButtons = SNew(SVerticalBox);
+		for (int32 i = 0; i < InArgs._SlotLabels.Num(); ++i)
+		{
+			const bool bUsed = InArgs._SlotUsed.IsValidIndex(i) && InArgs._SlotUsed[i];
+			const FDBDMainMenuSlotAction LoadSlot = InArgs._OnLoadSlot;
+			TSharedRef<SDBDMenuButton> SlotButton = SNew(SDBDMenuButton).Label(InArgs._SlotLabels[i]).Size(20).bDim(!bUsed)
+				.OnClicked(FDBDMenuClicked::CreateLambda([LoadSlot, i, bUsed]() { if (bUsed) LoadSlot.ExecuteIfBound(i); }));
+			if (bUsed && !LoadFirst.IsValid()) LoadFirst = SlotButton;
+			SlotButtons->AddSlot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))[SlotButton];
+		}
 		AddEntry(LOCTEXT("Controls", "Controls"), FDBDMenuClicked::CreateLambda([this]() { ShowPage(Controls); }));
 		AddEntry(LOCTEXT("Settings", "Settings"), FDBDMenuClicked::CreateLambda([this]() { ShowPage(Settings); }));
 		AddEntry(LOCTEXT("Quit", "Quit"), FDBDMenuClicked::CreateLambda([Quit]() { Quit.ExecuteIfBound(); }));
@@ -125,7 +148,8 @@ public:
 						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 18.0f))[DBDUI::Rule()]
 						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 28.0f))
 						[
-							SNew(STextBlock).Text(LOCTEXT("BeginAgainLine", "The journey so far will be lost.")).Font(DBDUI::Font("Light", 18)).ColorAndOpacity(DBDUI::InkDim)
+							SNew(STextBlock).Text(InArgs._FullLine.IsEmpty() ? LOCTEXT("BeginAgainLine", "The journey so far will be lost.") : InArgs._FullLine)
+							.Font(DBDUI::Font("Light", 18)).ColorAndOpacity(DBDUI::InkDim)
 						]
 						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))
 						[
@@ -136,6 +160,19 @@ public:
 						[
 							SNew(SDBDMenuButton).Label(LOCTEXT("Begin", "Begin Again")).bDim(true)
 							.OnClicked(FDBDMenuClicked::CreateLambda([NewGame]() { NewGame.ExecuteIfBound(); }))
+						])
+				]
+				+ SWidgetSwitcher::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+				[
+					DBDUI::Panel(
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))[DBDUI::Heading(LOCTEXT("LoadGameTitle", "Load Game"))]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 18.0f))[DBDUI::Rule()]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 18.0f))[SlotButtons]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(SDBDMenuButton).Label(LOCTEXT("LoadBack", "Back")).Size(18)
+							.OnClicked(FDBDMenuClicked::CreateLambda([this]() { ShowPage(Main); }))
 						])
 				]
 			]
@@ -166,6 +203,10 @@ public:
 		{
 			FSlateApplication::Get().SetAllUserFocus(FirstEntry->GetButton(), EFocusCause::SetDirectly);
 		}
+		if (Page == Load && LoadFirst.IsValid())
+		{
+			FSlateApplication::Get().SetAllUserFocus(LoadFirst->GetButton(), EFocusCause::SetDirectly);
+		}
 		if (Page == ConfirmNew && KeepEntry.IsValid())
 		{
 			// the safe choice has the focus: Enter twice does not throw a journey away
@@ -188,11 +229,39 @@ private:
 	TSharedPtr<SWidgetSwitcher> Switcher;
 	TSharedPtr<SDBDMenuButton> FirstEntry;
 	TSharedPtr<SDBDMenuButton> KeepEntry;
+	TSharedPtr<SDBDMenuButton> LoadFirst;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ADBDMainMenuHUD
 // ─────────────────────────────────────────────────────────────────────────────
+namespace
+{
+	/** What a save slot reads like on the Load Game page: its number, where the journey stands, how it has gone, when. */
+	FText SlotLabel(int32 Slot, const FDBDSaveSlotInfo& Info)
+	{
+		const FText Number = FText::AsNumber(Slot + 1);
+		if (!Info.bExists)
+		{
+			return FText::Format(LOCTEXT("SlotEmpty", "{0}     Empty"), Number);
+		}
+
+		FText Place = LOCTEXT("PlaceAsh", "Ashen Rise");
+		if (Info.LevelName.Contains(TEXT("Veilwood"))) Place = LOCTEXT("PlaceVeil", "Veilwood");
+		else if (Info.LevelName.Contains(TEXT("Cathedral"))) Place = LOCTEXT("PlaceCath", "The Cathedral of Silence");
+		else if (Info.LevelName.Contains(TEXT("BreakingDawn"))) Place = LOCTEXT("PlaceDawn", "The Breaking Dawn");
+
+		const FText Falls = Info.TotalDeaths == 1 ? LOCTEXT("OneFall", "1 fall") : FText::Format(LOCTEXT("ManyFalls", "{0} falls"), FText::AsNumber(Info.TotalDeaths));
+		if (Info.SavedAt.GetTicks() <= 0)
+		{
+			return FText::Format(LOCTEXT("SlotUsedNoDate", "{0}     {1}   /   {2}"), Number, Place, Falls);
+		}
+		// stored in UTC; shown in the player's own time
+		const FDateTime Local = Info.SavedAt + (FDateTime::Now() - FDateTime::UtcNow());
+		return FText::Format(LOCTEXT("SlotUsed", "{0}     {1}   /   {2}   /   {3}"), Number, Place, Falls, FText::FromString(Local.ToString(TEXT("%Y-%m-%d %H:%M"))));
+	}
+}
+
 ADBDMainMenuHUD::ADBDMainMenuHUD()
 {
 	PrimaryActorTick.bCanEverTick = false;
@@ -207,8 +276,28 @@ void ADBDMainMenuHUD::BeginPlay()
 	DBDTravel::FadeIn(this, 2.0f);
 
 	UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance());
+	TArray<FText> SlotLabels;
+	TArray<bool> SlotUsed;
+	FText FullLine;
+	if (GI)
+	{
+		for (int32 Slot = 0; Slot < UDBDGameInstance::SaveSlotCount; ++Slot)
+		{
+			const FDBDSaveSlotInfo Info = GI->GetSaveSlotInfo(Slot);
+			SlotLabels.Add(SlotLabel(Slot, Info));
+			SlotUsed.Add(Info.bExists);
+		}
+		if (GI->HasSaveGame() && GI->FirstEmptySaveSlot() < 0)
+		{
+			FullLine = FText::Format(LOCTEXT("FullLine", "Every slot holds a journey. The oldest, slot {0}, will be lost."), FText::AsNumber(GI->OldestSaveSlot() + 1));
+		}
+	}
 	MenuWidget = SNew(SDBDMainMenuWidget)
 		.bShowContinue(GI && GI->HasSaveGame())
+		.FullLine(FullLine)
+		.SlotLabels(SlotLabels)
+		.SlotUsed(SlotUsed)
+		.OnLoadSlot(FDBDMainMenuSlotAction::CreateUObject(this, &ADBDMainMenuHUD::HandleLoadSlot))
 		.OnNewGame(FDBDMainMenuAction::CreateUObject(this, &ADBDMainMenuHUD::HandleNewGame))
 		.OnContinue(FDBDMainMenuAction::CreateUObject(this, &ADBDMainMenuHUD::HandleContinue))
 		.OnQuit(FDBDMainMenuAction::CreateUObject(this, &ADBDMainMenuHUD::HandleQuit));
@@ -255,6 +344,14 @@ void ADBDMainMenuHUD::HandleContinue()
 	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
 	{
 		GI->LoadSaveGameAndTravel();
+	}
+}
+
+void ADBDMainMenuHUD::HandleLoadSlot(int32 Slot)
+{
+	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
+	{
+		GI->LoadSaveGameAndTravel(Slot);
 	}
 }
 

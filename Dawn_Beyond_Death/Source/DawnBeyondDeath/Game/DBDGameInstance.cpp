@@ -11,8 +11,13 @@
 
 namespace
 {
-	const FString DBDSaveSlotName = TEXT("DawnBeyondDeath");
 	constexpr int32 DBDSaveUserIndex = 0;
+
+	/** The first slot keeps the name the single save always had, so a journey saved before slots existed is still there. */
+	FString DBDSaveSlotName(int32 Slot)
+	{
+		return Slot <= 0 ? FString(TEXT("DawnBeyondDeath")) : FString::Printf(TEXT("DawnBeyondDeath_%d"), Slot + 1);
+	}
 }
 
 UDBDGameInstance::UDBDGameInstance()
@@ -68,8 +73,14 @@ void UDBDGameInstance::GetSnapshot(int32& OutDeathCount, float& OutRepentanceNor
 	OutGraceNormalized        = GraceNormalized;
 }
 
-void UDBDGameInstance::ResetForNewGame()
+void UDBDGameInstance::ResetForNewGame(int32 Slot)
 {
+	if (Slot < 0 || Slot >= SaveSlotCount)
+	{
+		Slot = FirstEmptySaveSlot();
+		if (Slot < 0) Slot = FMath::Max(0, OldestSaveSlot());
+	}
+	ActiveSaveSlot       = Slot;
 	TotalDeathCount      = 0;
 	RepentanceNormalized = 0.0f;
 	GraceNormalized      = 0.0f;
@@ -144,8 +155,15 @@ void UDBDGameInstance::WriteSaveGame()
 	Save->UnlockedAbilityMask = UnlockedAbilityMask;
 	Save->PurifiedCount = PurifiedCount;
 	Save->DestroyedCount = DestroyedCount;
+	Save->SavedAt = FDateTime::UtcNow();
 
-	UGameplayStatics::SaveGameToSlot(Save, DBDSaveSlotName, DBDSaveUserIndex);
+	// A run that did not start from the menu (a test, the editor) still has somewhere to go.
+	if (ActiveSaveSlot < 0 || ActiveSaveSlot >= SaveSlotCount)
+	{
+		ActiveSaveSlot = FirstEmptySaveSlot();
+		if (ActiveSaveSlot < 0) ActiveSaveSlot = FMath::Max(0, OldestSaveSlot());
+	}
+	UGameplayStatics::SaveGameToSlot(Save, DBDSaveSlotName(ActiveSaveSlot), DBDSaveUserIndex);
 
 	// Keep the in-memory snapshot current too, in case a region gate reads it before anything
 	// else triggers another write.
@@ -157,16 +175,68 @@ void UDBDGameInstance::WriteSaveGame()
 
 bool UDBDGameInstance::HasSaveGame() const
 {
-	return UGameplayStatics::DoesSaveGameExist(DBDSaveSlotName, DBDSaveUserIndex);
+	return NewestSaveSlot() >= 0;
 }
 
-bool UDBDGameInstance::LoadSaveGameAndTravel()
+FDBDSaveSlotInfo UDBDGameInstance::GetSaveSlotInfo(int32 Slot) const
 {
-	if (!HasSaveGame()) return false;
+	FDBDSaveSlotInfo Info;
+	if (Slot < 0 || Slot >= SaveSlotCount || !UGameplayStatics::DoesSaveGameExist(DBDSaveSlotName(Slot), DBDSaveUserIndex)) return Info;
 
-	UDBDSaveGame* Save = Cast<UDBDSaveGame>(UGameplayStatics::LoadGameFromSlot(DBDSaveSlotName, DBDSaveUserIndex));
+	const UDBDSaveGame* Save = Cast<UDBDSaveGame>(UGameplayStatics::LoadGameFromSlot(DBDSaveSlotName(Slot), DBDSaveUserIndex));
+	if (!Save || Save->LastLevelName.IsEmpty()) return Info;
+
+	Info.bExists = true;
+	Info.LevelName = Save->LastLevelName;
+	Info.TotalDeaths = Save->TotalDeathCount;
+	Info.Purified = Save->PurifiedCount;
+	Info.Destroyed = Save->DestroyedCount;
+	Info.SavedAt = Save->SavedAt;
+	return Info;
+}
+
+int32 UDBDGameInstance::FirstEmptySaveSlot() const
+{
+	for (int32 Slot = 0; Slot < SaveSlotCount; ++Slot)
+	{
+		if (!GetSaveSlotInfo(Slot).bExists) return Slot;
+	}
+	return -1;
+}
+
+int32 UDBDGameInstance::NewestSaveSlot() const
+{
+	int32 Best = -1;
+	FDateTime BestTime = FDateTime(0);
+	for (int32 Slot = 0; Slot < SaveSlotCount; ++Slot)
+	{
+		const FDBDSaveSlotInfo Info = GetSaveSlotInfo(Slot);
+		if (Info.bExists && (Best < 0 || Info.SavedAt > BestTime)) { Best = Slot; BestTime = Info.SavedAt; }
+	}
+	return Best;
+}
+
+int32 UDBDGameInstance::OldestSaveSlot() const
+{
+	int32 Best = -1;
+	FDateTime BestTime = FDateTime(0);
+	for (int32 Slot = 0; Slot < SaveSlotCount; ++Slot)
+	{
+		const FDBDSaveSlotInfo Info = GetSaveSlotInfo(Slot);
+		if (Info.bExists && (Best < 0 || Info.SavedAt < BestTime)) { Best = Slot; BestTime = Info.SavedAt; }
+	}
+	return Best;
+}
+
+bool UDBDGameInstance::LoadSaveGameAndTravel(int32 Slot)
+{
+	if (Slot < 0) Slot = NewestSaveSlot();
+	if (Slot < 0 || Slot >= SaveSlotCount) return false;
+
+	UDBDSaveGame* Save = Cast<UDBDSaveGame>(UGameplayStatics::LoadGameFromSlot(DBDSaveSlotName(Slot), DBDSaveUserIndex));
 	if (!Save || Save->LastLevelName.IsEmpty()) return false;
 
+	ActiveSaveSlot = Slot;
 	TotalDeathCount      = Save->TotalDeathCount;
 	RepentanceNormalized = Save->RepentanceNormalized;
 	GraceNormalized      = Save->GraceNormalized;

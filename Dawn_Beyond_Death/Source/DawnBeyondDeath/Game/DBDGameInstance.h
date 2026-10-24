@@ -8,6 +8,17 @@
 DECLARE_MULTICAST_DELEGATE_OneParam(FDBDOnAbilityUnlocked, EDBDAbility /*Ability*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FDBDOnStoryBeatFired, FName /*BeatId*/);
 
+/** What the menu shows about one save slot (read from the file, so it never goes stale). */
+struct FDBDSaveSlotInfo
+{
+	bool bExists = false;
+	FString LevelName;
+	int32 TotalDeaths = 0;
+	int32 Purified = 0;
+	int32 Destroyed = 0;
+	FDateTime SavedAt = FDateTime(0);
+};
+
 /**
  * UDBDGameInstance
  * World state that must survive level transitions.
@@ -97,31 +108,52 @@ public:
 	bool HasSnapshot() const { return bHasSnapshot; }
 
 	// ── New game ──────────────────────────────────────────────────────────────
-	/** Full reset — call when starting a new playthrough. */
+	/**
+	 * Full reset — call when starting a new playthrough. The new journey is kept in Slot (a free one when it is
+	 * left at -1, the oldest when none is free).
+	 */
 	UFUNCTION(BlueprintCallable, Category="Dawn|Persistence")
-	void ResetForNewGame();
+	void ResetForNewGame(int32 Slot = -1);
 
 	// ── Disk save/load (UDBDSaveGame) ────────────────────────────────────────
+	/** How many journeys can be kept at once. */
+	static constexpr int32 SaveSlotCount = 3;
+
 	/**
-	 * Writes the current run to disk (one slot - this is a single-playthrough game, not multiple
-	 * save files). Reads live Repentance/Grace/DeathCount from the current player pawn if one
-	 * exists, so it's safe to call mid-region, not just at a level transition.
+	 * Writes the current run to disk, to the slot it belongs to (the one it was loaded from or started in). Reads live
+	 * Repentance/Grace/DeathCount from the current player pawn if one exists, so it's safe to call mid-region, not just at a
+	 * level transition.
 	 * Call at natural checkpoints: a shrine touch (see AShrineActor), or leaving via the pause menu.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Dawn|Persistence")
 	void WriteSaveGame();
 
-	/** True if a save file exists on disk. */
+	/** True if any slot holds a save. */
 	UFUNCTION(BlueprintPure, Category="Dawn|Persistence")
 	bool HasSaveGame() const;
 
+	/** What slot Slot (0 .. SaveSlotCount-1) holds; bExists is false for an empty one. */
+	FDBDSaveSlotInfo GetSaveSlotInfo(int32 Slot) const;
+
+	/** The first empty slot, or -1 when all are used. */
+	int32 FirstEmptySaveSlot() const;
+
+	/** The slot written most recently (the one Continue loads), or -1 when there are no saves. */
+	int32 NewestSaveSlot() const;
+
+	/** The slot written longest ago (the one a new journey replaces when all are used), or -1 when there are no saves. */
+	int32 OldestSaveSlot() const;
+
+	/** The slot the run in progress is saved to (-1 before the first New Game or load). */
+	int32 GetActiveSaveSlot() const { return ActiveSaveSlot; }
+
 	/**
-	 * Loads the save file's state into this GameInstance and opens its level. Sets
+	 * Loads Slot's state into this GameInstance and opens its level (the newest slot when left at -1). Sets
 	 * bShouldResumeAtLastShrine so ADBDRegionActor::StartRegion can spawn Auren at the saved
-	 * shrine instead of the region's usual entrance. Returns false if there is no save.
+	 * shrine instead of the region's usual entrance. Returns false if the slot is empty.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Dawn|Persistence")
-	bool LoadSaveGameAndTravel();
+	bool LoadSaveGameAndTravel(int32 Slot = -1);
 
 	/** The last shrine touched this playthrough (NAME_None if none yet). Written by RegisterShrineTouched. */
 	UPROPERTY(BlueprintReadOnly, Category="Dawn|Persistence")
@@ -188,6 +220,8 @@ protected:
 	virtual void Init() override;
 
 private:
+	int32 ActiveSaveSlot = -1;
+
 	TSet<FName> TouchedShrineIds;
 	TSet<FName> FiredStoryBeats;
 	bool bHasSnapshot = false;

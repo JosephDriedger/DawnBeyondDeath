@@ -51,4 +51,8 @@ public:
 
 	UPROPERTY()
 	int32 DestroyedCount = 0;
+
+	/** When it was written (UTC); a save from before this field existed reads as the oldest. */
+	UPROPERTY()
+	FDateTime SavedAt = FDateTime(0);
 };
