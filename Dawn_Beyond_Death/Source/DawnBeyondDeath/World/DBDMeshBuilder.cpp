@@ -30,22 +30,6 @@ void FDBDMeshBuilder::Tri(int32 S, const FVector& A, const FVector& B, const FVe
 
 void FDBDMeshBuilder::Quad(int32 S, const FVector& A, const FVector& B, const FVector& C, const FVector& Dv, FColor Col)
 {
-	// A corner that sits on the one before it (the tip of a cone, a wall that closes to a point) makes half the quad a
-	// zero-area triangle, which the physics cook reports as a bad triangle. Drop the repeated corner: three left is one triangle.
-	const FVector Corners[4] = {A, B, C, Dv};
-	FVector Kept[4];
-	int32 KeptCount = 0;
-	for (int32 k = 0; k < 4; ++k)
-	{
-		if (!Corners[k].Equals(Corners[(k + 3) % 4], 0.01f)) Kept[KeptCount++] = Corners[k];
-	}
-	if (KeptCount < 3) return;
-	if (KeptCount == 3)
-	{
-		Tri(S, Kept[0], Kept[1], Kept[2], Col);
-		return;
-	}
-
 	FDBDSectionData& D = Sections[S];
 	FVector N = FVector::CrossProduct(B - A, C - A);
 	if (N.SizeSquared() < 1e-6f)
