@@ -17,7 +17,10 @@
 #include "Game/DBDUIStyle.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
+#include "Widgets/SLeafWidget.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -91,15 +94,85 @@ TSharedRef<SWidget> SDBDStatusWidget::MakeBar(float Width, float Height, TFuncti
 	];
 }
 
+namespace
+{
+	/** A small mouse with one button lit: what the ability slots show for a mouse button instead of the letters LMB / RMB. */
+	class SDBDMouseIcon : public SLeafWidget
+	{
+	public:
+		enum EButton : int32 { Left = 0, Right = 1, Middle = 2 };
+
+		SLATE_BEGIN_ARGS(SDBDMouseIcon) : _Button(Left) {}
+			SLATE_ARGUMENT(int32, Button)
+			/** The outline and the lines between the buttons. */
+			SLATE_ATTRIBUTE(FLinearColor, Colour)
+			/** The button that is meant. */
+			SLATE_ATTRIBUTE(FLinearColor, LitColour)
+		SLATE_END_ARGS()
+
+		void Construct(const FArguments& InArgs)
+		{
+			Button = InArgs._Button;
+			Colour = InArgs._Colour;
+			LitColour = InArgs._LitColour;
+		}
+
+		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(Width, Height); }
+
+		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override
+		{
+			const FLinearColor C = Colour.Get(FLinearColor::White);
+			const FLinearColor Lit = LitColour.Get(C);
+			const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+			auto Rect = [&](const FSlateBrush* Brush, const FVector2D& Pos, const FVector2D& Size, const FLinearColor& Tint)
+			{
+				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(Pos)), Brush, ESlateDrawEffect::None, Tint);
+			};
+
+			// the body, then the line between the two buttons and the one under them
+			Rect(&BodyBrush, FVector2D::ZeroVector, FVector2D(Width, Height), FLinearColor(C.R, C.G, C.B, C.A * 0.55f));
+			const FLinearColor Seam(0.0f, 0.0f, 0.0f, 0.75f);
+			Rect(White, FVector2D(Width * 0.5f - 0.5f, 1.0f), FVector2D(1.0f, ButtonHeight + 1.0f), Seam);
+			Rect(White, FVector2D(1.0f, 1.0f + ButtonHeight), FVector2D(Width - 2.0f, 1.0f), Seam);
+
+			// the button that is meant, lit
+			FVector2D Pos(1.5f, 1.5f), Size(Width * 0.5f - 2.0f, ButtonHeight - 0.5f);
+			if (Button == Right) Pos.X = Width * 0.5f + 0.5f;
+			if (Button == Middle) { Pos = FVector2D(Width * 0.5f - 1.0f, 3.0f); Size = FVector2D(2.0f, 5.0f); }
+			Rect(White, Pos, Size, Lit);
+			return Layer + 1;
+		}
+
+	private:
+		static constexpr float Width = 16.0f;
+		static constexpr float Height = 24.0f;
+		static constexpr float ButtonHeight = 10.0f;
+
+		int32 Button = Left;
+		TAttribute<FLinearColor> Colour;
+		TAttribute<FLinearColor> LitColour;
+		/** An outline only; the colour comes from the tint it is drawn with. */
+		FSlateRoundedBoxBrush BodyBrush = FSlateRoundedBoxBrush(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f), 6.0f, FLinearColor::White, 1.5f);
+	};
+}
+
 TSharedRef<SWidget> SDBDStatusWidget::MakeAbilitySlot(int32 Index)
 {
 	const EDBDAbility Ability = AbilityAt(Index);
-	// short enough for the slot: "Left mouse" -> "LMB"
-	FString KeyText = DBDControls::KeysFor(DBDControls::ActionFor(Ability), false).ToString();
-	KeyText.ReplaceInline(TEXT("Left mouse"), TEXT("LMB"), ESearchCase::IgnoreCase);
-	KeyText.ReplaceInline(TEXT("Right mouse"), TEXT("RMB"), ESearchCase::IgnoreCase);
-	KeyText.ReplaceInline(TEXT("Middle mouse"), TEXT("MMB"), ESearchCase::IgnoreCase);
+	const FString KeyText = DBDControls::KeysFor(DBDControls::ActionFor(Ability), false).ToString();
 	const FText Keys = FText::FromString(KeyText);
+
+	// A mouse button is drawn as a small mouse with that button lit (the letters LMB / RMB read as noise at this size).
+	int32 MouseButton = -1;
+	if (KeyText.Equals(TEXT("Left Mouse"), ESearchCase::IgnoreCase)) MouseButton = SDBDMouseIcon::Left;
+	else if (KeyText.Equals(TEXT("Right Mouse"), ESearchCase::IgnoreCase)) MouseButton = SDBDMouseIcon::Right;
+	else if (KeyText.Equals(TEXT("Middle Mouse"), ESearchCase::IgnoreCase)) MouseButton = SDBDMouseIcon::Middle;
+	const TSharedRef<SWidget> KeyLabel = MouseButton >= 0
+		? StaticCastSharedRef<SWidget>(SNew(SDBDMouseIcon).Button(MouseButton).Colour_Lambda([this, Index]() { return (bHeld[Index] ? DBDUI::InkDim : DBDUI::InkFaint); })
+			.LitColour_Lambda([this, Index]() { return (bHeld[Index] ? DBDUI::Gold : DBDUI::InkFaint); }))
+		: StaticCastSharedRef<SWidget>(SNew(STextBlock).Text(Keys).Font(DBDUI::Font("Regular", 10, 100))
+			.ColorAndOpacity_Lambda([this, Index]() { return FSlateColor(bHeld[Index] ? DBDUI::InkDim : DBDUI::InkFaint); })
+			.ShadowOffset(FVector2D(1.0f, 1.0f)).ShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f)));
 
 	return SNew(SBox).WidthOverride(StatusSlotSize + 14.0f).Padding(FMargin(0.0f, 0.0f, 8.0f, 0.0f))
 	[
@@ -151,9 +224,7 @@ TSharedRef<SWidget> SDBDStatusWidget::MakeAbilitySlot(int32 Index)
 		]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 3.0f, 0.0f, 0.0f))
 		[
-			SNew(STextBlock).Text(Keys).Font(DBDUI::Font("Regular", 10, 100))
-			.ColorAndOpacity_Lambda([this, Index]() { return FSlateColor(bHeld[Index] ? DBDUI::InkDim : DBDUI::InkFaint); })
-			.ShadowOffset(FVector2D(1.0f, 1.0f)).ShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.8f))
+			KeyLabel
 		]
 	];
 }
