@@ -41,12 +41,13 @@ public:
 		SLATE_ARGUMENT(TArray<FText>, SlotLabels)
 		SLATE_ARGUMENT(TArray<bool>, SlotUsed)
 		SLATE_EVENT(FDBDMainMenuSlotAction, OnLoadSlot)
+		SLATE_EVENT(FDBDMainMenuSlotAction, OnDeleteSlot)
 		SLATE_EVENT(FDBDMainMenuAction, OnNewGame)
 		SLATE_EVENT(FDBDMainMenuAction, OnContinue)
 		SLATE_EVENT(FDBDMainMenuAction, OnQuit)
 	SLATE_END_ARGS()
 
-	enum EPage : int32 { Main = 0, Settings = 1, Controls = 2, ConfirmNew = 3, Load = 4 };
+	enum EPage : int32 { Main = 0, Settings = 1, Controls = 2, ConfirmNew = 3, Load = 4, Delete = 5, ConfirmDelete = 6 };
 
 	void Construct(const FArguments& InArgs)
 	{
@@ -73,6 +74,7 @@ public:
 		if (InArgs._bShowContinue)
 		{
 			AddEntry(LOCTEXT("LoadGame", "Load Game"), FDBDMenuClicked::CreateLambda([this]() { ShowPage(Load); }));
+			AddEntry(LOCTEXT("DeleteGame", "Delete Journey"), FDBDMenuClicked::CreateLambda([this]() { ShowPage(Delete); }));
 		}
 
 		// The Load Game page: one button per slot, the empty ones dim and doing nothing.
@@ -86,6 +88,19 @@ public:
 			if (bUsed && !LoadFirst.IsValid()) LoadFirst = SlotButton;
 			SlotButtons->AddSlot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))[SlotButton];
 		}
+
+		// The Delete Journey page: the same list; picking a journey asks before it is gone.
+		TSharedRef<SVerticalBox> DeleteButtons = SNew(SVerticalBox);
+		for (int32 i = 0; i < InArgs._SlotLabels.Num(); ++i)
+		{
+			const bool bUsed = InArgs._SlotUsed.IsValidIndex(i) && InArgs._SlotUsed[i];
+			TSharedRef<SDBDMenuButton> DeleteButton = SNew(SDBDMenuButton).Label(InArgs._SlotLabels[i]).Size(20).bDim(!bUsed)
+				.OnClicked(FDBDMenuClicked::CreateLambda([this, i, bUsed]() { if (bUsed) { PendingDelete = i; ShowPage(ConfirmDelete); } }));
+			if (bUsed && !DeleteFirst.IsValid()) DeleteFirst = DeleteButton;
+			DeleteButtons->AddSlot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))[DeleteButton];
+		}
+		const TArray<FText> SlotLabelsCopy = InArgs._SlotLabels;
+		const FDBDMainMenuSlotAction DeleteSlot = InArgs._OnDeleteSlot;
 		AddEntry(LOCTEXT("Controls", "Controls"), FDBDMenuClicked::CreateLambda([this]() { ShowPage(Controls); }));
 		AddEntry(LOCTEXT("Settings", "Settings"), FDBDMenuClicked::CreateLambda([this]() { ShowPage(Settings); }));
 		AddEntry(LOCTEXT("Quit", "Quit"), FDBDMenuClicked::CreateLambda([Quit]() { Quit.ExecuteIfBound(); }));
@@ -175,6 +190,42 @@ public:
 							.OnClicked(FDBDMenuClicked::CreateLambda([this]() { ShowPage(Main); }))
 						])
 				]
+				+ SWidgetSwitcher::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+				[
+					DBDUI::Panel(
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))[DBDUI::Heading(LOCTEXT("DeleteTitle", "Delete Journey"))]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 18.0f))[DBDUI::Rule()]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 18.0f))[DeleteButtons]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(SDBDMenuButton).Label(LOCTEXT("DeleteBack", "Back")).Size(18)
+							.OnClicked(FDBDMenuClicked::CreateLambda([this]() { ShowPage(Main); }))
+						])
+				]
+				+ SWidgetSwitcher::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+				[
+					DBDUI::Panel(
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))[DBDUI::Heading(LOCTEXT("DeleteSure", "Delete This Journey?"))]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 18.0f))[DBDUI::Rule()]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 28.0f))
+						[
+							SNew(STextBlock)
+							.Text_Lambda([this, SlotLabelsCopy]() { return SlotLabelsCopy.IsValidIndex(PendingDelete) ? SlotLabelsCopy[PendingDelete] : FText::GetEmpty(); })
+							.Font(DBDUI::Font("Light", 18)).ColorAndOpacity(DBDUI::InkDim)
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))
+						[
+							SAssignNew(KeepDeleteEntry, SDBDMenuButton).Label(LOCTEXT("KeepIt", "Keep It"))
+							.OnClicked(FDBDMenuClicked::CreateLambda([this]() { ShowPage(Main); }))
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(SDBDMenuButton).Label(LOCTEXT("DeleteIt", "Delete It")).bDim(true)
+							.OnClicked(FDBDMenuClicked::CreateLambda([this, DeleteSlot]() { DeleteSlot.ExecuteIfBound(PendingDelete); }))
+						])
+				]
 			]
 		];
 	}
@@ -207,6 +258,15 @@ public:
 		{
 			FSlateApplication::Get().SetAllUserFocus(LoadFirst->GetButton(), EFocusCause::SetDirectly);
 		}
+		if (Page == Delete && DeleteFirst.IsValid())
+		{
+			FSlateApplication::Get().SetAllUserFocus(DeleteFirst->GetButton(), EFocusCause::SetDirectly);
+		}
+		if (Page == ConfirmDelete && KeepDeleteEntry.IsValid())
+		{
+			// the safe choice has the focus here too
+			FSlateApplication::Get().SetAllUserFocus(KeepDeleteEntry->GetButton(), EFocusCause::SetDirectly);
+		}
 		if (Page == ConfirmNew && KeepEntry.IsValid())
 		{
 			// the safe choice has the focus: Enter twice does not throw a journey away
@@ -230,6 +290,10 @@ private:
 	TSharedPtr<SDBDMenuButton> FirstEntry;
 	TSharedPtr<SDBDMenuButton> KeepEntry;
 	TSharedPtr<SDBDMenuButton> LoadFirst;
+	TSharedPtr<SDBDMenuButton> DeleteFirst;
+	TSharedPtr<SDBDMenuButton> KeepDeleteEntry;
+	/** The slot the Delete Journey page has asked about. */
+	int32 PendingDelete = -1;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -275,6 +339,16 @@ void ADBDMainMenuHUD::BeginPlay()
 	GetWorld()->SpawnActor<ADBDMenuBackdrop>(ADBDMenuBackdrop::StaticClass(), FTransform::Identity);
 	DBDTravel::FadeIn(this, 2.0f);
 
+	BuildMenu();
+}
+
+void ADBDMainMenuHUD::BuildMenu()
+{
+	if (MenuWidget.IsValid() && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
+	}
+
 	UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance());
 	TArray<FText> SlotLabels;
 	TArray<bool> SlotUsed;
@@ -298,6 +372,7 @@ void ADBDMainMenuHUD::BeginPlay()
 		.SlotLabels(SlotLabels)
 		.SlotUsed(SlotUsed)
 		.OnLoadSlot(FDBDMainMenuSlotAction::CreateUObject(this, &ADBDMainMenuHUD::HandleLoadSlot))
+		.OnDeleteSlot(FDBDMainMenuSlotAction::CreateUObject(this, &ADBDMainMenuHUD::HandleDeleteSlot))
 		.OnNewGame(FDBDMainMenuAction::CreateUObject(this, &ADBDMainMenuHUD::HandleNewGame))
 		.OnContinue(FDBDMainMenuAction::CreateUObject(this, &ADBDMainMenuHUD::HandleContinue))
 		.OnQuit(FDBDMainMenuAction::CreateUObject(this, &ADBDMainMenuHUD::HandleQuit));
@@ -353,6 +428,16 @@ void ADBDMainMenuHUD::HandleLoadSlot(int32 Slot)
 	{
 		GI->LoadSaveGameAndTravel(Slot);
 	}
+}
+
+void ADBDMainMenuHUD::HandleDeleteSlot(int32 Slot)
+{
+	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
+	{
+		GI->DeleteSaveSlot(Slot);
+	}
+	// Continue, Load Game and the list are made from the saves: make the menu again, once this button's click is over.
+	GetWorldTimerManager().SetTimerForNextTick(this, &ADBDMainMenuHUD::BuildMenu);
 }
 
 void ADBDMainMenuHUD::HandleQuit()

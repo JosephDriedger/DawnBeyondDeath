@@ -195,6 +195,15 @@ FDBDSaveSlotInfo UDBDGameInstance::GetSaveSlotInfo(int32 Slot) const
 	return Info;
 }
 
+bool UDBDGameInstance::DeleteSaveSlot(int32 Slot)
+{
+	if (Slot < 0 || Slot >= SaveSlotCount || !UGameplayStatics::DoesSaveGameExist(DBDSaveSlotName(Slot), DBDSaveUserIndex)) return false;
+	if (!UGameplayStatics::DeleteGameInSlot(DBDSaveSlotName(Slot), DBDSaveUserIndex)) return false;
+	// the run that was kept there has nowhere to save to now: its next save goes to a free slot
+	if (ActiveSaveSlot == Slot) ActiveSaveSlot = -1;
+	return true;
+}
+
 int32 UDBDGameInstance::FirstEmptySaveSlot() const
 {
 	for (int32 Slot = 0; Slot < SaveSlotCount; ++Slot)

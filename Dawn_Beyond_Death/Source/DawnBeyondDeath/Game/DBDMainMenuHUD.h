@@ -25,6 +25,7 @@ public:
 	void HandleNewGame();
 	void HandleContinue();
 	void HandleLoadSlot(int32 Slot);
+	void HandleDeleteSlot(int32 Slot);
 	void HandleQuit();
 
 	ADBDMainMenuHUD();
@@ -34,6 +35,9 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
+	/** Makes the menu from what the saves hold now (and again after one is deleted). */
+	void BuildMenu();
+
 	TSharedPtr<SDBDMainMenuWidget> MenuWidget;
 
 };

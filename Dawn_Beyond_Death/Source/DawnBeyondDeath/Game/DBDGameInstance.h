@@ -144,6 +144,9 @@ public:
 	/** The slot written longest ago (the one a new journey replaces when all are used), or -1 when there are no saves. */
 	int32 OldestSaveSlot() const;
 
+	/** Removes Slot's save from disk. Returns false if it held none. */
+	bool DeleteSaveSlot(int32 Slot);
+
 	/** The slot the run in progress is saved to (-1 before the first New Game or load). */
 	int32 GetActiveSaveSlot() const { return ActiveSaveSlot; }
 
