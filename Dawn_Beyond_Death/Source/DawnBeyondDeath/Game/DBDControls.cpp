@@ -33,7 +33,7 @@ namespace
 		return {
 			{LOCTEXT("Moving", "Moving"), {
 				{TEXT("IA_Move"), LOCTEXT("Move", "Walk"), FText()},
-				{TEXT("IA_Look"), LOCTEXT("Look", "Look around"), FText()},
+				{TEXT("IA_Look"), LOCTEXT("Look", "Look Around"), FText()},
 				{TEXT("IA_Sprint"), LOCTEXT("Sprint", "Run"), LOCTEXT("SprintWhat", "Hold, while his Light is strong")},
 				{TEXT("IA_Jump"), LOCTEXT("Jump", "Jump"), FText()},
 			}},
@@ -43,7 +43,7 @@ namespace
 				{TEXT("IA_LightStep"), LOCTEXT("LightStep", "Light Step"), LOCTEXT("LightStepWhat", "A dash through harm"), EDBDAbility::LightStep},
 				{TEXT("IA_Sanctum"), LOCTEXT("Sanctum", "Sanctum"), LOCTEXT("SanctumWhat", "Holy ground for a while: light returns"), EDBDAbility::Sanctum},
 			}},
-			{LOCTEXT("World", "The world"), {
+			{LOCTEXT("World", "The World"), {
 				{TEXT("IA_Interact"), LOCTEXT("Interact", "Interact"), LOCTEXT("InteractWhat", "Take, touch, kneel at a shrine")},
 			}},
 			{LOCTEXT("Menus", "Menus"), {
@@ -56,14 +56,14 @@ namespace
 	FString ControlsKeyName(const FKey& Key)
 	{
 		static const TMap<FName, const TCHAR*> Short = {
-			{TEXT("LeftMouseButton"), TEXT("Left mouse")}, {TEXT("RightMouseButton"), TEXT("Right mouse")}, {TEXT("Mouse2D"), TEXT("Mouse")},
+			{TEXT("LeftMouseButton"), TEXT("Left Mouse")}, {TEXT("RightMouseButton"), TEXT("Right Mouse")}, {TEXT("Mouse2D"), TEXT("Mouse")},
 			{TEXT("SpaceBar"), TEXT("Space")}, {TEXT("LeftShift"), TEXT("Shift")}, {TEXT("Escape"), TEXT("Esc")},
-			{TEXT("Gamepad_Left2D"), TEXT("Left stick")}, {TEXT("Gamepad_Right2D"), TEXT("Right stick")},
+			{TEXT("Gamepad_Left2D"), TEXT("Left Stick")}, {TEXT("Gamepad_Right2D"), TEXT("Right Stick")},
 			{TEXT("Gamepad_FaceButton_Bottom"), TEXT("A")}, {TEXT("Gamepad_FaceButton_Right"), TEXT("B")},
 			{TEXT("Gamepad_FaceButton_Left"), TEXT("X")}, {TEXT("Gamepad_FaceButton_Top"), TEXT("Y")},
 			{TEXT("Gamepad_RightShoulder"), TEXT("RB")}, {TEXT("Gamepad_LeftShoulder"), TEXT("LB")},
 			{TEXT("Gamepad_RightTrigger"), TEXT("RT")}, {TEXT("Gamepad_LeftTrigger"), TEXT("LT")},
-			{TEXT("Gamepad_LeftThumbstick"), TEXT("Left stick (press)")}, {TEXT("Gamepad_RightThumbstick"), TEXT("Right stick (press)")},
+			{TEXT("Gamepad_LeftThumbstick"), TEXT("Left Stick (Press)")}, {TEXT("Gamepad_RightThumbstick"), TEXT("Right Stick (Press)")},
 			{TEXT("Gamepad_Special_Right"), TEXT("Menu")}, {TEXT("Gamepad_Special_Left"), TEXT("View")},
 		};
 		if (const TCHAR* const* S = Short.Find(Key.GetFName())) return *S;
@@ -91,7 +91,7 @@ FText DBDControls::KeysFor(FName ActionName, bool bGamepad)
 		Parts.Add(Name);
 	};
 	TakeSet({TEXT("W"), TEXT("A"), TEXT("S"), TEXT("D")}, TEXT("W A S D"));
-	TakeSet({TEXT("Up"), TEXT("Down"), TEXT("Left"), TEXT("Right")}, TEXT("Arrow keys"));
+	TakeSet({TEXT("Up"), TEXT("Down"), TEXT("Left"), TEXT("Right")}, TEXT("Arrow Keys"));
 	for (const FName& K : Keys) Parts.Add(ControlsKeyName(FKey(K)));
 	return FText::FromString(FString::Join(Parts, TEXT("  /  ")));
 }
@@ -144,7 +144,7 @@ void SDBDControlsWidget::Construct(const FArguments& InArgs)
 			};
 			const FText Keyboard = DBDControls::KeysFor(Row.Action, false);
 			const FText Pad = DBDControls::KeysFor(Row.Action, true);
-			const FText NotYet = LOCTEXT("NotYet", "not yet found");
+			const FText NotYet = LOCTEXT("NotYet", "Not yet found");
 
 			Table->AddSlot().AutoHeight().Padding(FMargin(0.0f, 4.0f))
 			[

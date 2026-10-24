@@ -121,7 +121,7 @@ public:
 				[
 					DBDUI::Panel(
 						SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))[DBDUI::Heading(LOCTEXT("BeginAgain", "Begin again?"))]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))[DBDUI::Heading(LOCTEXT("BeginAgain", "Begin Again?"))]
 						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 18.0f))[DBDUI::Rule()]
 						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 28.0f))
 						[
@@ -129,12 +129,12 @@ public:
 						]
 						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.0f, 0.0f, 0.0f, 10.0f))
 						[
-							SAssignNew(KeepEntry, SDBDMenuButton).Label(LOCTEXT("Keep", "Keep my journey"))
+							SAssignNew(KeepEntry, SDBDMenuButton).Label(LOCTEXT("Keep", "Keep My Journey"))
 							.OnClicked(FDBDMenuClicked::CreateLambda([this]() { ShowPage(Main); }))
 						]
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(SDBDMenuButton).Label(LOCTEXT("Begin", "Begin again")).bDim(true)
+							SNew(SDBDMenuButton).Label(LOCTEXT("Begin", "Begin Again")).bDim(true)
 							.OnClicked(FDBDMenuClicked::CreateLambda([NewGame]() { NewGame.ExecuteIfBound(); }))
 						])
 				]
