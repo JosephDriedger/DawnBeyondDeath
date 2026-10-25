@@ -163,7 +163,10 @@ void UDBDGameInstance::WriteSaveGame()
 		ActiveSaveSlot = FirstEmptySaveSlot();
 		if (ActiveSaveSlot < 0) ActiveSaveSlot = FMath::Max(0, OldestSaveSlot());
 	}
-	UGameplayStatics::SaveGameToSlot(Save, DBDSaveSlotName(ActiveSaveSlot), DBDSaveUserIndex);
+	if (UGameplayStatics::SaveGameToSlot(Save, DBDSaveSlotName(ActiveSaveSlot), DBDSaveUserIndex))
+	{
+		++SaveWriteCount;
+	}
 
 	// Keep the in-memory snapshot current too, in case a region gate reads it before anything
 	// else triggers another write.

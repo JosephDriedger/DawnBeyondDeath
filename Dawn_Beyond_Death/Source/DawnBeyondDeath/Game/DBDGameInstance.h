@@ -128,6 +128,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dawn|Persistence")
 	void WriteSaveGame();
 
+	/** How many times a save has been written this session; the HUD watches it to say "Journey saved". */
+	int32 GetSaveWriteCount() const { return SaveWriteCount; }
+
 	/** True if any slot holds a save. */
 	UFUNCTION(BlueprintPure, Category="Dawn|Persistence")
 	bool HasSaveGame() const;
@@ -224,6 +227,7 @@ protected:
 
 private:
 	int32 ActiveSaveSlot = -1;
+	int32 SaveWriteCount = 0;
 
 	TSet<FName> TouchedShrineIds;
 	TSet<FName> FiredStoryBeats;

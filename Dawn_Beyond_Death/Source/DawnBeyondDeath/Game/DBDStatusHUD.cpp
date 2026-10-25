@@ -35,6 +35,10 @@ namespace
 	constexpr float StatusBarWidth = 280.0f;
 	constexpr float StatusSlotSize = 52.0f;
 	constexpr float StatusBossWidth = 520.0f;
+	/** "Journey saved": how long it takes to appear, stays, and goes. */
+	constexpr float SavedFadeIn = 0.25f;
+	constexpr float SavedHold = 1.6f;
+	constexpr float SavedFadeOut = 0.7f;
 	/** Where the Beam locks and where he can no longer run: the notches on the Light bar (AurenCharacter / BeamAbility). */
 	constexpr float StatusBeamLock = 0.25f;
 	constexpr float StatusSprintLine = 0.60f;
@@ -59,6 +63,14 @@ EDBDAbility SDBDStatusWidget::AbilityAt(int32 Index)
 	case 2: return EDBDAbility::LightStep;
 	default: return EDBDAbility::Sanctum;
 	}
+}
+
+float SDBDStatusWidget::SavedAlpha() const
+{
+	if (SavedElapsed < 0.0f) return 0.0f;
+	if (SavedElapsed < SavedFadeIn) return SavedElapsed / SavedFadeIn;
+	if (SavedElapsed < SavedFadeIn + SavedHold) return 1.0f;
+	return FMath::Clamp(1.0f - (SavedElapsed - SavedFadeIn - SavedHold) / SavedFadeOut, 0.0f, 1.0f);
 }
 
 bool SDBDStatusWidget::IsOn() const
@@ -306,6 +318,15 @@ void SDBDStatusWidget::Construct(const FArguments& InArgs)
 			]
 		]
 
+		// ── bottom left: a save was written ──
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(34.0f, 0.0f, 0.0f, 30.0f))
+		[
+			SNew(STextBlock).Text(NSLOCTEXT("DBDStatus", "Saved", "JOURNEY SAVED"))
+			.Font(DBDUI::Font("Regular", 11, 260))
+			.ColorAndOpacity_Lambda([this]() { return FSlateColor(FLinearColor(DBDUI::InkDim.R, DBDUI::InkDim.G, DBDUI::InkDim.B, SavedAlpha())); })
+			.ShadowOffset(FVector2D(1.0f, 1.0f)).ShadowColorAndOpacity_Lambda([this]() { return FLinearColor(0.0f, 0.0f, 0.0f, 0.8f * SavedAlpha()); })
+		]
+
 		// ── top centre: Soren, while he fights ──
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(FMargin(0.0f, 34.0f, 0.0f, 0.0f))
 		[
@@ -334,6 +355,11 @@ void SDBDStatusWidget::Tick(const FGeometry& AllottedGeometry, const double InCu
 	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
 
 	Time += InDeltaTime;
+	if (SavedElapsed >= 0.0f)
+	{
+		SavedElapsed += InDeltaTime;
+		if (SavedElapsed > SavedFadeIn + SavedHold + SavedFadeOut) SavedElapsed = -1.0f;
+	}
 	UWorld* World = GWorld;
 	APlayerController* PC = World && World->IsGameWorld() ? World->GetFirstPlayerController() : nullptr;
 	AAurenCharacter* Auren = PC ? Cast<AAurenCharacter>(PC->GetPawn()) : nullptr;
@@ -365,6 +391,10 @@ void SDBDStatusWidget::Tick(const FGeometry& AllottedGeometry, const double InCu
 
 	if (const UDBDGameInstance* GI = Cast<UDBDGameInstance>(Auren->GetGameInstance()))
 	{
+		// a save written since the last look: say so for a moment (not for one written before this widget existed)
+		const int32 Writes = GI->GetSaveWriteCount();
+		if (SeenSaveWrites >= 0 && Writes != SeenSaveWrites) SavedElapsed = 0.0f;
+		SeenSaveWrites = Writes;
 		Purified = GI->GetPurifiedCount();
 		Destroyed = GI->GetDestroyedCount();
 		Shrines = GI->GetTouchedShrineCount();

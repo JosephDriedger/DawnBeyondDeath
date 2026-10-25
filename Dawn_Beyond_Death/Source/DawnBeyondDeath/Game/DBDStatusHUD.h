@@ -51,6 +51,11 @@ private:
 	float Time = 0.0f;
 	float DisplayedLight = 0.0f;     // eases toward Light so a hit reads as a drop, not a jump
 
+	/** "Journey saved" under the bars after a save is written: seconds since, or -1 when it is not showing. */
+	int32 SeenSaveWrites = -1;
+	float SavedElapsed = -1.0f;
+	float SavedAlpha() const;
+
 	static EDBDAbility AbilityAt(int32 Index);
 	bool IsOn() const;
 	FLinearColor LightColour() const;
