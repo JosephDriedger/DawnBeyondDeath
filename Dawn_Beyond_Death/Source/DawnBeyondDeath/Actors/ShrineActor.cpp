@@ -142,6 +142,12 @@ void AShrineActor::OnInteract_Implementation(AActor* Interactor)
 		OnShrineActivated.Broadcast();
 		OnFirstActivation();
 	}
+	else if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
+	{
+		// Kneeling again is a rest as much as the first time: it becomes the place Continue returns to, and the journey is written.
+		GI->RegisterShrineTouched(ShrineId);
+		GI->WriteSaveGame();
+	}
 }
 
 // ── Proximity ─────────────────────────────────────────────────────────────────
