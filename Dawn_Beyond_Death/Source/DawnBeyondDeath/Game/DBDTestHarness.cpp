@@ -22,6 +22,7 @@
 #include "Game/DBDHUD.h"
 #include "Game/DBDMainMenuHUD.h"
 #include "Game/DBDMemories.h"
+#include "Game/DBDObjectives.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
@@ -274,6 +275,16 @@ TConstArrayView<UDBDTestHarness::FVerb> UDBDTestHarness::Verbs()
 			       *S.Args, *Have, A->Beam && A->Beam->bBeamActive, A->LightStep && A->LightStep->IsStepping(),
 			       A->DawnLight && A->DawnLight->bIsAtShrine, A->DawnLight ? A->DawnLight->CurrentLight : -1.0f,
 			       GI ? GI->GetPurifiedCount() : -1, GI ? GI->GetDestroyedCount() : -1);
+		} },
+		{ TEXT("objective"), true, TEXT("objective=<label>          log the current objective, where its marker stands and how far by the road"), [](FH& H, const FStep& S, AAurenCharacter* A)
+		{
+			const ADBDRegionActor* Region = FindLastActor<ADBDRegionActor>(H.GetWorld());
+			const FDBDRegionDef* Def = Region ? Region->GetDefinition() : nullptr;
+			if (!Def) { UE_LOG(LogTemp, Warning, TEXT("DBDTest OBJECTIVE %s: no region"), *S.Args); return; }
+			const DBDObjectives::FState O = DBDObjectives::Evaluate(*Def, Cast<UDBDGameInstance>(H.GetWorld()->GetGameInstance()), A->GetActorLocation());
+			UE_LOG(LogTemp, Display, TEXT("DBDTest OBJECTIVE %s: %d/%d '%s' marker=(%.0f, %.0f) m distance=%.0f m auren=(%.0f, %.0f) m"),
+			       *S.Args, O.Index, Def->Objectives.Num(), *O.Title.ToString(), O.Guide.X / 100.0f, O.Guide.Y / 100.0f, O.Distance / 100.0f,
+			       A->GetActorLocation().X / 100.0f, A->GetActorLocation().Y / 100.0f);
 		} },
 		{ TEXT("walk"), true, TEXT("walk[=careful | <x>,<y>,...]  walk this region's route start to gate with real keys (or these points, metres); reports stuck places"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.StartWalk(A, S.Args); } },
 		{ TEXT("playthrough"), true, TEXT("playthrough[=careful]      walk every region in turn through its gate, fight Soren with the bot, quit at the menu after the ending"), [](FH& H, const FStep& S, AAurenCharacter* A)

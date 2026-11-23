@@ -159,6 +159,26 @@ void SDBDSettingsWidget::Construct(const FArguments& InArgs)
 			}
 		}));
 
+	AddRow(MakeRow(LOCTEXT("Objectives", "Objectives"),
+		[]()
+		{
+			const UDBDGameUserSettings* S = UDBDGameUserSettings::Get();
+			switch (S ? S->ObjectiveGuide : 0)
+			{
+			case 1: return LOCTEXT("ObjectivesText", "Text Only");
+			case 2: return LOCTEXT("ObjectivesOff", "Hidden");
+			default: return LOCTEXT("ObjectivesOn", "Text and Marker");
+			}
+		},
+		[](int32 Dir)
+		{
+			if (UDBDGameUserSettings* S = UDBDGameUserSettings::Get())
+			{
+				S->ObjectiveGuide = (FMath::Clamp(S->ObjectiveGuide, 0, 2) + (Dir < 0 ? 2 : 1)) % 3;
+				S->SaveSettings();
+			}
+		}));
+
 	ChildSlot
 	[
 		DBDUI::Panel(

@@ -1,6 +1,11 @@
 #include "Game/DBDHUD.h"
 #include "Game/DBDDialogueSubsystem.h"
 #include "Game/DBDGameInstance.h"
+#include "Game/DBDGameUserSettings.h"
+#include "Game/DBDObjectives.h"
+#include "Characters/SorenCharacter.h"
+#include "World/DBDRegionActor.h"
+#include "EngineUtils.h"
 #include "Game/DBDControls.h"
 #include "Game/DBDSettingsWidget.h"
 #include "Game/DBDStatusHUD.h"
@@ -49,6 +54,10 @@ public:
 			// Light, Grace, Repentance, abilities, and Soren's health in the fight (DBDStatusHUD).
 			+ SOverlay::Slot()
 			[ SAssignNew(StatusWidget, SDBDStatusWidget) ]
+
+			// The objective, top right, and its waymarker over the world (DBDObjectives).
+			+ SOverlay::Slot()
+			[ SAssignNew(ObjectiveLayer, SDBDObjectiveLayer) ]
 
 			// World-space caption (DIALOGUE.md 2.3), positioned every frame by ADBDHUD.
 			+ SOverlay::Slot()
@@ -466,6 +475,11 @@ private:
 	TSharedPtr<STextBlock> CaptionText;
 	TSharedPtr<SBorder> DeathBorder;
 	TSharedPtr<SDBDStatusWidget> StatusWidget;
+
+public:
+	TSharedPtr<SDBDObjectiveLayer> ObjectiveLayer;
+
+private:
 	TSharedPtr<STextBlock> DeathLineText;
 	TSharedPtr<SVerticalBox> PauseBox;
 	TSharedPtr<SWidgetSwitcher> PauseRoot;
@@ -619,6 +633,86 @@ void ADBDHUD::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	UpdateInteractPrompt();
 	UpdateCaptionPosition(DeltaTime);
+	UpdateObjectives(DeltaTime);
+}
+
+void ADBDHUD::UpdateObjectives(float DeltaTime)
+{
+	if (!HUDWidget.IsValid() || !HUDWidget->ObjectiveLayer.IsValid()) return;
+	SDBDObjectiveLayer& Layer = *HUDWidget->ObjectiveLayer;
+
+	// the region and Soren: looked for twice a second, not every frame
+	ObjectiveSearch -= DeltaTime;
+	if (ObjectiveSearch <= 0.0f)
+	{
+		ObjectiveSearch = 0.5f;
+		if (!ObjectiveRegion.IsValid())
+		{
+			for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It) { ObjectiveRegion = *It; break; }
+		}
+		bSorenFighting = false;
+		for (TActorIterator<ASorenCharacter> It(GetWorld()); It; ++It)
+		{
+			if (It->IsFighting()) { bSorenFighting = true; break; }
+		}
+	}
+
+	const UDBDGameUserSettings* Settings = UDBDGameUserSettings::Get();
+	const int32 Mode = Settings ? Settings->ObjectiveGuide : 0;
+	APlayerController* PC = GetOwningPlayerController();
+	AAurenCharacter* Auren = Cast<AAurenCharacter>(GetOwningPawn());
+	const FDBDRegionDef* Def = ObjectiveRegion.IsValid() ? ObjectiveRegion->GetDefinition() : nullptr;
+
+	// not while a scene has the controls (waking, a memory, a cutscene, dying), the game is paused, or Soren fights
+	const bool bFree = PC && Auren && Def && Auren->InputEnabled() && PC->GetViewTarget() == Auren && !bPaused && !bSorenFighting && Mode != 2;
+	const DBDObjectives::FState State = bFree
+		? DBDObjectives::Evaluate(*Def, Cast<UDBDGameInstance>(GetGameInstance()), Auren->GetActorLocation())
+		: DBDObjectives::FState();
+
+	Layer.SetObjective(State.bValid ? HashCombine(GetTypeHash(Def->Id), State.Index) : INDEX_NONE, State.Title, State.Detail, State.bValid);
+	if (!State.bValid || Mode == 1)
+	{
+		Layer.SetMarker(false, FVector2D::ZeroVector, true, 0.0f, 0.0f, 0.0f);
+		return;
+	}
+
+	int32 ViewX = 0, ViewY = 0;
+	PC->GetViewportSize(ViewX, ViewY);
+	if (ViewX <= 0 || ViewY <= 0) return;
+	const FVector2D View(ViewX, ViewY);
+
+	// Held inside this frame (fractions of the screen): off it, the marker waits at the edge, pointing the way.
+	const FVector2D Centre = View * FVector2D(0.5f, 0.49f);
+	const FVector2D Half = View * FVector2D(0.45f, 0.40f);
+
+	FVector CamLoc;
+	FRotator CamRot;
+	PC->GetPlayerViewPoint(CamLoc, CamRot);
+	const FVector Local = CamRot.UnrotateVector(State.Guide - CamLoc);     // x ahead, y right, z up
+
+	FVector2D Pixel;
+	FVector2D Dir;
+	bool bOnScreen = false;
+	if (Local.X > 1.0f && PC->ProjectWorldLocationToScreen(State.Guide, Pixel, true))
+	{
+		Dir = Pixel - Centre;
+		bOnScreen = FMath::Abs(Dir.X) <= Half.X && FMath::Abs(Dir.Y) <= Half.Y;
+	}
+	else
+	{
+		// behind the camera: left or right by which side it lies, and low on the screen (it is on the ground behind)
+		Dir = FVector2D(Local.Y, FMath::Max(-Local.Z, FMath::Abs(Local.Y) * 0.25f + 1.0f));
+	}
+	if (!bOnScreen)
+	{
+		if (Dir.IsNearlyZero()) Dir = FVector2D(0.0f, 1.0f);
+		const float Scale = FMath::Min(Dir.X != 0.0f ? Half.X / FMath::Abs(Dir.X) : BIG_NUMBER, Dir.Y != 0.0f ? Half.Y / FMath::Abs(Dir.Y) : BIG_NUMBER);
+		Pixel = Centre + Dir * Scale;
+	}
+
+	// it fades as Auren arrives (the place itself is the marker then)
+	const float Fade = FMath::Clamp((State.Distance - 1000.0f) / 1000.0f, 0.0f, 1.0f);
+	Layer.SetMarker(true, Pixel / View, bOnScreen, FMath::Atan2(Dir.Y, Dir.X), State.Distance, Fade);
 }
 
 void ADBDHUD::UpdateInteractPrompt()
@@ -716,6 +810,7 @@ void ADBDHUD::TogglePause()
 	{
 		HUDWidget->SetPauseVisible(bPaused);
 	}
+	UpdateObjectives(0.0f);      // (the HUD does not tick while paused: hide the objective now, under the menu)
 }
 
 void ADBDHUD::ShowEndCard(const FText& Title, const FText& Line, bool bLight)

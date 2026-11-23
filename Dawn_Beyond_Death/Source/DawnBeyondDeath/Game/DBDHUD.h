@@ -64,6 +64,12 @@ private:
 	void UpdateInteractPrompt();
 	void UpdateCaptionPosition(float DeltaTime);
 
+	/** The objective and its waymarker (DBDObjectives). */
+	void UpdateObjectives(float DeltaTime);
+
 	TWeakObjectPtr<AActor> CaptionAnchor;
+	TWeakObjectPtr<class ADBDRegionActor> ObjectiveRegion;
+	float ObjectiveSearch = 0.0f;
+	bool bSorenFighting = false;
 	bool bPaused = false;
 };

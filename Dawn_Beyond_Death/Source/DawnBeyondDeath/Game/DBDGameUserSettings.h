@@ -27,6 +27,10 @@ public:
 	UPROPERTY(config)
 	float MasterVolume = 1.0f;
 
+	/** The objective and its waymarker (DBDObjectives): 0 both, 1 the objective without the marker, 2 neither. */
+	UPROPERTY(config)
+	int32 ObjectiveGuide = 0;
+
 	/** Null only if DefaultEngine.ini's GameUserSettingsClassName stops pointing at this class. */
 	static UDBDGameUserSettings* Get();
 };
