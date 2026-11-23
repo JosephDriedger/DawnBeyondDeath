@@ -104,6 +104,18 @@ namespace
 			Route.Add(M2(-90, 1000));
 			RoadTo(1040.0f, 1550.0f);
 			Route.Add(M2(0, 1560));
+
+			Objectives = {
+				{NSLOCTEXT("DBDObjective", "VeilRoad", "Follow the Lantern Road"),
+				 NSLOCTEXT("DBDObjective", "VeilRoadDetail", "North through the trees, from lamp to lamp."),
+				 M2(GroveX(), 300), TEXT("Veil.SorenIntervenes")},
+				{NSLOCTEXT("DBDObjective", "VeilFork", "Find the fork in the road"),
+				 NSLOCTEXT("DBDObjective", "VeilForkDetail", "Something kneels where the road divides."),
+				 M2(-95, 1000), TEXT("Veil.Grace3")},
+				{NSLOCTEXT("DBDObjective", "VeilGate", "Reach the Root Cathedral"),
+				 NSLOCTEXT("DBDObjective", "VeilGateDetail", "Up the nave of the great trees, to the door beyond."),
+				 M2(0, 1560), NAME_None},
+			};
 		}
 
 		/** The Lantern Road's line (m). Its last stretch turns onto x = 0, up the Root Cathedral's nave and through its door to the

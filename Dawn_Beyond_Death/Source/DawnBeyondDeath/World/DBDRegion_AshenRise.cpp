@@ -98,6 +98,18 @@ namespace
 			// The Processional Way north from the crater, through the arch pass (Grace 1, the Beam) to the gate.
 			for (float Y = -1380.0f; Y < 1550.0f; Y += 40.0f) Route.Add(M2(RoadX(Y), Y));
 			Route.Add(M2(0, 1560));
+
+			Objectives = {
+				{NSLOCTEXT("DBDObjective", "AshLeave", "Leave the crater"),
+				 NSLOCTEXT("DBDObjective", "AshLeaveDetail", "Follow the Processional Way north, to the Colonnade."),
+				 M2(RoadX(SealY), SealY), TEXT("Ash.PassageOpened")},
+				{NSLOCTEXT("DBDObjective", "AshArch", "Climb to the Debris Arch"),
+				 NSLOCTEXT("DBDObjective", "AshArchDetail", "The road runs on north through the burning city."),
+				 M2(RoadX(DebrisArchY), DebrisArchY), TEXT("Ash.ArchOpened")},
+				{NSLOCTEXT("DBDObjective", "AshGate", "Pass the Gate of Ash"),
+				 NSLOCTEXT("DBDObjective", "AshGateDetail", "Beyond it, the Veilwood."),
+				 M2(0, 1560), NAME_None},
+			};
 		}
 
 		// ── the road ─────────────────────────────────────────────────────────

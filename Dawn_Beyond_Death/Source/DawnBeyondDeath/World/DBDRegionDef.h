@@ -180,6 +180,22 @@ struct FDBDCorruptGraceSceneSpawn
 	EDBDAbility GrantsAbility = EDBDAbility::None;
 };
 
+/**
+ * A step of the way through a region: the objective in the HUD's top-right corner and the waymarker that leads to it
+ * (DBDObjectives). A region's list is in story order; the current one is the first not yet done. One is done when its
+ * DoneBeat has fired, or the DoneBeat of any later one has (a step taken out of order does not hold the list back). The
+ * last usually has none: it stands until Auren leaves the region.
+ */
+struct FDBDObjectiveSpawn
+{
+	FText Title;
+	/** A short line under the title: which way, or what to look for. */
+	FText Detail;
+	/** Where the waymarker leads (cm, XY). It is reached along Route: the marker walks the road ahead of Auren toward it. */
+	FVector2D Target;
+	FName DoneBeat;
+};
+
 /** Everything the region actor needs to dress the sky, fog and light of a region. */
 struct FDBDAtmosphere
 {
@@ -256,6 +272,9 @@ public:
 	/** The way a player is meant to go, start to gate (cm, XY): the road or the processional line, and the turns off it
 	 *  the story needs (where an ability is given). Wayfinding is built along it, and the test walker follows it. */
 	TArray<FVector2D> Route;
+
+	/** What the player is asked to do here, in order (the HUD's objective and waymarker). */
+	TArray<FDBDObjectiveSpawn> Objectives;
 
 	/** The world still coming down around Auren - falling debris, distant collapses (ADBDCatastrophe, WASTELAND.md §4). */
 	bool bCatastrophe = false;

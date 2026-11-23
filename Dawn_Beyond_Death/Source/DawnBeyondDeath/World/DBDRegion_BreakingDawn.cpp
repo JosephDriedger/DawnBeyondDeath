@@ -76,6 +76,13 @@ namespace
 				}
 			}
 			Route.Add(M2(1600, 500));
+
+			// (while Soren fights, the objective gives way to his bar at the top of the screen)
+			Objectives = {
+				{NSLOCTEXT("DBDObjective", "DawnRoad", "Walk the Last Road"),
+				 NSLOCTEXT("DBDObjective", "DawnRoadDetail", "To the Dawn Terrace, at the cliff's edge."),
+				 M2(1600, 500), NAME_None},
+			};
 		}
 
 		// ── the road: a polyline that straightens into the Last Road ─────────

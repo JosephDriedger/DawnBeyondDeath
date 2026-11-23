@@ -102,6 +102,15 @@ namespace
 			Route.Add(M2(160, 0));
 			for (float X = 120.0f; X > -1160.0f; X -= 40.0f) Route.Add(M2(X, 0));
 			Route.Add(M2(-1160, 0));
+
+			Objectives = {
+				{NSLOCTEXT("DBDObjective", "CathAltar", "Walk the nave to the altar"),
+				 NSLOCTEXT("DBDObjective", "CathAltarDetail", "Something waits at the heart of the cathedral."),
+				 M2(160, 0), TEXT("Cath.SorenRevelation")},
+				{NSLOCTEXT("DBDObjective", "CathWest", "Go out by the west doors"),
+				 NSLOCTEXT("DBDObjective", "CathWestDetail", "On through the choir, toward the dawn."),
+				 M2(-1160, 0), NAME_None},
+			};
 		}
 
 		float HeightM(float X, float Y) const
