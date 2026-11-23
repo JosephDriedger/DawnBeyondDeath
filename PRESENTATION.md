@@ -79,3 +79,22 @@ The game had no on-screen status at all (the design said the world is the HUD), 
 - **Soren**, top centre, only while he fights: his health and phase (I-III).
 - **Pause menu**: a line of stats under *Rest* - falls, Corrupts purified and destroyed, shrines found.
 - Hidden while a scene has the controls (memories, cutscenes, waking, dying). `dbd.ShowHUD 0` turns it off.
+
+## 8. Objectives and the waymarker (2026-11-23)
+
+The lamps, beacons and gate pillars show the way to someone who already knows to follow them; nothing said what Auren was meant to be doing, or where. Added (`Game/DBDObjectives`, authored per region as `FDBDRegionDef::Objectives`):
+
+- **The objective**, top right: a short title and one line under it (which way, or what to look for). A new one fades in and glows gold for a moment.
+- **Done by the story itself**: each objective names the beat that completes it (the Colonnade passage opening, Soren speaking at the Kneeling Grove, the Fork, the revelation at the altar). A later beat completes every earlier one, so a step taken out of order does not hold the list back. Beats are saved, so Continue shows the right objective.
+- **The waymarker**: a gold diamond with the distance under it. It walks the region's `Route` about 60 m ahead of Auren rather than pointing straight at the target, so following it keeps him on the road and not against a wall; within 30 m it stands on the target itself, and fades as he arrives. Off the road it shows the way back to the road first. Off-screen or behind, it waits at the screen's edge with a chevron pointing the way.
+- Hidden while a scene has the controls, while paused, and while Soren fights (his bar takes the top of the screen).
+- **Settings → Objectives**: Text and Marker / Text Only / Hidden.
+
+| Region | Objectives (done when) |
+|---|---|
+| Ashen Rise | Leave the crater (`Ash.PassageOpened`) → Climb to the Debris Arch (`Ash.ArchOpened`) → Pass the Gate of Ash |
+| Veilwood | Follow the Lantern Road (`Veil.SorenIntervenes`) → Find the fork in the road (`Veil.Grace3`) → Reach the Root Cathedral |
+| Cathedral | Walk the nave to the altar (`Cath.SorenRevelation`) → Go out by the west doors |
+| Breaking Dawn | Walk the Last Road (then Soren's fight) |
+
+Test: the harness verb `objective=<label>` logs the current objective, where the marker stands and the distance by the road.
