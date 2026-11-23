@@ -229,8 +229,8 @@ int32 SDBDObjectiveLayer::OnPaint(const FPaintArgs& Args, const FGeometry& Allot
 	const FVector2D C = MarkerPos * Size;
 	// a slow breath, so it reads as a light and not a sticker
 	const float A = MarkerAlpha * (0.86f + 0.14f * FMath::Sin(Time * 2.2f));
-	const FLinearColor Gold(DBDUI::Gold.R, DBDUI::Gold.G, DBDUI::Gold.B, A);
-	const FLinearColor Shadow(0.0f, 0.0f, 0.0f, 0.75f * A);
+	const FLinearColor MarkGold(DBDUI::Gold.R, DBDUI::Gold.G, DBDUI::Gold.B, A);
+	const FLinearColor MarkShade(0.0f, 0.0f, 0.0f, 0.75f * A);
 	const FPaintGeometry Paint = AllottedGeometry.ToPaintGeometry();
 
 	auto Diamond = [&C](float R, const FVector2D& Offset)
@@ -245,9 +245,9 @@ int32 SDBDObjectiveLayer::OnPaint(const FPaintArgs& Args, const FGeometry& Allot
 
 	// the diamond: a dark outline under a gold one, and a small solid core
 	const FVector2D Drop(1.0f, 1.5f);
-	Lines(Diamond(DiamondR, Drop), Shadow, 5.0f, LayerId + 1);
-	Lines(Diamond(DiamondR, FVector2D::ZeroVector), Gold, 2.0f, LayerId + 2);
-	Lines(Diamond(3.5f, FVector2D::ZeroVector), Gold, 4.0f, LayerId + 2);
+	Lines(Diamond(DiamondR, Drop), MarkShade, 5.0f, LayerId + 1);
+	Lines(Diamond(DiamondR, FVector2D::ZeroVector), MarkGold, 2.0f, LayerId + 2);
+	Lines(Diamond(3.5f, FVector2D::ZeroVector), MarkGold, 4.0f, LayerId + 2);
 
 	// held to the edge: a chevron beyond it, pointing the way
 	if (!bMarkerOnScreen)
@@ -259,8 +259,8 @@ int32 SDBDObjectiveLayer::OnPaint(const FPaintArgs& Args, const FGeometry& Allot
 		const TArray<FVector2D> Chevron{Back + Side * 7.0f, Tip, Back - Side * 7.0f};
 		TArray<FVector2D> ChevronShadow;
 		for (const FVector2D& V : Chevron) ChevronShadow.Add(V + Drop);
-		Lines(ChevronShadow, Shadow, 5.0f, LayerId + 1);
-		Lines(Chevron, Gold, 2.0f, LayerId + 2);
+		Lines(ChevronShadow, MarkShade, 5.0f, LayerId + 1);
+		Lines(Chevron, MarkGold, 2.0f, LayerId + 2);
 	}
 
 	// the distance, under it (over it near the bottom of the screen)
@@ -271,11 +271,11 @@ int32 SDBDObjectiveLayer::OnPaint(const FPaintArgs& Args, const FGeometry& Allot
 	const FVector2D TextSize = FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Label, Font);
 	const float Below = MarkerPos.Y > 0.85f ? -(DiamondR + 6.0f + TextSize.Y) : DiamondR + 6.0f;
 	const FVector2D TextAt(C.X - TextSize.X * 0.5f, C.Y + Below);
-	const FLinearColor Ink(DBDUI::Ink.R, DBDUI::Ink.G, DBDUI::Ink.B, A);
+	const FLinearColor MarkInk(DBDUI::Ink.R, DBDUI::Ink.G, DBDUI::Ink.B, A);
 	FSlateDrawElement::MakeText(OutDrawElements, LayerId + 1, AllottedGeometry.ToPaintGeometry(TextSize, FSlateLayoutTransform(TextAt + Drop)),
 		Label, Font, ESlateDrawEffect::None, FLinearColor(0.0f, 0.0f, 0.0f, 0.8f * A));
 	FSlateDrawElement::MakeText(OutDrawElements, LayerId + 2, AllottedGeometry.ToPaintGeometry(TextSize, FSlateLayoutTransform(TextAt)),
-		Label, Font, ESlateDrawEffect::None, Ink);
+		Label, Font, ESlateDrawEffect::None, MarkInk);
 
 	return LayerId + 2;
 }
