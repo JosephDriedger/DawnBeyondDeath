@@ -360,7 +360,7 @@ void SDBDStatusWidget::Tick(const FGeometry& AllottedGeometry, const double InCu
 		SavedElapsed += InDeltaTime;
 		if (SavedElapsed > SavedFadeIn + SavedHold + SavedFadeOut) SavedElapsed = -1.0f;
 	}
-	UWorld* World = GWorld;
+	UWorld* World = DBDUI::GameWorld();
 	APlayerController* PC = World && World->IsGameWorld() ? World->GetFirstPlayerController() : nullptr;
 	AAurenCharacter* Auren = PC ? Cast<AAurenCharacter>(PC->GetPawn()) : nullptr;
 	// (not while a scene has the controls: a memory, a cutscene, waking, dying)

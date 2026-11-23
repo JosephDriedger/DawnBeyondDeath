@@ -1,6 +1,8 @@
 #include "Game/DBDUIStyle.h"
 
 #include "Game/DBDAudio.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
@@ -101,4 +103,18 @@ void SDBDMenuButton::Construct(const FArguments& InArgs)
 bool SDBDMenuButton::IsLit() const
 {
 	return Button.IsValid() && (Button->IsHovered() || Button->HasKeyboardFocus());
+}
+
+UWorld* DBDUI::GameWorld()
+{
+	if (GWorld && GWorld->IsGameWorld()) return GWorld;
+	if (GEngine)
+	{
+		for (const FWorldContext& Context : GEngine->GetWorldContexts())
+		{
+			UWorld* World = Context.World();
+			if (World && World->IsGameWorld()) return World;
+		}
+	}
+	return nullptr;
 }

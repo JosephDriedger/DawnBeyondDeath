@@ -6,6 +6,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Game/DBDGameUserSettings.h"
+#include "Game/DBDUIStyle.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
@@ -73,9 +74,9 @@ void DBDAudio::Play(const UObject* WorldContext, const TCHAR* Cue, float Volume,
 
 void DBDAudio::PlayUi(const TCHAR* Cue)
 {
-	if (GWorld && GWorld->IsGameWorld())
+	if (UWorld* World = DBDUI::GameWorld())
 	{
-		Play(GWorld, Cue, 0.7f);
+		Play(World, Cue, 0.7f);
 	}
 }
 

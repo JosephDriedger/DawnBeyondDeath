@@ -344,9 +344,9 @@ void ADBDMainMenuHUD::BeginPlay()
 
 void ADBDMainMenuHUD::BuildMenu()
 {
-	if (MenuWidget.IsValid() && GEngine && GEngine->GameViewport)
+	if (MenuWidget.IsValid() && GetWorld() && GetWorld()->GetGameViewport())
 	{
-		GEngine->GameViewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
+		GetWorld()->GetGameViewport()->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
 	}
 
 	UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance());
@@ -377,9 +377,9 @@ void ADBDMainMenuHUD::BuildMenu()
 		.OnContinue(FDBDMainMenuAction::CreateUObject(this, &ADBDMainMenuHUD::HandleContinue))
 		.OnQuit(FDBDMainMenuAction::CreateUObject(this, &ADBDMainMenuHUD::HandleQuit));
 
-	if (GEngine && GEngine->GameViewport)
+	if (GetWorld() && GetWorld()->GetGameViewport())
 	{
-		GEngine->GameViewport->AddViewportWidgetContent(MenuWidget.ToSharedRef(), 100);
+		GetWorld()->GetGameViewport()->AddViewportWidgetContent(MenuWidget.ToSharedRef(), 100);
 	}
 
 	if (APlayerController* PC = GetOwningPlayerController())
@@ -396,9 +396,9 @@ void ADBDMainMenuHUD::BuildMenu()
 
 void ADBDMainMenuHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	if (MenuWidget.IsValid() && GEngine && GEngine->GameViewport)
+	if (MenuWidget.IsValid() && GetWorld() && GetWorld()->GetGameViewport())
 	{
-		GEngine->GameViewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
+		GetWorld()->GetGameViewport()->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
 	}
 	MenuWidget.Reset();
 

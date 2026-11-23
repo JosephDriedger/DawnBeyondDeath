@@ -28,6 +28,12 @@ namespace DBDUI
 	/** A thin gold rule. */
 	DAWNBEYONDDEATH_API TSharedRef<SWidget> Rule(float Width = 220.0f);
 
+	/**
+	 * The world the game is playing in, for widgets, which have no world of their own. Not GWorld: when Slate ticks
+	 * in the editor's Play mode GWorld is the editor's world, so a widget that used it never found Auren.
+	 */
+	DAWNBEYONDDEATH_API UWorld* GameWorld();
+
 	/** A translucent dark panel with a gold rule along its top. */
 	DAWNBEYONDDEATH_API TSharedRef<SWidget> Panel(const TSharedRef<SWidget>& Content);
 }

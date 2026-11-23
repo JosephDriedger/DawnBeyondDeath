@@ -551,9 +551,9 @@ void ADBDHUD::BeginPlay()
 		.GameInstance(Cast<UDBDGameInstance>(GetGameInstance()))
 		.OnResumeClicked(FDBDPauseMenuAction::CreateUObject(this, &ADBDHUD::TogglePause))
 		.OnLeaveClicked(FDBDPauseMenuAction::CreateUObject(this, &ADBDHUD::HandleLeaveToMainMenu));
-	if (GEngine && GEngine->GameViewport)
+	if (GetWorld() && GetWorld()->GetGameViewport())
 	{
-		GEngine->GameViewport->AddViewportWidgetContent(HUDWidget.ToSharedRef(), 100);
+		GetWorld()->GetGameViewport()->AddViewportWidgetContent(HUDWidget.ToSharedRef(), 100);
 	}
 
 	if (UWorld* World = GetWorld())
@@ -619,9 +619,9 @@ void ADBDHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		}
 	}
 
-	if (HUDWidget.IsValid() && GEngine && GEngine->GameViewport)
+	if (HUDWidget.IsValid() && GetWorld() && GetWorld()->GetGameViewport())
 	{
-		GEngine->GameViewport->RemoveViewportWidgetContent(HUDWidget.ToSharedRef());
+		GetWorld()->GetGameViewport()->RemoveViewportWidgetContent(HUDWidget.ToSharedRef());
 	}
 	HUDWidget.Reset();
 
