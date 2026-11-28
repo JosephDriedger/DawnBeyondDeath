@@ -3,6 +3,7 @@
 #include "Actors/ShrineActor.h"
 #include "Characters/AurenCharacter.h"
 #include "Characters/CorruptCharacter.h"
+#include "Characters/LurkerCharacter.h"
 #include "Characters/SorenCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/DawnLightComponent.h"
@@ -12,6 +13,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "World/DBDAmbush.h"
 
 namespace
 {
@@ -232,7 +234,7 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 		ADBDCharacterBase* T = BeamTarget.Get();
 		if (!T->IsAlive() || Now > BeamUntil)
 		{
-			if (!T->IsAlive()) ++Purified;
+			if (!T->IsAlive() && T->IsA<ACorruptCharacter>()) ++Purified;
 			UE_LOG(LogTemp, Display, TEXT("DBDTest WALK beam on %s %s"), *T->GetName(), T->IsAlive() ? TEXT("gave up") : TEXT("done"));
 			BeamTarget.Reset();
 			Hold(EKeys::RightMouseButton, false);
@@ -260,6 +262,58 @@ void FDBDTestWalker::Tick(AAurenCharacter* Auren, float Now, float DeltaTime)
 		Press(EKeys::LeftMouseButton);    // the Pulse has its own cooldown; a press while it recharges does nothing
 		NextPulse = Now + 0.4f;
 		++Pulses;
+	}
+
+	// Held by an ambush (AMBUSHES.md): fight, don't walk. Turn on the nearest of the risen and close to Pulse range; with the
+	// Beam and Light to spare, hold it on a Lurker for a moment (the Corrupts are beamed above, until purified).
+	if (ADBDAmbush::GetActive(Auren->GetWorld()))
+	{
+		if (AmbushSince < 0.0f)
+		{
+			AmbushSince = Now;
+			Hold(EKeys::LeftShift, false);     // no running in the ring
+			++AmbushCount;
+			UE_LOG(LogTemp, Display, TEXT("DBDTest WALK ambush at (%.0f, %.0f) m, light %.2f"), Pos.X / 100.0f, Pos.Y / 100.0f, Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f);
+		}
+		ADBDCharacterBase* Foe = nullptr;
+		float FoeD = TNumericLimits<float>::Max();
+		for (TActorIterator<ADBDCharacterBase> It(Auren->GetWorld()); It; ++It)
+		{
+			if (!It->IsAlive() || !It->Tags.Contains(TEXT("DBDAmbush"))) continue;
+			const float D = FVector::Dist(It->GetActorLocation(), Pos);
+			if (D < FoeD) { FoeD = D; Foe = *It; }
+		}
+		if (Foe)
+		{
+			const FVector To = Foe->GetActorLocation() - Pos;
+			TurnTo(Auren, To.GetSafeNormal2D(), DeltaTime);
+			const float FoeLight = Auren->DawnLight ? Auren->DawnLight->GetLightNormalized() : 0.0f;
+			// the Beam costs 8 %/s: Pulse does the Lurkers; the Beam is for a Spitter keeping its distance, with Light to spare
+			const ALurkerCharacter* FoeLurker = Cast<ALurkerCharacter>(Foe);
+			if (FoeLurker && FoeLurker->bSpitter && FoeD > WalkerPulseRange && Auren->HasAbility(EDBDAbility::Beam) && FoeLight > 0.6f && FoeD < WalkerBeamRange * 1.5f)
+			{
+				BeamTarget = Foe;
+				BeamUntil = Now + 2.5f;
+			}
+			if (FoeD < WalkerPulseRange && Now >= NextPulse)
+			{
+				Press(EKeys::LeftMouseButton);
+				NextPulse = Now + 0.4f;
+				++Pulses;
+			}
+			const bool bClose = FoeD < 320.0f;
+			if (bClose && bWHeld) Hold(EKeys::W, false);
+			else if (!bClose && (!bWHeld || Now >= NextWRefresh)) { Hold(EKeys::W, true); NextWRefresh = Now + 1.0f; }
+		}
+		NextCheck = Now + WalkerCheckEvery;
+		LastCheckPos = Pos;
+		return;
+	}
+	if (AmbushSince >= 0.0f)
+	{
+		FightTime += Now - AmbushSince;
+		UE_LOG(LogTemp, Display, TEXT("DBDTest WALK ambush over after %.0f s, light %.2f"), Now - AmbushSince, Auren->DawnLight ? Auren->DawnLight->CurrentLight : -1.0f);
+		AmbushSince = -1.0f;
 	}
 
 	// The route.
@@ -426,4 +480,9 @@ void FDBDTestWalker::Summary(AAurenCharacter* Auren, const TCHAR* How)
 	UE_LOG(LogTemp, Display, TEXT("DBDTest WALK SUMMARY (%s, %s) %s: waypoint %d/%d walked=%.0f m waited=%.0f s rested=%.0f s stuck=%d blocked=%d deaths=%d pulses=%d rests=%d prompts=%d purified=%d"),
 	       World ? *World->GetMapName() : TEXT("?"), bCareful ? TEXT("careful") : TEXT("naive"), How, Next, Route.Num(), Walked / 100.0f, WaitedForScenes, Resting, StuckCount, BlockedCount,
 	       Auren && Auren->GetDeathSystem() ? Auren->GetDeathSystem()->DeathCount - Deaths0 : -1, Pulses, Rests, Prompts, Purified);
+	// travelling against fighting (AMBUSHES.md: the balance the user asked for). Travel = the rest of the time, less scenes and rests.
+	const float Total = Now - StartTime;
+	const float Travel = FMath::Max(0.0f, Total - FightTime - WaitedForScenes - Resting);
+	UE_LOG(LogTemp, Display, TEXT("DBDTest WALK PACE (%s): total=%.0f s travel=%.0f s fight=%.0f s (%d ambushes) scenes=%.0f s rest=%.0f s fight share of play=%.0f%%"),
+	       World ? *World->GetMapName() : TEXT("?"), Total, Travel, FightTime, AmbushCount, WaitedForScenes, Resting, Travel + FightTime > 0.0f ? 100.0f * FightTime / (Travel + FightTime) : 0.0f);
 }

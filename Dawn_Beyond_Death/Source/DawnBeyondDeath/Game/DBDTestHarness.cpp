@@ -286,6 +286,16 @@ TConstArrayView<UDBDTestHarness::FVerb> UDBDTestHarness::Verbs()
 			       *S.Args, O.Index, Def->Objectives.Num(), *O.Title.ToString(), O.Guide.X / 100.0f, O.Guide.Y / 100.0f, O.Distance / 100.0f,
 			       A->GetActorLocation().X / 100.0f, A->GetActorLocation().Y / 100.0f);
 		} },
+		{ TEXT("ambush"), true, TEXT("ambush=<id>                put Auren in the middle of this region's ambush (ambush=Ash1); it rises as he lands"), [](FH& H, const FStep& S, AAurenCharacter* A)
+		{
+			const ADBDRegionActor* Region = FindLastActor<ADBDRegionActor>(H.GetWorld());
+			const FDBDRegionDef* Def = Region ? Region->GetDefinition() : nullptr;
+			const FDBDAmbushSpawn* Found = nullptr;
+			if (Def) for (const FDBDAmbushSpawn& Am : Def->Ambushes) if (Am.Id.ToString().Equals(S.Args, ESearchCase::IgnoreCase)) Found = &Am;
+			if (!Found) { UE_LOG(LogTemp, Warning, TEXT("DBDTest: no ambush '%s' here"), *S.Args); return; }
+			A->DBDTp(Found->Pos.X / 100.0f, Found->Pos.Y / 100.0f);
+			UE_LOG(LogTemp, Display, TEXT("DBDTest: into ambush %s at (%.0f, %.0f) m"), *Found->Id.ToString(), Found->Pos.X / 100.0f, Found->Pos.Y / 100.0f);
+		} },
 		{ TEXT("walk"), true, TEXT("walk[=careful | <x>,<y>,...]  walk this region's route start to gate with real keys (or these points, metres); reports stuck places"), [](FH& H, const FStep& S, AAurenCharacter* A) { H.StartWalk(A, S.Args); } },
 		{ TEXT("playthrough"), true, TEXT("playthrough[=careful]      walk every region in turn through its gate, fight Soren with the bot, quit at the menu after the ending"), [](FH& H, const FStep& S, AAurenCharacter* A)
 		{

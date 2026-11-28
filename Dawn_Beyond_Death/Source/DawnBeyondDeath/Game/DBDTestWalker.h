@@ -62,6 +62,9 @@ private:
 	int32 Rests = 0;
 	int32 Prompts = 0;
 	int32 Purified = 0;
+	float AmbushSince = -1.0f;              // in an ambush since (or -1)
+	float FightTime = 0.0f;
+	int32 AmbushCount = 0;
 
 	// the keys it is holding
 	bool bWHeld = false;
