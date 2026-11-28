@@ -99,6 +99,18 @@ namespace
 			for (float Y = -1380.0f; Y < 1550.0f; Y += 40.0f) Route.Add(M2(RoadX(Y), Y));
 			Route.Add(M2(0, 1560));
 
+			// AMBUSHES.md - the dark rises on the road. Lurkers only: no Corrupts in Ashen Rise (WORLDS.md 0.7), and no Beam to
+			// purify one with until the Debris Arch.
+			auto Ambush = [this](const TCHAR* AmbushId, const FText& AmbushName, float Y, TArray<FDBDAmbushWave> Waves)
+			{
+				Ambushes.Add({FName(AmbushId), AmbushName, M2(RoadX(Y), Y), MoveTemp(Waves)});
+			};
+			Ambush(TEXT("Ash1"), NSLOCTEXT("DBDAmbush", "Ash1", "The Ash Steps"), -1100.0f, {{3}});
+			Ambush(TEXT("Ash2"), NSLOCTEXT("DBDAmbush", "Ash2", "Before the Colonnade"), -650.0f, {{4}, {4}});
+			Ambush(TEXT("Ash3"), NSLOCTEXT("DBDAmbush", "Ash3", "The Aqueduct Floor"), -150.0f, {{4}, {4}});
+			Ambush(TEXT("Ash4"), NSLOCTEXT("DBDAmbush", "Ash4", "Edge of the Cinder Fields"), 330.0f, {{4}, {4}, {3}});
+			Ambush(TEXT("Ash5"), NSLOCTEXT("DBDAmbush", "Ash5", "Below the Gate of Ash"), 1430.0f, {{5}, {5}});
+
 			Objectives = {
 				{NSLOCTEXT("DBDObjective", "AshLeave", "Leave the crater"),
 				 NSLOCTEXT("DBDObjective", "AshLeaveDetail", "Follow the Processional Way north, to the Colonnade."),

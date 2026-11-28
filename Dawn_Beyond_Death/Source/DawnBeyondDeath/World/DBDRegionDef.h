@@ -196,6 +196,29 @@ struct FDBDObjectiveSpawn
 	FName DoneBeat;
 };
 
+/** One wave of an ambush: what claws up out of the ground at once. */
+struct FDBDAmbushWave
+{
+	int32 Lurkers = 0;
+	int32 Spitters = 0;
+	int32 Corrupts = 0;
+};
+
+/**
+ * A place on the road where the dark rises to stop Auren (AMBUSHES.md; ADBDAmbush): a ring of thorns closes round him and
+ * the waves rise one after another; when the last is gone the ring sinks and the road goes on. Pos is on the road.
+ */
+struct FDBDAmbushSpawn
+{
+	FName Id;
+	/** Where it is, for the objective line while it lasts ("The Ash Steps"). */
+	FText Name;
+	FVector2D Pos;
+	TArray<FDBDAmbushWave> Waves;
+	/** The ring's radius (cm). */
+	float Radius = 1100.0f;
+};
+
 /** Everything the region actor needs to dress the sky, fog and light of a region. */
 struct FDBDAtmosphere
 {
@@ -276,6 +299,9 @@ public:
 	/** What the player is asked to do here, in order (the HUD's objective and waymarker). */
 	TArray<FDBDObjectiveSpawn> Objectives;
 
+	/** Where the dark rises on the road (AMBUSHES.md). */
+	TArray<FDBDAmbushSpawn> Ambushes;
+
 	/** The world still coming down around Auren - falling debris, distant collapses (ADBDCatastrophe, WASTELAND.md §4). */
 	bool bCatastrophe = false;
 
@@ -323,6 +349,7 @@ public:
 		for (const FDBDCorruptSpawn& S : Corrupts) if (Near(S.Pos)) return true;
 		for (const FDBDGateSpawn& S : Gates) if (Near(S.Pos)) return true;
 		for (const FDBDSealSpawn& S : Seals) if (Near(S.Pos)) return true;
+		for (const FDBDAmbushSpawn& S : Ambushes) if (Near(S.Pos)) return true;
 		for (const FDBDMemoryVignetteSpawn& S : MemoryVignettes) if (Near(S.Pos)) return true;
 		for (const FDBDKeepsakeLanternSpawn& S : KeepsakeLanterns) if (Near(S.Pos)) return true;
 		for (const FDBDSorenSceneSpawn& S : SorenScenes) if (Near(S.TriggerPos) || Near(S.SorenPos)) return true;

@@ -23,6 +23,7 @@
 #include "UObject/ConstructorHelpers.h"
 #include "World/DBDRegionGate.h"
 #include "World/DBDSealedPassage.h"
+#include "World/DBDAmbush.h"
 #include "World/DBDCatastrophe.h"
 #include "Game/DBDHUD.h"
 #include "Game/DBDTravel.h"
@@ -907,6 +908,17 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 			Seal->SetStoneMaterial(Materials[DBDSection::DarkStone]);     // the region's own dark stone (it may have opened already and gone)
 		}
 		Chunk.Spawned.Add(Seal);
+	}
+	for (const FDBDAmbushSpawn& S : Def->Ambushes)
+	{
+		if (!InChunk(B, S.Pos)) continue;
+		const FTransform Xf(FRotator::ZeroRotator, Def->GroundAt(S.Pos.X, S.Pos.Y));
+		ADBDAmbush* Ambush = World->SpawnActorDeferred<ADBDAmbush>(ADBDAmbush::StaticClass(), Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		if (!Ambush) continue;
+		Ambush->Configure(S);
+		if (Materials.IsValidIndex(DBDSection::DarkStone)) Ambush->SetStoneMaterial(Materials[DBDSection::DarkStone]);
+		Ambush->FinishSpawning(Xf);
+		if (IsValid(Ambush)) Chunk.Spawned.Add(Ambush);      // (it may have been driven back already, and gone)
 	}
 	for (const FDBDDialogueTriggerSpawn& T : Def->DialogueTriggers)
 	{

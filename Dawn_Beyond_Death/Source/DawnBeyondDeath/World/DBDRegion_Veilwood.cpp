@@ -105,6 +105,17 @@ namespace
 			RoadTo(1040.0f, 1550.0f);
 			Route.Add(M2(0, 1560));
 
+			// AMBUSHES.md - the dark rises on the Lantern Road: Spitters from the second on, Corrupts from the third.
+			auto Ambush = [this](const TCHAR* AmbushId, const FText& AmbushName, float Y, TArray<FDBDAmbushWave> Waves)
+			{
+				Ambushes.Add({FName(AmbushId), AmbushName, M2(RoadX(Y), Y), MoveTemp(Waves)});
+			};
+			Ambush(TEXT("Veil1"), NSLOCTEXT("DBDAmbush", "Veil1", "The Threshold Roots"), -1200.0f, {{4}});
+			Ambush(TEXT("Veil2"), NSLOCTEXT("DBDAmbush", "Veil2", "Among the Lamps"), -750.0f, {{3, 1}, {4}});
+			Ambush(TEXT("Veil3"), NSLOCTEXT("DBDAmbush", "Veil3", "North of the Grove"), 700.0f, {{4, 1}, {3, 0, 1}});
+			Ambush(TEXT("Veil4"), NSLOCTEXT("DBDAmbush", "Veil4", "Past the Fork"), 1200.0f, {{4, 1}, {4}});
+			Ambush(TEXT("Veil5"), NSLOCTEXT("DBDAmbush", "Veil5", "The Root Cathedral's Nave"), 1450.0f, {{4, 1}, {4}, {0, 0, 2}});
+
 			Objectives = {
 				{NSLOCTEXT("DBDObjective", "VeilRoad", "Follow the Lantern Road"),
 				 NSLOCTEXT("DBDObjective", "VeilRoadDetail", "North through the trees, from lamp to lamp."),

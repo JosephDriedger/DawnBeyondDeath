@@ -77,6 +77,13 @@ namespace
 			}
 			Route.Add(M2(1600, 500));
 
+			// AMBUSHES.md - one last stand of the dark in the first third, among the remnant nests; then the road is quiet to Soren.
+			{
+				FVector2D At = Route[0];
+				for (const FVector2D& P : Route) if (FMath::Abs(P.X - M(-1100.0f)) < FMath::Abs(At.X - M(-1100.0f))) At = P;
+				Ambushes.Add({TEXT("Dawn1"), NSLOCTEXT("DBDAmbush", "Dawn1", "The Last of the Dark"), At, {{4}, {3}}});
+			}
+
 			// (while Soren fights, the objective gives way to his bar at the top of the screen)
 			Objectives = {
 				{NSLOCTEXT("DBDObjective", "DawnRoad", "Walk the Last Road"),

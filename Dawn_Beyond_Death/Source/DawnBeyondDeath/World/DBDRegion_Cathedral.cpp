@@ -103,6 +103,16 @@ namespace
 			for (float X = 120.0f; X > -1160.0f; X -= 40.0f) Route.Add(M2(X, 0));
 			Route.Add(M2(-1160, 0));
 
+			// AMBUSHES.md - the dark rises in the precinct: two before the altar, two after Soren's words (the last after Sanctum).
+			auto Ambush = [this](const TCHAR* AmbushId, const FText& AmbushName, float X, TArray<FDBDAmbushWave> Waves)
+			{
+				Ambushes.Add({FName(AmbushId), AmbushName, M2(X, 0.0f), MoveTemp(Waves)});
+			};
+			Ambush(TEXT("Cath1"), NSLOCTEXT("DBDAmbush", "Cath1", "The Plaza of the Kneeling"), 950.0f, {{4}, {4, 1}});
+			Ambush(TEXT("Cath2"), NSLOCTEXT("DBDAmbush", "Cath2", "The Nave"), 700.0f, {{4, 1}, {4, 0, 1}});
+			Ambush(TEXT("Cath3"), NSLOCTEXT("DBDAmbush", "Cath3", "The Choir"), -300.0f, {{4, 1}, {4}});
+			Ambush(TEXT("Cath4"), NSLOCTEXT("DBDAmbush", "Cath4", "The West Doors"), -860.0f, {{4, 1}, {4}, {3, 1, 2}});
+
 			Objectives = {
 				{NSLOCTEXT("DBDObjective", "CathAltar", "Walk the nave to the altar"),
 				 NSLOCTEXT("DBDObjective", "CathAltarDetail", "Something waits at the heart of the cathedral."),
