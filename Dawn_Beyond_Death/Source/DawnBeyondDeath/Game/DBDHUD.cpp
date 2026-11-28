@@ -5,6 +5,7 @@
 #include "Game/DBDObjectives.h"
 #include "Characters/SorenCharacter.h"
 #include "World/DBDRegionActor.h"
+#include "World/DBDAmbush.h"
 #include "EngineUtils.h"
 #include "Game/DBDControls.h"
 #include "Game/DBDSettingsWidget.h"
@@ -665,6 +666,16 @@ void ADBDHUD::UpdateObjectives(float DeltaTime)
 
 	// not while a scene has the controls (waking, a memory, a cutscene, dying), the game is paused, or Soren fights
 	const bool bFree = PC && Auren && Def && Auren->InputEnabled() && PC->GetViewTarget() == Auren && !bPaused && !bSorenFighting && Mode != 2;
+
+	// held by an ambush: what is left of the dark, and no marker (there is nowhere to go until it is driven back)
+	if (const ADBDAmbush* Ambush = bFree ? ADBDAmbush::GetActive(GetWorld()) : nullptr)
+	{
+		const FText Detail = FText::Format(NSLOCTEXT("DBDAmbush", "Remain", "{0}   ·   {1} remain"), Ambush->GetDisplayName(), FText::AsNumber(Ambush->GetRemaining()));
+		Layer.SetObjective(HashCombine(GetTypeHash(Ambush->ClearedBeat()), 0x0A3B), NSLOCTEXT("DBDAmbush", "Title", "Drive back the dark"), Detail, true);
+		Layer.SetMarker(false, FVector2D::ZeroVector, true, 0.0f, 0.0f, 0.0f);
+		return;
+	}
+
 	const DBDObjectives::FState State = bFree
 		? DBDObjectives::Evaluate(*Def, Cast<UDBDGameInstance>(GetGameInstance()), Auren->GetActorLocation())
 		: DBDObjectives::FState();

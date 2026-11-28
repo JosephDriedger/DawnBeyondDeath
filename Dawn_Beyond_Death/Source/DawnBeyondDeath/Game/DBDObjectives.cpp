@@ -182,7 +182,13 @@ FLinearColor SDBDObjectiveLayer::TitleColor() const
 void SDBDObjectiveLayer::SetObjective(int32 Key, const FText& Title, const FText& Detail, bool bShow)
 {
 	bPanelWanted = bShow;
-	if (!bShow || Key == ShownKey) return;
+	if (!bShow) return;
+	if (Key == ShownKey)
+	{
+		// the same objective, its words changed (an ambush's count): no fade, no glow
+		if (!DetailText->GetText().EqualTo(Detail)) DetailText->SetText(Detail);
+		return;
+	}
 
 	// a new objective (or the first): it fades in from nothing, and glows for a moment
 	ShownKey = Key;
