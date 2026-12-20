@@ -48,27 +48,30 @@ namespace
 			// Corrupt scenes (WORLDS.md 2.4) - the first is the Kneeling Grove
 			Corrupts = {
 				{TEXT("KneelingGrove"), M2(GroveX(), 300), 200.0f, true},
-				{TEXT("Sentry"), M2(RoadX(-200.0f) + 4.0f, -200), 90.0f, false},
+				// north of the Kneeling Grove, so the first Corrupt Auren meets on the road is the one Soren watches him with
+				// (STORYPATH.md 3.2; the Sentry stood on the road 500 m before the grove, the Sleeper beside the second shrine)
+				{TEXT("Sentry"), M2(RoadX(860.0f) + 4.0f, 860), 270.0f, false},
 				{TEXT("WeepingPairA"), M2(-520, 260), 20.0f, true},
 				{TEXT("WeepingPairB"), M2(-514, 266), 200.0f, true},
-				{TEXT("Sleeper"), M2(RoadX(-500.0f) + 22.0f, -500), 0.0f, true},
+				{TEXT("Sleeper"), M2(RoadX(500.0f) + 22.0f, 500), 0.0f, true},          // lying at the fourth lantern
 				{TEXT("HarvesterA"), M2(680, 1200), 0.0f, false},
 				{TEXT("HarvesterB"), M2(720, 1200), 180.0f, false},
 				{TEXT("HarvesterC"), M2(700, 1230), 90.0f, false},
 				{TEXT("HarvesterD"), M2(740, 1170), 270.0f, false},
 				{TEXT("BellRinger"), M2(-905, -190), 90.0f, true},
-				{TEXT("Guardian"), M2(60, 690), 270.0f, false},
+				{TEXT("Guardian"), M2(-260, 690), 270.0f, false},                       // under the Canopy Walk, off the road (it stood inside the third ambush's ring)
 				{TEXT("Mirror"), M2(-780, -330), 0.0f, true},
-				{TEXT("ForkCorrupt"), M2(-95, 1000), 180.0f, true},
+				{TEXT("ForkCorrupt"), M2(ForkCorruptX, ForkCorruptY), 150.0f, true},     // kneeling between the true road and the false
 			};
 			Gates.Add({M2(0, 1560), 90.0f, TEXT("/Game/Maps/Regions/Lvl_CathedralOfSilence"), M(30)});
 
 			// DIALOGUE.md 2.2/2.3 - Soren is heard, never seen, between the trees
 			// SOREN.md 3.2 - the paired wings, carved on a stele by the first road; he stands a half-step in front
 			KeepsakeLanterns.Add({M2(26, -1380), false, -90.0f, EDBDKeepsake::WingRelief});
-			DialogueTriggers.Add({TEXT("Veil.Soren.04"), M2(930, 960), M(12)});          // the Spore Marsh glade (Grace site)
-			DialogueTriggers.Add({TEXT("Veil.Soren.06"), M2(0, 1490), M(18)});           // approaching the gate, low Repentance
-			DialogueTriggers.Add({TEXT("Veil.Soren.07"), M2(0, 1490), M(18)});           // approaching the gate, high Repentance
+			// (all of them after he has spoken at the Kneeling Grove: Veil.Soren.01 is his first line, STORY.md Scene 9)
+			DialogueTriggers.Add({TEXT("Veil.Soren.04"), M2(930, 960), M(12), false, TEXT("Veil.SorenIntervenes")});      // the Spore Marsh glade
+			DialogueTriggers.Add({TEXT("Veil.Soren.06"), M2(0, 1490), M(18), false, TEXT("Veil.SorenIntervenes")});       // approaching the gate, low Repentance
+			DialogueTriggers.Add({TEXT("Veil.Soren.07"), M2(0, 1490), M(18), false, TEXT("Veil.SorenIntervenes")});       // approaching the gate, high Repentance
 
 			// STORY.md Scene 9 - Soren steps between Auren and the Kneeling Grove Corrupt and speaks
 			// for the first time (DIALOGUE.md 2.1, canon), then steps aside. The Corrupt is untouched -
@@ -80,29 +83,34 @@ namespace
 			// "Echo memory of Auren & Soren as companions, lighting a lantern together"). Silent - no
 			// subtitles (DIALOGUE.md 3.2's rule for memory Echoes applies here too).
 			// SOREN.md beat A (The Oath): now a real vignette - the same beat id, so a save made before it keeps it seen.
-			MemoryVignettes.Add({TEXT("Veil.EchoBeforeTheFall"), TEXT("Oath"), M2(-900, -200), M(15), 0.0f, FVector2D(M(4), 0.0f)});
+			// It plays at the first Lantern Clearing, on the road (STORYPATH.md 3.2): the Lantern Road is the vigil-lantern's
+			// road (SOREN.md 3.2), and at the Drowned Chapel, 840 m off it, no one who followed the lamps ever saw it.
+			MemoryVignettes.Add({TEXT("Veil.EchoBeforeTheFall"), TEXT("Oath"), M2(RoadX(-1000.0f) + 8.0f, -1000), M(26), 0.0f, FVector2D(M(4), 0.0f)});
 
-			// SOREN.md beat C (Teaching): the Standing Stones, twelve monoliths carved with angels - "a promise made"
-			MemoryVignettes.Add({TEXT("Veil.MemTeaching"), TEXT("Teaching"), M2(-1000, 700), M(18), 0.0f, FVector2D(M(4), 0.0f)});
+			// SOREN.md beat C (Teaching): Soren steadies Auren's Beam - at the Lantern Clearing below the Titan, on the road
+			// (it was at the Standing Stones, 960 m off it), the clearing before the Kneeling Grove where Auren holds his own
+			MemoryVignettes.Add({TEXT("Veil.MemTeaching"), TEXT("Teaching"), M2(RoadX(0.0f) + 8.0f, 0), M(26), 0.0f, FVector2D(M(4), 0.0f)});
 
 			// SOREN.md 3.2 - the line that slips: north of the Kneeling Grove, after the first purification choice
-			DialogueTriggers.Add({TEXT("Veil.Soren.08"), M2(RoadX(420.0f), 420), M(12)});
+			DialogueTriggers.Add({TEXT("Veil.Soren.08"), M2(RoadX(420.0f), 420), M(12), false, TEXT("Veil.SorenIntervenes")});
 
 			// STORY.md Scene 10 / WORLDS.md "Grace 3: The Fork" - the ForkCorrupt rises and steps
 			// into the Lurkers blocking the false-road fork, clearing the path. Unearned - the
 			// player did nothing to cause it, and what happens to the Corrupt afterwards is left
 			// to the player's imagination (no destroy/purify sequence fires here).
-			CorruptGraceScenes.Add({TEXT("Veil.Grace3"), M2(-95, 1000), M(15), M(8), M2(-70, 1040), M(10), 4.0f,
+			// The road forks (STORYPATH.md 3.2): the true road runs on north under its lit lamps, a false one turns north-west
+			// under lamps long gone out, and Lurkers come down it. The Corrupt kneels in the V and steps into the false
+			// road's mouth, between them and Auren. The trigger spans the fork and the fifth Lantern Clearing beside it: at
+			// 18 m on the road alone, a walk that went to the clearing's shrine passed 20 m east of it and the Grace never came.
+			CorruptGraceScenes.Add({TEXT("Veil.Grace3"), M2(-10, 985), M(30), M(24), M2(-58, 993), M(70), 4.0f,
 			                        EDBDAbility::LightStep});      // FINALE.md §2: the Fork gives Light Step
+			Nest(-112, 1027, 4);                                   // on the false road
 
-			// The Lantern Road north, through the Kneeling Grove (Soren's first words), off it to the Fork (Light Step), to the gate.
+			// The Lantern Road north, through the Kneeling Grove (Soren's first words) and the Fork (Light Step), to the gate.
 			auto RoadTo = [this](float FromY, float ToY) { for (float Y = FromY; Y < ToY; Y += 40.0f) Route.Add(M2(RoadX(Y), Y)); };
 			RoadTo(-1395.0f, 280.0f);
 			Route.Add(M2(GroveX() - 3.0f, 300));      // the Kneeling Grove is on the road
-			RoadTo(340.0f, 980.0f);
-			Route.Add(M2(-60, 995));
-			Route.Add(M2(-90, 1000));
-			RoadTo(1040.0f, 1550.0f);
+			RoadTo(340.0f, 1550.0f);
 			Route.Add(M2(0, 1560));
 
 			// AMBUSHES.md - the dark rises on the Lantern Road: Spitters from the second on, Corrupts from the third.
@@ -120,9 +128,13 @@ namespace
 				{NSLOCTEXT("DBDObjective", "VeilRoad", "Follow the Lantern Road"),
 				 NSLOCTEXT("DBDObjective", "VeilRoadDetail", "North through the trees, from lamp to lamp."),
 				 M2(GroveX(), 300), TEXT("Veil.SorenIntervenes")},
+				// the first choice (STORYPATH.md 1.4): named, and let go once he is well past
+				{NSLOCTEXT("DBDObjective", "VeilAngel", "Reach the kneeling angel"),
+				 NSLOCTEXT("DBDObjective", "VeilAngelDetail", "Hold the Beam on him to free him, or end him."),
+				 M2(GroveX(), 300), TEXT("Corrupt.Veilwood.KneelingGrove"), M(120)},
 				{NSLOCTEXT("DBDObjective", "VeilFork", "Find the fork in the road"),
-				 NSLOCTEXT("DBDObjective", "VeilForkDetail", "Something kneels where the road divides."),
-				 M2(-95, 1000), TEXT("Veil.Grace3")},
+				 NSLOCTEXT("DBDObjective", "VeilForkDetail", "Where the road divides, something kneels between the ways."),
+				 M2(RoadX(982.0f), 982), TEXT("Veil.Grace3"), M(150)},
 				{NSLOCTEXT("DBDObjective", "VeilGate", "Reach the Root Cathedral"),
 				 NSLOCTEXT("DBDObjective", "VeilGateDetail", "Up the nave of the great trees, to the door beyond."),
 				 M2(0, 1560), NAME_None},
@@ -133,6 +145,28 @@ namespace
 		 *  gate: it used to run past the nave outside its western trees and end 49 m from the gate. */
 		/** The Kneeling Grove (Soren's first words, STORY.md Scene 9) stands on the Lantern Road: it was 110 m off it, and anyone following the road never met him. */
 		static float GroveX() { return RoadX(300.0f) + 12.0f; }
+
+		/** The Fork (STORYPATH.md 3.2): where the false road leaves the Lantern Road, and the Corrupt kneeling in the V (m). */
+		static constexpr float ForkY = 960.0f;
+		static constexpr float ForkCorruptX = -30.0f, ForkCorruptY = 986.0f;
+		/** The false road: off the Lantern Road at the Fork, north-west into the dark, its lamps gone out (m). */
+		static TArrayView<const FVector2D> FalseRoad()
+		{
+			static const FVector2D Pts[] = {{-6.5f, ForkY}, {-45.0f, 985.0f}, {-110.0f, 1025.0f}, {-190.0f, 1070.0f}, {-280.0f, 1110.0f}, {-360.0f, 1130.0f}};
+			return Pts;
+		}
+		/** Distance (m) to the false road; huge away from its corner of the forest. */
+		static float FalseRoadDist(float Xm, float Ym)
+		{
+			if (Xm > 30.0f || Xm < -400.0f || Ym < 920.0f || Ym > 1170.0f) return 1.0e4f;
+			const TArrayView<const FVector2D> P = FalseRoad();
+			float Best = 1.0e4f;
+			for (int32 i = 0; i + 1 < P.Num(); ++i)
+			{
+				Best = FMath::Min(Best, FMath::PointDistToSegment(FVector(Xm, Ym, 0), FVector(P[i], 0), FVector(P[i + 1], 0)));
+			}
+			return Best;
+		}
 		static float RoadX(float Y) { return (55.0f * FMath::Sin(Y / 310.0f) + 22.0f * FMath::Sin(Y / 105.0f + 0.7f)) * (1.0f - SmoothStep(1170.0f, 1320.0f, Y)); }
 
 		float HeightM(float X, float Y) const
@@ -172,6 +206,7 @@ namespace
 			// the Lantern Road: a graded ribbon swallowed by roots
 			// (it climbs onto the Root Cathedral's platform with the ground, rather than cutting through it)
 			const float RoadH = 0.45f * DBDNoise::Fbm2D(Y / 260.0f, 2.0f, Seed + 8, 2) * 13.0f + 14.0f * SmoothStep(1240.0f, 1340.0f, Y);
+			H = FMath::Lerp(RoadH, H, SmoothStep(5.0f, 20.0f, FalseRoadDist(X, Y)));   // the false road, graded the same (it meets the true one level)
 			H = FMath::Lerp(RoadH, H, SmoothStep(6.0f, 26.0f, Dist));
 			return H;
 		}
@@ -182,7 +217,7 @@ namespace
 		{
 			const float Xm = X / 100.0f, Ym = Y / 100.0f;
 			const float Moss = FMath::Clamp(0.55f + 0.5f * DBDNoise::Fbm2D(Xm / 9.0f, Ym / 9.0f, Seed + 71, 3) - (1.0f - Normal.Z) * 2.0f, 0.0f, 1.0f);
-			const float Road = 1.0f - SmoothStep(3.0f, 5.0f, FMath::Abs(Xm - RoadX(Ym)));
+			const float Road = FMath::Max(1.0f - SmoothStep(3.0f, 5.0f, FMath::Abs(Xm - RoadX(Ym))), 1.0f - SmoothStep(2.5f, 4.5f, FalseRoadDist(Xm, Ym)));
 			float Bio = FMath::Max(0.0f, DBDNoise::Fbm2D(Xm / 26.0f, Ym / 26.0f, Seed + 73, 3) - 0.35f) * 2.0f;
 			Bio = FMath::Max(Bio, 0.9f * (1.0f - SmoothStep(60.0f, 230.0f, FMath::Sqrt(FMath::Square(Xm - 900.0f) + FMath::Square(Ym - 900.0f)))));
 			return FColor(static_cast<uint8>((1.0f - Moss) * 255), static_cast<uint8>(Road * 255), static_cast<uint8>(FMath::Clamp(Bio, 0.0f, 1.0f) * 255), 255);
@@ -234,6 +269,7 @@ namespace
 		{
 			float D = 0.9f + 0.4f * DBDNoise::Fbm2D(Xm / 90.0f, Ym / 90.0f, Seed + 91, 2);
 			D *= SmoothStep(6.0f, 20.0f, FMath::Abs(Xm - RoadX(Ym)));                                    // the road stays open
+			D *= SmoothStep(5.0f, 16.0f, FalseRoadDist(Xm, Ym));                                         // ...and so does the false one
 			D *= 1.0f + 0.7f * (1.0f - SmoothStep(120.0f, 330.0f, FMath::Sqrt(FMath::Square((Xm - 100.0f) / 1.3f) + FMath::Square(Ym + 300.0f))));   // The Tangle is dense
 			for (int32 i = 0; i < 5; ++i)
 			{
@@ -248,7 +284,7 @@ namespace
 		}
 
 		void GreatTree(FDBDMeshBuilder& B, const FVector& Base, float Height, float Girth, uint32 TreeSeed, bool bTitan = false) const;
-		void Lantern(FDBDMeshBuilder& B, const FVector& Base, uint32 LampSeed) const;
+		void Lantern(FDBDMeshBuilder& B, const FVector& Base, uint32 LampSeed, bool bDead = false) const;
 		void Landmarks(const FBox2D& Bounds, FDBDMeshBuilder& B) const;
 		void Scatter(const FIntPoint& Coord, const FBox2D& Bounds, FDBDMeshBuilder& B) const;
 	};
@@ -327,11 +363,18 @@ void FVeilwood::GreatTree(FDBDMeshBuilder& B, const FVector& Base, float Height,
 	}
 }
 
-void FVeilwood::Lantern(FDBDMeshBuilder& B, const FVector& Base, uint32 LampSeed) const
+void FVeilwood::Lantern(FDBDMeshBuilder& B, const FVector& Base, uint32 LampSeed, bool bDead) const
 {
 	if (!B.Visible(Base, 500)) return;
 	B.Cylinder(DBDSection::DarkStone, Base, 14, 9, 340, 6, DBDColor(90, 0, 80), false);
 	B.Cylinder(DBDSection::DarkStone, Base + FVector(0, 0, 340), 40, 30, 12, 8, DBDColor(90, 0, 80), true);
+	if (bDead)
+	{
+		// the false road's lamps went out long ago: a dark globe. (Lit in the forest's cold glow, they read the same white as
+		// the true road's gold through the fog and the bloom - the fork showed two lit roads. The lit road is the way.)
+		B.Ellipsoid(DBDSection::DarkStone, Base + FVector(0, 0, 384), FVector(30, 30, 40), FQuat::Identity, 8, 5, DBDColor(60, 0, 60), 0.15f, LampSeed);
+		return;
+	}
 	// the flame: the warm wayfinding gold, big enough that a string of them reads down the road in the dark
 	B.Ellipsoid(DBDSection::Lamp, Base + FVector(0, 0, 392), FVector(34, 34, 48), FQuat::Identity, 8, 5, DBDColor(255, 255, 0), 0.0f, LampSeed);
 }
@@ -363,7 +406,7 @@ void FVeilwood::Scatter(const FIntPoint& Coord, const FBox2D& Bounds, FDBDMeshBu
 	for (int32 i = 0; i < Small; ++i)
 	{
 		const FVector2D P = Pick();
-		if (FMath::Abs(P.X / 100.0f - RoadX(P.Y / 100.0f)) < 5.0f && R.Chance(0.9f)) continue;
+		if ((FMath::Abs(P.X / 100.0f - RoadX(P.Y / 100.0f)) < 5.0f || FalseRoadDist(P.X / 100.0f, P.Y / 100.0f) < 4.0f) && R.Chance(0.9f)) continue;
 		const FVector G = GroundAt(P.X, P.Y);
 		const float Roll = R.Float();
 		if (Roll < 0.45f)
@@ -410,6 +453,27 @@ void FVeilwood::Scatter(const FIntPoint& Coord, const FBox2D& Bounds, FDBDMeshBu
 			const float Xm = RoadX(Ym) + Side * 5.2f;
 			if (!NearVeil(Bounds, Xm, Ym, 1.0f)) continue;
 			Lantern(B, GroundAt(M(Xm), M(Ym)), k);
+		}
+	}
+	// the false road's lamps: the same posts, gone out - a road no one keeps, and not the way
+	{
+		const TArrayView<const FVector2D> P = FalseRoad();
+		float Next = 14.0f;     // the first clear of the Lantern Road's own lamps
+		float Arc = 0.0f;
+		int32 k = 0;
+		for (int32 i = 0; i + 1 < P.Num(); ++i)
+		{
+			const FVector2D A = P[i], D = P[i + 1] - P[i];
+			const float Len = D.Size();
+			const FVector2D Side(-D.Y / Len, D.X / Len);
+			while (Next <= Arc + Len)
+			{
+				const FVector2D Q = A + D * ((Next - Arc) / Len) + Side * ((k & 1) ? 4.6f : -4.6f);
+				if (NearVeil(Bounds, Q.X, Q.Y, 1.0f)) Lantern(B, GroundAt(M(Q.X), M(Q.Y)), 7000 + k, true);
+				Next += 18.0f;
+				++k;
+			}
+			Arc += Len;
 		}
 	}
 }
