@@ -177,7 +177,7 @@ The opening region. Auren wakes here, in a crater, beside a cold lantern.
 
 **Story function:** Disorientation. The Light system and death are introduced through experience. The controls are never put on screen in play; they are a Controls screen in the main and pause menus.
 
-**Key events:** Soren watches from his ridge (silent). The Debris Arch Grace: light descends and gives Auren the **Beam**. A silent memory of Soren laughing in the Ember Quarter, when it was a street of lit windows.
+**Key events:** Soren watches from his ridge (silent). The Debris Arch Grace: light descends and gives Auren the **Beam**. A silent memory of Soren laughing in the Ember Quarter, when it was a street of lit windows — where the road crosses its fountain plaza, a minute before he watches from the ridge.
 
 **Traces of Soren:** the cold lantern (Auren can take it), two sets of footprints north of the crater (the smaller stops partway — he was carried), Soren's worn post on the ridge, a paired-wing relief on the way out.
 
@@ -193,7 +193,7 @@ The middle region. Dense, obscured, hostile.
 
 **Story function:** The Corrupts and the purification choice. Soren speaks for the first time. Memories show Auren and Soren together, before the fall.
 
-**Key events:** The first Corrupt (destroy or purify). Soren steps between Auren and the Kneeling Grove Corrupt. The Fork Grace: a Corrupt rises and steps aside, and Auren is given **Light Step**. Memories: the Oath (the first lantern lit hand to hand, in the Drowned Chapel) and Teaching (Soren steadying Auren's Beam at the Standing Stones).
+**Key events:** The first Corrupt (destroy or purify). Soren steps between Auren and the Kneeling Grove Corrupt. The Fork Grace: a Corrupt rises and steps aside, and Auren is given **Light Step**. Memories, both on the Lantern Road before the grove: the Oath (the first lantern lit hand to hand, at the first Lantern Clearing) and Teaching (Soren steadying Auren's Beam, at the clearing below the Lantern Titan).
 
 **Enemy composition:** Lurkers, Spitters (the Spore Marsh), Corrupts.
 
@@ -207,7 +207,7 @@ The late-game region. Grand, austere, the record of the fall.
 
 **Story function:** The full truth. Three Echo memories (the Vigil, the Refusal, the Fall), Soren's revelation, the Sickness memory (the first black veins at his wrist, hidden in his sleeve).
 
-**Key events:** The three Echoes and the revelation; the frozen forms wake and scatter the Lurkers, and Auren is given **Sanctum**.
+**Key events:** Along the processional way, in order: the Sickness (the plaza's west steps), the Vigil (the Chapter House), the Refusal (the Passing Door), the Fall (before the altar), then Soren's revelation; the frozen forms wake and scatter the Lurkers, and Auren is given **Sanctum**.
 
 **Enemy composition:** Lurkers, Spitters (around the Library of Names), Corrupts.
 
@@ -423,12 +423,14 @@ Minimal. The game communicates through the world. No numbers are shown.
 |---|---|
 | Light | Screen-edge vignette and Auren's own glow |
 | Interact | A one-word prompt when facing something ("Kneel", "Take the lantern") |
-| A new ability | Its name and its keys, upper third, fading on its own |
+| A new ability | Its name, its keys and what it does, upper third, fading on its own (the Beam's says that held on a Corrupt it purifies: the choice the ending turns on is taught in play) |
+| Objective | One line in the top-right corner, and a small gold marker that walks the road ahead of Auren; while an ambush holds him, "Drive back the dark" |
 | Subtitles | Soren's lines and narrative lines; captions above characters |
 | Death | A line on black (section 7.2) |
 | End | The end card |
 
-No ammo, kill counter, score, or quest markers.
+No ammo, kill counter or score. The objective line and its marker were added at the user's request (2026-11-23): they
+follow the road, and the road carries every beat the ending depends on, in story order ([STORYPATH.md](STORYPATH.md)).
 
 ### 12.3 Menus
 

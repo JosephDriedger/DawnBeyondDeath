@@ -2,6 +2,9 @@
 
 **All cutscenes are in-engine (no pre-rendered video). Camera control is taken from the player during cutscene sequences and returned at the start of gameplay sections.**
 
+*Where each beat now plays, and in what order on the road, is in [STORYPATH.md](STORYPATH.md) (2026-12-19). Scenes 18–20b are
+superseded by [FINALE.md](FINALE.md).*
+
 **Characters:**
 - **Auren** — Angel of Light. Silent. The player character.
 - **Soren** — The Hollow. Former Angel. Once Auren's companion. The antagonist.
@@ -304,6 +307,8 @@ Auren moves through it. The camera returns to player control after the establish
 **[GAMEPLAY]**
 
 As Auren moves through the Cathedral, Echo memories trigger at specific locations — the clearest pre-game fragments yet.
+*(As built: the Vigil in the Chapter House, the Refusal at the Passing Door, the Fall before the altar — in that order on
+the processional way, STORYPATH.md §3.3.)*
 
 **Echo 1** — Near the empty pedestals: Auren and Soren standing together in this same hall, when it was lit. Brief. They are speaking but there is no audio — only image.
 

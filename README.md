@@ -222,9 +222,12 @@ Press the backtick key (`) in a running game to open the console, then:
 | `DBDRefill` | Full Light and health |
 | `DBDMercy <purified> <destroyed>` | Decides which ending the run earns (more purified = Purification) |
 
-Where to look: Soren's memories are in Ashen Rise (-1100, 400, the Ember Quarter plaza), Veilwood (-900, -200 the Drowned Chapel;
--1000, 700 the Standing Stones), the Cathedral (-700, -550, the Library of Names). `DBDGoto Dawn` then walk east to the
-Dawn Terrace for the fight. See SOREN.md and FINALE.md.
+Where to look: everything the ending leans on is on the road, in story order ([STORYPATH.md](STORYPATH.md)). Soren's
+memories: Ashen Rise (13, 430, where the road crosses the Ember Quarter's fountain plaza), Veilwood (0, -1000 the first
+Lantern Clearing; 22, 0 the clearing below the Titan), the Cathedral (870, -6, the plaza's west steps). The Cathedral's
+Echoes: the Chapter House (572, 0), the Passing Door (400, -4), before the altar (212, -14). `DBDGoto Dawn` then walk
+east to the Dawn Terrace for the fight. See SOREN.md and FINALE.md. A test walk logs every beat (`DBDStory: beat`) and
+every objective it is given (`DBDObjective:`).
 
 ### Sound
 Every sound is synthesised (no external assets): `Tools/audio/make_audio.py` writes the WAVs, `import_audio.py` imports them to `/Game/Audio`, `Game/DBDAudio` plays them. See [AUDIO.md](AUDIO.md). Master volume is in Settings.
@@ -246,5 +249,5 @@ If prompted to rebuild C++ modules, click **Yes**.
 
 1. **Death Reveals Truth** — Every death surfaces something hidden. Death is not punishment.
 2. **Grace Interrupts Systems** — Something helps Auren he did not earn, at least once per region.
-3. **You Cannot Perfect Yourself** — Light drains passively. The final fight cannot be won. Self-reliance always falls short.
+3. **You Cannot Perfect Yourself** — Light drains passively. The final fight can be won, but the win costs something: what Auren wins depends on the mercy he showed ([FINALE.md](FINALE.md)). Self-reliance always falls short.
 4. **The World Reflects the Soul** — The environment, enemies, and ending respond to how the player played.

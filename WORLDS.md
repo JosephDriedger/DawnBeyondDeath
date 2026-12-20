@@ -47,6 +47,11 @@ Worlds are **data-driven and procedural, not hand-placed**, so they can be this 
   levels — and every region reads the same **MPC_WorldState** so Light, Repentance and Grace can restyle it live.
 
 ### 0.4 Wayfinding without markers (no quest markers, no HUD arrows)
+*Superseded in part (2026-11-23): at the user's request each region has an objective panel and a gold waymarker that walks
+the road ahead of Auren (`FDBDRegionDef::Objectives`, `DBDObjectives`). The world-side wayfinding below still does the
+work; the marker confirms it. Since 2026-12-19 the road also carries the story: every beat the ending leans on is on it,
+in story order, and named by an objective ([STORYPATH.md](STORYPATH.md)).*
+
 1. **Beacons** — one tall, unmistakable silhouette at the far end of the route (see each region).
 2. **Shrines** — warm lights. Auren always sees the next shrine before his Light runs out (see 0.6).
 3. **Roads** — an old paved way always exists; it is the safe (but not shortest, and not richest) route.
@@ -60,7 +65,7 @@ Worlds are **data-driven and procedural, not hand-placed**, so they can be this 
   has one every 18 m, alternating sides, so through the fog the next two or three always show; Auren wakes on that road.
 - **Veilwood's north sky is brighter**, so the canopy gaps show which way the Root Cathedral lies.
 - **Story beats that matter are not skippable.** The Cathedral's west doors stay shut until Soren's revelation and say where to
-  go ("Something waits at the altar, at the heart of the nave"); the revelation's trigger spans the nave. Lines that only make
+  go ("Something waits at the altar, at the east end of the nave"); the revelation's trigger spans the nave. Lines that only make
   sense afterwards wait for it too (`RequiresBeat` on gates and dialogue triggers).
 - **Abilities are never silent.** If a region's safety net grants one the player walked past (going round the Debris Arch), the
   HUD names it and its key a few seconds after arrival.
@@ -160,7 +165,7 @@ gold-white as the one warm colour that moves.
 | E | **Sunken Aqueduct** | (−900…+500, −300, +18 top) | A 1.4 km arcade over a dry ravine. Walk the top (exposed, vistas) or the ravine floor (nests). A collapsed span leads down. | Long traversal set-piece; alternative route around the sealed passage |
 | F | **The Undercroft** | (−600, −350, −25) | Cistern halls under the aqueduct: pillared, dry, echoing. Shrine S3, Echo memory #2 ("a hand held out"). | Risk/reward, first "inside" |
 | G | **The Fallen Colossus** | (700, −100, +25) | A 260 m fallen giant Angel, on its side in a sea of ash. Climb the hand, cross the chest cavity (light falls through the ribs), reach the raised wing. Shrine S4 on the wing. | **The** landmark; best vista; visible from the crater |
-| H | **Ember Quarter** | (−1100, +400, 0) | A collapsed district: streets, 2–3 storey shells with enterable rooms, a dry fountain plaza, hanging laundry-cloth still burning slowly. Densest Lurkers. Shrine S5 in the plaza. Echo memory #3 ("Soren laughing"). | Dense exploration; danger |
+| H | **Ember Quarter** | (−15, +430, road level) | A collapsed district: streets, 2–3 storey shells with enterable rooms, a dry fountain plaza, hanging laundry-cloth still burning slowly. Shrine S5 in the plaza. **On the Processional Way** (moved 2026-12-19 from (−1100, +400), 1.1 km off the road): the road is its main street, the plaza opens on its west side, and Soren laughing (SOREN.md beat B) plays where the road crosses it. | Memory on the road; danger |
 | I | **Cinder Fields / Soren's Ridge** | (400…1300, +300…+900), ridge (1100, +800, +80) | A glassed plain fissured with ember-cracks, obelisks for cover. The ridge rises on its east edge. | STORY Scene 3: **Soren watches** |
 | J | **Hollow Grove** | (−400, +900, +6) | Bone-white dead trees around a still pool; beyond it the **Empty Choir** — rows of stone benches facing north with empty armour on them. Shrine S6. | Quiet, eerie; hidden lore in the world |
 | K | **Debris Arch** | (0, +1250, +30) | An enormous arch blocked with rubble. | STORY Scene 5: **Grace 2** — light descends, the stones settle, a path opens |
@@ -169,8 +174,8 @@ gold-white as the one warm colour that moves.
 
 ### 1.4 Routes
 - **Main road (≈ 3.1 km, ~12 min):** Crater → Ash Steps → Processional Way → Colonnade (die once / Grace 1) → Central
-  Ruins Hub → Soren's ridge sighting → Debris Arch (Grace 2) → Gate of Ash.
-- **West loop (optional, ~+35 min):** Echo Alcove → Aqueduct → Undercroft → Ember Quarter → Hollow Grove → back on the road.
+  Ruins Hub → Ember Quarter (Soren laughing) → Soren's ridge sighting → Debris Arch (Grace 2) → Gate of Ash.
+- **West loop (optional, ~+35 min):** Echo Alcove → Aqueduct → Undercroft → Hollow Grove → back on the road.
 - **East loop (optional, ~+25 min):** Watchtower → Colossus → Cinder Fields → Soren's ridge.
 - **Alternative to the sealed passage** (so a player who never dies is never stuck): the Aqueduct/Undercroft
   route re-emerges north of the Colonnade. Additionally, Grace 1 also fires on a **time gate** (10 min in-region) and
@@ -186,6 +191,8 @@ gold-white as the one warm colour that moves.
 3. *Soren Watches* — cutscene when Auren first crosses the Cinder Fields' western edge (or from the road as he
    passes the ridge): Soren stands on the ridge, turns, walks into the dark. **Lurkers freeze while Soren is visible.**
 4. *First Death* — Colonnade. Memory flash (two figures in light); sealed passage cracks open.
+4b. *Laughing* (SOREN.md beat B) — the Ember Quarter's fountain plaza, on the road, a minute before Soren watches from
+   the ridge: the warm man first, then the cold one.
 5. *Grace: Ashen Rise* — Debris Arch.
 6. *Exit* — Gate of Ash.
 
@@ -196,7 +203,7 @@ gold-white as the one warm colour that moves.
 - **The Last Lamp** — a lamp still burning in a buried house in Ember Quarter; Repentance +.
 
 ### 1.7 Enemy plan
-Lurkers only. Nests at: Ash Steps ×3, Colonnade ×5 (arena), Aqueduct floor ×4, Undercroft ×3, Ember Quarter ×8,
+Lurkers only. Nests at: Ash Steps ×3, Colonnade ×5 (arena), Aqueduct floor ×4, Undercroft ×3, the western ruins ×8 (where the Ember Quarter stood),
 Cinder Fields ×5 (wandering), Hollow Grove ×2 (light-averse: keep to the edges). Roaming packs of 3 between
 regions at low density. No nests within 40 m of shrines.
 
@@ -254,20 +261,20 @@ to knee-height, the glow turns warm; low ⇒ canopy closes, fog rises to the che
 | C | **Lantern Clearings** (×5) | roughly every 500 m | Circular clearings with a stone lantern-shrine. | Rest / respawn |
 | B | **The Tangle** | (−200…+400, −500…−100) | Maze of root corridors and low ground fog; the classic "false paths" zone. | Navigation challenge; Lurker nests ×8 |
 | B2 | **Kneeling Grove** | (150, +300) | A clearing where a large Corrupt kneels facing a tree. First purification choice. **Soren appears here and intervenes.** | **Soren speaks for the first time.** Tests Auren |
-| D | **Drowned Chapel** | (−900, −200) | A half-sunken chapel in a black pool; wade in; Echo memory of Auren & Soren as companions (lighting a lantern together). | Echo memory #1 (Pre-fall) |
+| D | **Drowned Chapel** | (−900, −200) | A half-sunken chapel in a black pool; wade in. (Its memory — Auren & Soren lighting a lantern together, SOREN.md beat A — plays at the first Lantern Clearing on the road since 2026-12-19.) | Optional: the Bell-ringer, the Mirror |
 | E | **The Lantern Titan** | (300, 0, +90) | A hollow tree 60 m across; a spiral ramp climbs its inside to a canopy platform. | Best vista; **Beacon**; secret Echo (#2) at top |
 | F | **Canopy Walk** | y≈+700, z≈+30 | Root-bridges between titans at 30 m. Bypasses ground mazes; exposed. | Second layer; fast route for a bold player |
 | H | **Spore Marsh** | (900, +900) | Glowing swamp, slow movement, heavy Lurker presence; hidden shrine. | Optional danger/reward |
-| I | **Standing Stones** | (−1000, +700) | 12 monoliths carved with angels; Echo memory ("a promise made", #3). | Optional memory |
+| I | **Standing Stones** | (−1000, +700) | 12 monoliths carved with angels. (Its memory, Teaching, plays at the Lantern Clearing below the Titan, on the road, since 2026-12-19.) | Optional place |
 | J | **The Withered Orchard** | (700, +1200) | Rows of dead fruit trees, ghostly; a group of Corrupts ("harvesters") standing still among the rows. | Moral set-piece (purify a group) |
 | K | **The Root Cathedral** | (0, +1400) | A natural nave of roots and trunk-pillars — foreshadowing the real Cathedral; the exit gate is a door of grown wood and stone. | Exit → Cathedral |
-| Grace 3 | **The Fork** | (−100, +1000) | At the false-road fork a Corrupt steps aside and clears the true path — unasked. | **Grace: Veilwood** |
+| Grace 3 | **The Fork** | (−15, +985) | The road divides at the fifth Lantern Clearing: the true road runs on north under gold lamps, a false one turns north-west under lamps long gone out, and Lurkers come down it. A Corrupt kneeling between the ways rises and steps into their path — unasked. | **Grace: Veilwood** (Light Step) |
 
 ### 2.4 Corrupt scenes (10, all authored)
 1. **Kneeling Grove** — kneels before a tree; Soren watches; the first purification. 2. **The Sentry** — stands
-still on the road, turns to follow. 3. **Weeping Pair** — two Corrupts embracing. 4. **The Sleeper** —
-lying at a lantern; leave or free. 5. **Orchard Harvesters** ×4. 6. **The Bell-ringer** — rings a
-rotted bell in the chapel. 7. **The Guardian** — blocks the Canopy Walk stair. 8. **Drowned**
+still on the road north of the grove, turns to follow. 3. **Weeping Pair** — two Corrupts embracing. 4. **The Sleeper** —
+lying at the fourth lantern, north of the grove; leave or free. 5. **Orchard Harvesters** ×4. 6. **The Bell-ringer** — rings a
+rotted bell in the chapel. 7. **The Guardian** — under the Canopy Walk, off the road. 8. **Drowned**
 — in the pool, only the head above water. 9. **The Mirror** — faces a still pool, will not look up. 10. **The Fork Corrupt** — Grace event.
 Each can be **destroyed** (Pulse — quick, Repentance ↓; stays dark, dissolves into dark particles) or **purified** (Beam held to 0 —
 Repentance ↑). **Purification changes the Corrupt's colour:** the dark violet-grey armour bleeds to warm white-gold from the gold
@@ -276,8 +283,11 @@ and the ground around them restores. Freed Corrupts that appear later (the Break
 
 ### 2.5 Story beats → places
 - First Corrupt + purification choice: Kneeling Grove. **Soren intervenes** (see DIALOGUE.md §2).
-- Echo memories of Auren & Soren together: Drowned Chapel, Lantern Titan summit, Standing Stones.
+- Memories of Auren & Soren together, on the road: the Oath at the first Lantern Clearing, Teaching at the clearing
+  below the Titan (both before the grove, so Soren's first words land on a man the player has seen).
 - Grace 3: The Fork.
+- *As built 2026-12-19* ([STORYPATH.md](STORYPATH.md) §3.2): the first Corrupt on the road is the Kneeling Grove's; the
+  Sentry and the Sleeper wait north of it; Soren's later lines wait until he has spoken there.
 
 ### 2.6 Secrets
 The hidden shrine in the marsh; a **still Corrupt** at the Titan's roots who was never hostile; a tunnel under the
@@ -335,19 +345,26 @@ is the entry court. Coordinates below are metres.)
 | — | **Eastern Gate** | (+1150, 0) | 30 m doors, ajar. | Entry |
 | CE/CW | **Cloister Courts** | (±800, ±500) | Four colonnaded courts with dead gardens; one **white flower** that survives if Repentance is high. | Quiet space; Repentance readout |
 | I | **Weighing Hall** | (+200, +550) | Hall of giant scales; empty pans. | Puzzle-free wander; Lurker nests |
-| M1 | **Chapter House** | (+400, +550) | Octagonal room. **Echo memory 1 — The Vigil**: Auren and Soren keep watch as Soren's death approaches. | Cathedral memory 1 |
+| M1 | **Chapter House** | (+560, 0) | Octagonal room on the processional way, a door east and west; the road runs through it. **Echo memory 1 — The Vigil**: Auren and Soren keep watch as Soren's death approaches. (Moved 2026-12-19 from (+400, +550).) | Cathedral memory 1 |
 | Nave | **The Nave** | (0, 0…, 0) | The 400 m × 80 m central hall, columns in double rows, frozen forms in the walls. The main axis. | Central spine |
 | — | **Altar of Passing** | (−? see §3.4) | The chancel at the end of the nave, an empty stone altar under the vault's largest oculus. | Revelation scene |
 | T | **Bell Tower** | (+350, −550, +180) | 400-step climb; vistas of the whole precinct; the bell is silent (clapper removed). **Grace 4 hint.** | Vista; beacon |
 | L | **Library of Names** | (−700, −550) | Stacks of stone tablets, each with a name scratched out. A labyrinth. | Exploration; Lurker/Corrupt nests |
 | R | **Refectory** | (+50, −550) | Long tables, hollow armour seated. | Environmental storytelling |
 | C1 | **Ossuary of Light** | (−200, −250, −30) | Crypt L1: alcoves where light once was stored; shrine. | Shrine; secrets |
-| M2 | **The Passing Door** | (0, −250, −60) | Crypt L2: a door that opens onto nothing. **Echo memory 2 — The Refusal**: Soren steps back from the door. | Cathedral memory 2 |
+| M2 | **The Passing Door** | (+400, −22, 0) | A door filled with light, standing alone beside the processional way, facing it: it opens onto nothing. **Echo memory 2 — The Refusal**: Soren steps back from the door. (Raised 2026-12-19 from Crypt L2, 266 m off the road and 62 m down.) | Cathedral memory 2 |
 | M3 | **The Altar** | (−? / east end) | **Echo memory 3 — The Fall**: Soren takes Auren's light; Auren goes dark. | Cathedral memory 3 → **Soren's revelation** |
 | Ch | **Choir & Loft** | (−600, 0, +30) | Triforium walkway above the west half. | Exit staging |
 | WG | **Western Gate** | (−1150, 0) | Exit → Breaking Dawn. | Exit |
 
 ### 3.4 Order of play (three sequential memories, then the revelation)
+*As built 2026-12-19 ([STORYPATH.md](STORYPATH.md) §3.3):* the memories are not gated by locked stairs; they are
+in story order **on the processional way**, so walking it plays them in order: east gate → Plaza (ambush) → the
+plaza's west steps (**the Sickness**, SOREN.md beat F) → the way (ambush) → the Chapter House (**the Vigil**) → the
+Passing Door (**the Refusal**) → before the altar at the nave's east end (**the Fall**) → Soren, already there (**the
+revelation**; the west doors open) → the two plinths (his regret) → the choir (ambush; **Grace 4**, Sanctum) → west
+gate (ambush). The plan below is kept for its intent.
+
 The cathedral has one **required spine** and a large amount of optional space around it:
 1. East gate → Plaza → (free exploration of cloisters/halls) → **Memory 1** at the Chapter House (required to unlock the
    Crypt stair).
@@ -437,7 +454,7 @@ A few remnant Lurkers in the first third, then none. After the Grace event, none
 - [~] Per-region atmosphere (sky dome, fog, sun + fill light, drifting motes). Repentance / Light response still to wire
 - [~] Landmark generators: Ashen Rise (crater, echo alcove, watchtower, colonnade, aqueduct, colossus, ember quarter, obelisks, hollow grove, debris arch, gate, Ember Spire), Veilwood (lantern clearings, chapel, Lantern Titan, standing stones, orchard, root cathedral, canopy walk, marsh), Cathedral (nave, plaza, gates, cloisters, halls, bell tower, library, crypts, choir), Breaking Dawn (terrace, thresholds, lake, stillness, last road, dawn terrace). Undercroft interiors, the Debris Arch rubble and other dynamic set-pieces are still static
 - [x] Encounter spawners: shrines, Lurker nests (never within 40 m of a shrine), Corrupt scenes, exit gates
-- [~] Story director (`UDBDStoryDirector` + `FDBDRegionDef::SorenScenes`/`GraceEvents`/`CorruptGraceScenes`) — Ashen Rise's Soren Watches (Scene 3), Grace 1 (Scene 4/5), Veilwood's Soren Intervenes (Scene 9, canon line at the Kneeling Grove), Veilwood's Grace 3/Scene 10 (the ForkCorrupt rises and steps into the blocking Lurkers - `ADBDCorruptGraceScene`), the Cathedral's Soren's Revelation/Scene 14 (all four canon lines, `SorenScenes` now supports a spoken line sequence via `ExtraLineIds`) plus Grace 4/Scene 15 (`ADBDLightGraceEvent` now optionally speaks a line alongside its Light restore), and the Breaking Dawn's Scene 18 opening (Soren waits at the Dawn Terrace, speaks the canon line, then `SorenScenes` can now call `ASorenCharacter::BeginBossFight()` instead of having him walk off, via `bBeginBossFightAfterLines`) are wired. The Cathedral's revelation is gated on reaching the Altar rather than "after Echo 3" until Echo memory vignettes exist.
+- [~] Story director (`UDBDStoryDirector` + `FDBDRegionDef::SorenScenes`/`GraceEvents`/`CorruptGraceScenes`) — Ashen Rise's Soren Watches (Scene 3), Grace 1 (Scene 4/5), Veilwood's Soren Intervenes (Scene 9, canon line at the Kneeling Grove), Veilwood's Grace 3/Scene 10 (the ForkCorrupt rises and steps into the blocking Lurkers - `ADBDCorruptGraceScene`), the Cathedral's Soren's Revelation/Scene 14 (all four canon lines, `SorenScenes` now supports a spoken line sequence via `ExtraLineIds`) plus Grace 4/Scene 15 (`ADBDLightGraceEvent` now optionally speaks a line alongside its Light restore), and the Breaking Dawn's Scene 18 opening (Soren waits at the Dawn Terrace, speaks the canon line, then `SorenScenes` can now call `ASorenCharacter::BeginBossFight()` instead of having him walk off, via `bBeginBossFightAfterLines`) are wired. The Cathedral's revelation fires on reaching the Altar; since 2026-12-19 the Fall's trigger is on the road 50 m before it, so Echo 3 plays first (STORYPATH.md).
   - `ASorenCharacter` already has the boss-phase state machine in C++ (`Phase`, `BeginBossFight`, `ScriptedLossThreshold`, `OnScriptedLossTriggered`, `OnFinishingMoveStarted`, `OnFightResolved`) from an earlier pass, but per its own header comment the moment-to-moment attack AI during `Engaged` is Blueprint's job (`BP_Soren`), unverified from this pass. Still not wired: that attack AI (if missing), Auren's scripted-loss reaction, Grace 5/the dawn (Scene 19), and both endings (Scene 20a/20b). Region-transition beats are also not wired.
-- [~] Echo memory vignettes (`FDBDRegionDef::MemoryEchoScenes` / `ADBDMemoryEchoScene`) — silent two-figure ghost-walk vignettes, reusing `BP_EchoActor` for the Auren ghost and a collision-disabled `BP_Soren` with the `MI_EchoGhost` material applied at runtime for the Soren ghost (no dedicated "ghost Soren" asset exists). Wired: Veilwood's Scene 8 (Drowned Chapel) and the Cathedral's three Scene 13 Echoes (Vigil/Refusal/Fall). These are approximate readings, not authored choreography, and true story-order sequencing (e.g. gating the Fall on the first two having fired) isn't enforced - see each entry's own comment in `DBDRegion_Veilwood.cpp`/`DBDRegion_Cathedral.cpp`. Ashen Rise has no memory Echo (WORLDS.md never calls for one there).
+- [~] Echo memory vignettes (`FDBDRegionDef::MemoryEchoScenes` / `ADBDMemoryEchoScene`) — silent two-figure ghost-walk vignettes, reusing `BP_EchoActor` for the Auren ghost and a collision-disabled `BP_Soren` with the `MI_EchoGhost` material applied at runtime for the Soren ghost (no dedicated "ghost Soren" asset exists). Wired: Veilwood's Scene 8 (Drowned Chapel) and the Cathedral's three Scene 13 Echoes (Vigil/Refusal/Fall). These are approximate readings, not authored choreography. Story order comes from the road: since 2026-12-19 all three stand on the processional way in order (Chapter House, Passing Door, before the altar; STORYPATH.md), so walking it plays them in order. Ashen Rise has no memory Echo (WORLDS.md never calls for one there).
 - [~] UI in C++ (`ADBDHUD` + `UDBDDialogueSubsystem`) — subtitles, death screen, pause and interact prompts are in; HUD vignette and title screen are not

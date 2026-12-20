@@ -117,7 +117,7 @@ Delivery: measured, unsettled — for the first time he does not have the answer
 ### 3.4 Aftermath (new, optional)
 | Id | Trigger | Text |
 |---|---|---|
-| `Cath.Soren.07` | Leaving the Chapter House, where the Vigil Echo plays | "You kept watch. I remember. I wish I had been worth it." |
+| `Cath.Soren.07` | At the two plinths in the nave, after the revelation (it was at the Chapter House, before he had spoken at all; STORYPATH.md 1.2) | "You kept watch. I remember. I wish I had been worth it." |
 | `Cath.Soren.05` | Grace 4 fires; the forms light and the Lurkers scatter | "…I did not do that." |
 | `Cath.Soren.06` | Auren reaches the West Gate | "The last of it is out there. It's brighter than I remember." |
 

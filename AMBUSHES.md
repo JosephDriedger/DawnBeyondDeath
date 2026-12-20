@@ -43,7 +43,7 @@ Difficulty climbs inside each region and across the game, and each ambush comes 
 | **Ashen Rise** (Pulse; Beam at the Debris Arch) | 1 · The Ash Steps | y −1100 | 3 L | Learn Pulse: keep them off |
 | | 2 · Before the Colonnade | y −650 | 4 L → 4 L | Two waves; watch the Light |
 | | 3 · The Aqueduct floor | y −150 | 4 L → 4 L | Longer waves, Light running down |
-| | 4 · Edge of the Cinder Fields | y +330 | 4 L → 4 L → 3 L | Three waves, before Soren watches |
+| | 4 · The Ember Quarter (was "Edge of the Cinder Fields": the Quarter moved onto the road, STORYPATH.md) | y +330 | 4 L → 4 L → 3 L | Three waves, before Soren laughs and Soren watches |
 | | 5 · Below the Gate of Ash | y +1430 | 5 L → 5 L | Beam, just given |
 | **Veilwood** (Light Step at the Fork; Spitters) | 1 · The Threshold roots | y −1200 | 4 L | The forest drains faster: be quick |
 | | 2 · Among the lamps | y −750 | 3 L + 1 S → 4 L | First Spitter: pop bolts with Pulse |
