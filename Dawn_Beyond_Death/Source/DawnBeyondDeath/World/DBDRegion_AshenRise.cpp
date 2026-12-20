@@ -43,7 +43,7 @@ namespace
 				{TEXT("AR_S2_EchoAlcove"), M2(-700, -950)},
 				{TEXT("AR_S3_Undercroft"), M2(-600, -350)},
 				{TEXT("AR_S4_ColossusWing"), M2(760, -60)},
-				{TEXT("AR_S5_EmberPlaza"), M2(-1100, 400)},
+				{TEXT("AR_S5_EmberPlaza"), M2(EmberX() + 14.0f, EmberY + 26.0f)},     // in the fountain plaza, 20 m off the road
 				{TEXT("AR_S6_HollowGrove"), M2(-400, 930)},
 				{TEXT("AR_S7_Road"), M2(60, -20)},
 				{TEXT("AR_S8_Watchtower"), M2(650, -880)},
@@ -54,7 +54,7 @@ namespace
 			Nest(-180, -560, 5); Nest(150, -520, 5); Nest(-60, -640, 4); Nest(110, -430, 4); Nest(-200, -450, 4);   // Colonnade x5
 			Nest(-500, -290, 3); Nest(-100, -310, 3); Nest(250, -300, 3); Nest(-800, -290, 3);   // Aqueduct floor x4
 			Nest(-620, -360, 3); Nest(-560, -330, 3); Nest(-650, -320, 3);                       // Undercroft x3
-			for (int32 i = 0; i < 8; ++i)                                                        // Ember Quarter x8
+			for (int32 i = 0; i < 8; ++i)                                                        // packs in the western ruins (where the Ember Quarter stood before it moved to the road)
 			{
 				Nest(-1250 + (i % 4) * 110, 250 + (i / 4) * 320, 4);
 			}
@@ -89,8 +89,10 @@ namespace
 			// SOREN.md 3.1 - his post on the ridge: a bench-stone worn on one side. He chose this place to stand.
 			KeepsakeLanterns.Add({M2(1097, 797.5f), false, 35.0f, EDBDKeepsake::PostStone});
 
-			// SOREN.md beat B (Laughing): the Ember Quarter fountain plaza, when it was a street of lit windows
-			MemoryVignettes.Add({TEXT("Ash.MemLaughing"), TEXT("Laughing"), M2(-1100, 400), M(16), 0.0f, FVector2D(M(4), 0.0f)});
+			// SOREN.md beat B (Laughing): the Ember Quarter fountain plaza, when it was a street of lit windows. The Quarter
+			// stands on the Processional Way (STORYPATH.md 3.1): the trigger spans the road where it crosses the plaza, so
+			// everyone who walks the road sees him laugh, a minute before he is a figure on the ridge.
+			MemoryVignettes.Add({TEXT("Ash.MemLaughing"), TEXT("Laughing"), M2(RoadX(EmberY) - 6.0f, EmberY), M(30), 0.0f, FVector2D(M(4), 0.0f)});
 
 			GraceEvents.Add({TEXT("Ash.Grace1"), M2(0, 1250), EGraceTriggerCondition::PlayerProximity, M(30), 0.25f,
 			                 NAME_None, EDBDAbility::Beam});
@@ -108,15 +110,18 @@ namespace
 			Ambush(TEXT("Ash1"), NSLOCTEXT("DBDAmbush", "Ash1", "The Ash Steps"), -1100.0f, {{3}});
 			Ambush(TEXT("Ash2"), NSLOCTEXT("DBDAmbush", "Ash2", "Before the Colonnade"), -650.0f, {{4}, {4}});
 			Ambush(TEXT("Ash3"), NSLOCTEXT("DBDAmbush", "Ash3", "The Aqueduct Floor"), -150.0f, {{4}, {4}});
-			Ambush(TEXT("Ash4"), NSLOCTEXT("DBDAmbush", "Ash4", "Edge of the Cinder Fields"), 330.0f, {{4}, {4}, {3}});
+			Ambush(TEXT("Ash4"), NSLOCTEXT("DBDAmbush", "Ash4", "The Ember Quarter"), 330.0f, {{4}, {4}, {3}});
 			Ambush(TEXT("Ash5"), NSLOCTEXT("DBDAmbush", "Ash5", "Below the Gate of Ash"), 1430.0f, {{5}, {5}});
 
 			Objectives = {
 				{NSLOCTEXT("DBDObjective", "AshLeave", "Leave the crater"),
 				 NSLOCTEXT("DBDObjective", "AshLeaveDetail", "Follow the Processional Way north, to the Colonnade."),
 				 M2(RoadX(SealY), SealY), TEXT("Ash.PassageOpened")},
+				{NSLOCTEXT("DBDObjective", "AshQuarter", "Go on into the burning city"),
+				 NSLOCTEXT("DBDObjective", "AshQuarterDetail", "The road runs north through the Ember Quarter."),
+				 M2(RoadX(EmberY), EmberY), TEXT("Ash.MemLaughing"), M(40)},
 				{NSLOCTEXT("DBDObjective", "AshArch", "Climb to the Debris Arch"),
-				 NSLOCTEXT("DBDObjective", "AshArchDetail", "The road runs on north through the burning city."),
+				 NSLOCTEXT("DBDObjective", "AshArchDetail", "The road climbs on north, out of the city."),
 				 M2(RoadX(DebrisArchY), DebrisArchY), TEXT("Ash.ArchOpened")},
 				{NSLOCTEXT("DBDObjective", "AshGate", "Pass the Gate of Ash"),
 				 NSLOCTEXT("DBDObjective", "AshGateDetail", "Beyond it, the Veilwood."),
@@ -132,6 +137,11 @@ namespace
 		static constexpr float SealY = -458.0f;
 		/** The Debris Arch over the road, choked with rubble until Grace 1 (m). */
 		static constexpr float DebrisArchY = 1250.0f;
+		/** The Ember Quarter (m): the Processional Way is its main street, and its fountain plaza opens on the west side of the
+		 *  road (STORYPATH.md 3.1; it stood 1.1 km west of the road, and no one who followed the road saw Soren laugh). */
+		static constexpr float EmberY = 430.0f;
+		static float EmberX() { return RoadX(EmberY) - 34.0f; }
+		static float EmberDist(float Xm, float Ym) { return FMath::Sqrt(FMath::Square(Xm - EmberX()) + FMath::Square(Ym - EmberY)); }
 
 		static float Slope(float Y)
 		{
@@ -176,10 +186,10 @@ namespace
 				const float Sea = Slope(Y) - 4.0f + DBDNoise::Fbm2D(X / 90.0f, Y / 90.0f, Seed + 31, 3) * 2.0f;
 				H = FMath::Lerp(H, Sea, 1.0f - SmoothStep(170.0f, 330.0f, R));
 			}
-			// H - Ember Quarter district
+			// H - Ember Quarter district: level across, climbing with the road it stands on
 			{
-				const float R = FMath::Sqrt(FMath::Square(X + 1100.0f) + FMath::Square(Y - 400.0f));
-				H = FMath::Lerp(H, Slope(400.0f) - 1.0f, 1.0f - SmoothStep(170.0f, 260.0f, R));
+				const float R = EmberDist(X, Y);
+				H = FMath::Lerp(H, Slope(Y) - 1.0f, 1.0f - SmoothStep(170.0f, 260.0f, R));
 			}
 			// I - Cinder Fields (glassed plain) and Soren's Ridge
 			{
@@ -219,7 +229,7 @@ namespace
 			float P = 1.0f - SmoothStep(4.6f, 6.4f, FMath::Abs(Xm - RoadX(Ym)));
 			P = FMath::Max(P, (1.0f - SmoothStep(38.0f, 58.0f, FMath::Sqrt(FMath::Square(Xm) + FMath::Square(Ym + 1400.0f)))));        // crater ring
 			P = FMath::Max(P, 1.0f - SmoothStep(0.85f, 1.0f, FMath::Max(FMath::Abs(Xm) / 118.0f, FMath::Abs(Ym + 550.0f) / 92.0f)));     // colonnade court
-			P = FMath::Max(P, 1.0f - SmoothStep(30.0f, 46.0f, FMath::Sqrt(FMath::Square(Xm + 1100.0f) + FMath::Square(Ym - 400.0f))));   // fountain plaza
+			P = FMath::Max(P, 1.0f - SmoothStep(30.0f, 46.0f, EmberDist(Xm, Ym)));   // fountain plaza
 			return P;
 		}
 
@@ -228,7 +238,7 @@ namespace
 			float Zone = 0.0f;
 			Zone = FMath::Max(Zone, 1.0f - SmoothStep(0.5f, 1.0f, FMath::Sqrt(FMath::Square((Xm - 850.0f) / 520.0f) + FMath::Square((Ym - 600.0f) / 330.0f))));
 			Zone = FMath::Max(Zone, 0.75f * (1.0f - SmoothStep(120.0f, 300.0f, FMath::Sqrt(FMath::Square(Xm - 700.0f) + FMath::Square(Ym + 100.0f)))));
-			Zone = FMath::Max(Zone, 0.5f * (1.0f - SmoothStep(150.0f, 280.0f, FMath::Sqrt(FMath::Square(Xm + 1100.0f) + FMath::Square(Ym - 400.0f)))));
+			Zone = FMath::Max(Zone, 0.5f * (1.0f - SmoothStep(150.0f, 280.0f, EmberDist(Xm, Ym))));
 			Zone = FMath::Max(Zone, 0.35f * SmoothStep(700.0f, 1500.0f, Ym));
 			const float Crack = FMath::Max(0.0f, DBDNoise::Ridged2D(Xm / 22.0f, Ym / 22.0f, Seed + 61, 3) - 0.62f) * 3.2f;
 			return FMath::Clamp(Crack * Zone, 0.0f, 1.0f);
@@ -283,7 +293,7 @@ namespace
 		{
 			float D = 0.18f + 0.25f * (DBDNoise::Fbm2D(Xm / 140.0f, Ym / 140.0f, Seed + 81, 3) * 0.5f + 0.5f);
 			D += 0.9f * (1.0f - SmoothStep(60.0f, 300.0f, FMath::Abs(Xm - RoadX(Ym))));
-			D += 1.2f * (1.0f - SmoothStep(150.0f, 330.0f, FMath::Sqrt(FMath::Square(Xm + 1100.0f) + FMath::Square(Ym - 400.0f))));
+			D += 1.2f * (1.0f - SmoothStep(150.0f, 330.0f, EmberDist(Xm, Ym)));
 			D += 0.8f * (1.0f - SmoothStep(80.0f, 300.0f, FMath::Sqrt(FMath::Square(Xm) + FMath::Square(Ym))));
 			return D;
 		}
@@ -348,7 +358,7 @@ float FAshenRise::CityDensity(float Xm, float Ym) const
 	D *= Outside(FMath::Abs(Xm - RoadX(Ym)), 30.0f, 70.0f);                   // the Processional Way stays open
 	D *= Outside(Dist(Xm, Ym, 0.0f, -1400.0f), 150.0f, 230.0f);               // the crater where he wakes
 	D *= Outside(Dist(Xm, Ym, 700.0f, -100.0f), 300.0f, 380.0f);              // the ash sea round the Colossus
-	D *= Outside(Dist(Xm, Ym, -1100.0f, 400.0f), 250.0f, 300.0f);             // the Ember Quarter has its own streets
+	D *= Outside(EmberDist(Xm, Ym), 250.0f, 300.0f);                          // the Ember Quarter has its own streets
 	D *= Outside(Dist(Xm, Ym, -400.0f, 900.0f), 170.0f, 230.0f);              // the Hollow Grove
 	D *= Outside(FMath::Max(FMath::Abs(Xm) / 130.0f, FMath::Abs(Ym + 550.0f) / 105.0f), 1.5f, 1.9f);   // the Colonnade court
 	{
@@ -595,7 +605,7 @@ void FAshenRise::Landmarks(const FBox2D& Bounds, FDBDMeshBuilder& B) const
 	if (NearAsh(Bounds, 0, -550, 150)) Colonnade(B);
 	if (NearAsh(Bounds, -180, -300, 850)) Aqueduct(B);
 	if (NearAsh(Bounds, 700, -100, 320)) Colossus(B);
-	if (NearAsh(Bounds, -1100, 400, 260)) EmberQuarter(B);
+	if (NearAsh(Bounds, EmberX(), EmberY, 260)) EmberQuarter(B);
 	if (NearAsh(Bounds, 850, 600, 560)) CinderObelisks(B);
 	if (NearAsh(Bounds, -400, 900, 150)) HollowGrove(B);
 	if (NearAsh(Bounds, 0, 1250, 90)) DebrisArch(B);

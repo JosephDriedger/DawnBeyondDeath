@@ -261,7 +261,7 @@ void FAshenRise::Colossus(FDBDMeshBuilder& B) const
 
 void FAshenRise::EmberQuarter(FDBDMeshBuilder& B) const
 {
-	const float Cx = -1100.0f, Cy = 400.0f;
+	const float Cx = EmberX(), Cy = EmberY;
 	const float Base = Slope(Cy) - 1.0f;
 	int32 Idx = 0;
 	for (int32 gx = -5; gx <= 5; ++gx)
@@ -274,8 +274,9 @@ void FAshenRise::EmberQuarter(FDBDMeshBuilder& B) const
 			const float Ym = Cy + gy * 42.0f + R.Range(-4, 4);
 			const float Dist = FMath::Sqrt(FMath::Square(Xm - Cx) + FMath::Square(Ym - Cy));
 			if (Dist < 44.0f || Dist > 230.0f) continue;           // the plaza in the middle is open
+			if (FMath::Abs(Xm - RoadX(Ym)) < 28.0f) continue;     // the Processional Way is its main street
 			if (R.Chance(0.22f)) continue;
-			const FVector G = FVector(M(Xm), M(Ym), M(Base));
+			const FVector G = FVector(M(Xm), M(Ym), M(Slope(Ym) - 1.0f));   // the floor climbs with the road (HeightM, H)
 			if (!B.Visible(G, 2600)) continue;
 			const float W = M(R.Range(13.0f, 20.0f)) * 0.5f, Dp = M(R.Range(12.0f, 19.0f)) * 0.5f;
 			const int32 Storeys = R.Int(1, 3);
