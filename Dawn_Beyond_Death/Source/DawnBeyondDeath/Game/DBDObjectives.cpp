@@ -87,12 +87,26 @@ DBDObjectives::FState DBDObjectives::Evaluate(const FDBDRegionDef& Def, const UD
 	Out.Index = CurrentIndex(Def, GI);
 	if (Out.Index == INDEX_NONE) return Out;
 
+	const FVector2D P(PlayerLoc.X, PlayerLoc.Y);
+
+	// steps Auren has walked past along the road (FDBDObjectiveSpawn::PassBy) let go
+	if (Def.Route.Num() >= 2)
+	{
+		const float PlayerArc = ProjectOntoRoute(Def.Route, P, TNumericLimits<float>::Max()).Arc;
+		while (Out.Index != INDEX_NONE && Def.Objectives[Out.Index].PassBy > 0.0f)
+		{
+			const FDBDObjectiveSpawn& Step = Def.Objectives[Out.Index];
+			const float TargetArc = ProjectOntoRoute(Def.Route, Step.Target, TNumericLimits<float>::Max()).Arc;
+			if (PlayerArc <= TargetArc + Step.PassBy) break;
+			Out.Index = Out.Index + 1 < Def.Objectives.Num() ? Out.Index + 1 : INDEX_NONE;
+		}
+		if (Out.Index == INDEX_NONE) return Out;
+	}
+
 	const FDBDObjectiveSpawn& Obj = Def.Objectives[Out.Index];
 	Out.bValid = true;
 	Out.Title = Obj.Title;
 	Out.Detail = Obj.Detail;
-
-	const FVector2D P(PlayerLoc.X, PlayerLoc.Y);
 	FVector2D Guide = Obj.Target;
 	Out.Distance = FVector2D::Distance(P, Obj.Target);
 

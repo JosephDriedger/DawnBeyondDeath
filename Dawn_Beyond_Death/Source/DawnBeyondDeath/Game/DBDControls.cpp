@@ -108,6 +108,27 @@ FName DBDControls::ActionFor(EDBDAbility Ability)
 	}
 }
 
+FText DBDControls::WhatFor(EDBDAbility Ability)
+{
+	for (const FControlGroup& Group : ControlGroups())
+	{
+		for (const FControlRow& Row : Group.Rows)
+		{
+			if (Row.Needs == Ability && Ability != EDBDAbility::None) return Row.What;
+		}
+	}
+	// Pulse is had from the start, so its row needs nothing: find it by its action
+	const FName Action = ActionFor(Ability);
+	for (const FControlGroup& Group : ControlGroups())
+	{
+		for (const FControlRow& Row : Group.Rows)
+		{
+			if (!Action.IsNone() && Action == FName(Row.Action)) return Row.What;
+		}
+	}
+	return FText::GetEmpty();
+}
+
 void SDBDControlsWidget::Construct(const FArguments& InArgs)
 {
 	const FDBDControlsBack OnBack = InArgs._OnBack;

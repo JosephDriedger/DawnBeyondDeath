@@ -139,6 +139,7 @@ void ACorruptCharacter::ExecutePurification(AActor* DamageCauser)
 	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
 	{
 		GI->RegisterCorruptPurified();
+		GI->RegisterStoryBeatFired(StoryId);      // a placed Corrupt is freed once (StoryId)
 	}
 
 	// Restore light to Auren
@@ -166,13 +167,19 @@ void ACorruptCharacter::ExecutePurification(AActor* DamageCauser)
 		}
 	}
 
-	// DIALOGUE.md 2.2/2.3 - the wind-through-wings caption and Soren's line, first purification only
+	// DIALOGUE.md 2.2/2.3 - the wind-through-wings caption and Soren's line, first purification only. Soren's line waits
+	// until he has spoken at the Kneeling Grove (his first words, STORY.md Scene 9): a Corrupt freed off the road before
+	// it must not put words in his mouth first.
 	if (UGameInstance* GI = GetGameInstance())
 	{
 		if (UDBDDialogueSubsystem* Dialogue = GI->GetSubsystem<UDBDDialogueSubsystem>())
 		{
 			Dialogue->TriggerLine(TEXT("Veil.Restore.01"), -1.0f, this);
-			Dialogue->TriggerLine(TEXT("Veil.Soren.02"));
+			const UDBDGameInstance* DBDGI = Cast<UDBDGameInstance>(GI);
+			if (DBDGI && DBDGI->HasStoryBeatFired(TEXT("Veil.SorenIntervenes")))
+			{
+				Dialogue->TriggerLine(TEXT("Veil.Soren.02"));
+			}
 		}
 	}
 
@@ -190,6 +197,7 @@ void ACorruptCharacter::ExecuteDestruction(AActor* DamageCauser)
 	if (UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance()))
 	{
 		GI->RegisterCorruptDestroyed();
+		GI->RegisterStoryBeatFired(StoryId);      // ...or ended once
 	}
 
 	// Decrease Repentance — threat removed

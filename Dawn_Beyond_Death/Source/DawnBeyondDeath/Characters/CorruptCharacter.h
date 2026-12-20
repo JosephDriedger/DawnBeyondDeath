@@ -60,6 +60,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dawn|Corrupt")
 	bool bStartKneeling = false;
 
+	/**
+	 * For a Corrupt placed in a region (FDBDCorruptSpawn), the story beat recorded when it is purified or destroyed:
+	 * "Corrupt.<Region>.<Scene>". The region does not raise it again once that beat is in the run, so one Corrupt counts
+	 * once toward the ending however often its ground streams back in. None for the risen of an ambush.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Dawn|Corrupt")
+	FName StoryId;
+
 	/** Play the melee attack clip. Damage lands on the clip's Strike event. Returns the clip length. */
 	UFUNCTION(BlueprintCallable, Category="Dawn|Corrupt")
 	float PlayAttackAnimation();

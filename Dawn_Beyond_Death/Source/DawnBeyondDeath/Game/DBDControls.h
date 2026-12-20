@@ -15,6 +15,9 @@ namespace DBDControls
 
 	/** The input action an ability is used with. */
 	DAWNBEYONDDEATH_API FName ActionFor(EDBDAbility Ability);
+
+	/** What an ability does, in the Controls screen's words ("Hold. Held on a Corrupt to the end, it purifies"). */
+	DAWNBEYONDDEATH_API FText WhatFor(EDBDAbility Ability);
 }
 
 DECLARE_DELEGATE(FDBDControlsBack);

@@ -194,6 +194,12 @@ struct FDBDObjectiveSpawn
 	/** Where the waymarker leads (cm, XY). It is reached along Route: the marker walks the road ahead of Auren toward it. */
 	FVector2D Target;
 	FName DoneBeat;
+	/**
+	 * A step the story wants seen but that must never hold Auren back (a memory on the road): once he is this far (cm)
+	 * further along the Route than its Target, it counts as done, so the marker never points back at what he walked past.
+	 * 0 = only its beat (or a later one's) ends it.
+	 */
+	float PassBy = 0.0f;
 };
 
 /** One wave of an ambush: what claws up out of the ground at once. */

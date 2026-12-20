@@ -50,6 +50,8 @@ void UDBDGameInstance::RegisterStoryBeatFired(FName BeatId)
 {
 	if (BeatId.IsNone() || FiredStoryBeats.Contains(BeatId)) return;
 	FiredStoryBeats.Add(BeatId);
+	// One line per beat, so a test walk shows which parts of the story it played (STORYPATH.md section 6).
+	UE_LOG(LogTemp, Display, TEXT("DBDStory: beat %s"), *BeatId.ToString());
 	OnStoryBeatFired.Broadcast(BeatId);
 }
 

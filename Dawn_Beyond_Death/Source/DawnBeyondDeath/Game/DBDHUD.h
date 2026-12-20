@@ -70,6 +70,8 @@ private:
 	TWeakObjectPtr<AActor> CaptionAnchor;
 	TWeakObjectPtr<class ADBDRegionActor> ObjectiveRegion;
 	float ObjectiveSearch = 0.0f;
+	/** The objective last written to the log (so a test walk shows the order a player is given them in). */
+	int32 LoggedObjectiveKey = INDEX_NONE;
 	bool bSorenFighting = false;
 	bool bPaused = false;
 };

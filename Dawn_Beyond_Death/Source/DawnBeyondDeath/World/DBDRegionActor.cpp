@@ -871,15 +871,20 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 			}
 		}
 	}
+	const UDBDGameInstance* RunGI = Cast<UDBDGameInstance>(World->GetGameInstance());
 	for (const FDBDCorruptSpawn& C : Def->Corrupts)
 	{
 		if (!InChunk(B, C.Pos) || !CorruptClass) continue;
+		// One Corrupt, one choice: freed or ended, it is not raised again when its ground streams back in (STORYPATH.md 1.5)
+		const FName StoryId(*FString::Printf(TEXT("Corrupt.%s.%s"), *Def->Id.ToString(), *C.Scene.ToString()));
+		if (RunGI && RunGI->HasStoryBeatFired(StoryId)) continue;
 		const FVector P = Def->GroundAt(C.Pos.X, C.Pos.Y, 130.0f);
 		AActor* A = World->SpawnActorDeferred<AActor>(CorruptClass, FTransform(FRotator(0, C.Yaw, 0), P), nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
 		if (!A) continue;
 		if (ACorruptCharacter* Cc = Cast<ACorruptCharacter>(A))
 		{
 			Cc->bStartKneeling = C.bKneeling;
+			Cc->StoryId = StoryId;
 		}
 		A->FinishSpawning(FTransform(FRotator(0, C.Yaw, 0), P));
 		Chunk.Spawned.Add(A);

@@ -75,7 +75,6 @@ void ADBDCorruptGraceScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Ot
 	if (bFired || !Cast<AAurenCharacter>(Other)) return;
 
 	ACorruptCharacter* Found = FindNearbyCorrupt();
-	if (!Found) return;
 
 	UGameInstance* GI = GetGameInstance();
 	UDBDStoryDirector* Director = GI ? GI->GetSubsystem<UDBDStoryDirector>() : nullptr;
@@ -84,9 +83,16 @@ void ADBDCorruptGraceScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Ot
 	bFired = true;
 	Corrupt = Found;
 
+	// The gift does not depend on the one who was meant to rise: freed or ended before Auren reached the fork (a Beam
+	// reaches further than this trigger), the light still comes, and the road past the Fork is fought with Light Step.
 	if (UDBDGameInstance* DBDGI = Cast<UDBDGameInstance>(GI))
 	{
 		DBDGI->UnlockAbility(GrantsAbility);
+	}
+	if (!Corrupt)
+	{
+		FreezeBlockedLurkers();
+		return;
 	}
 
 	// The Corrupt rises: stop its own AI so this scene alone drives it, undo the kneel-pose

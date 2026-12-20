@@ -195,6 +195,7 @@ public:
 				[
 					SAssignNew(AbilityHintText, STextBlock)
 					.Font(DBDUI::Font("Regular", 17, 120))
+					.Justification(ETextJustify::Center)
 					.ColorAndOpacity_Lambda([this]() { return FSlateColor(FLinearColor(0.85f, 0.82f, 0.76f, AbilityAlpha())); })
 					.ShadowOffset(FVector2D(1.0f, 1.0f))
 					.ShadowColorAndOpacity_Lambda([this]() { return FLinearColor(0.0f, 0.0f, 0.0f, 0.85f * AbilityAlpha()); })
@@ -515,7 +516,7 @@ private:
 
 	float AbilityElapsed = -1.0f;
 	static constexpr float AbilityFadeIn = 0.6f;
-	static constexpr float AbilityHold = 4.0f;
+	static constexpr float AbilityHold = 5.5f;      // the name, the keys and a line of what it does
 	static constexpr float AbilityFadeOut = 1.2f;
 
 	bool bDeathActive = false;
@@ -597,7 +598,11 @@ void ADBDHUD::HandleAbilityUnlocked(EDBDAbility Ability)
 	{
 		const FName Action = DBDControls::ActionFor(Ability);
 		const FText Keys = FText::Format(NSLOCTEXT("DBDHUD", "AbilityKeys", "{0}   /   {1}"), DBDControls::KeysFor(Action, false), DBDControls::KeysFor(Action, true));
-		HUDWidget->ShowAbilityNotice(DBDAbility::DisplayName(Ability), Keys);
+		// ...and what it does: the Beam's line is the only place in play that says it can free a Corrupt, and that choice
+		// decides the ending (STORYPATH.md 1.4)
+		const FText What = DBDControls::WhatFor(Ability);
+		HUDWidget->ShowAbilityNotice(DBDAbility::DisplayName(Ability),
+		                             What.IsEmpty() ? Keys : FText::Format(NSLOCTEXT("DBDHUD", "AbilityKeysWhat", "{0}\n{1}"), Keys, What));
 	}
 }
 
@@ -680,7 +685,13 @@ void ADBDHUD::UpdateObjectives(float DeltaTime)
 		? DBDObjectives::Evaluate(*Def, Cast<UDBDGameInstance>(GetGameInstance()), Auren->GetActorLocation())
 		: DBDObjectives::FState();
 
-	Layer.SetObjective(State.bValid ? HashCombine(GetTypeHash(Def->Id), State.Index) : INDEX_NONE, State.Title, State.Detail, State.bValid);
+	const int32 ObjectiveKey = State.bValid ? static_cast<int32>(HashCombine(GetTypeHash(Def->Id), State.Index)) : INDEX_NONE;
+	if (ObjectiveKey != LoggedObjectiveKey && bFree)
+	{
+		LoggedObjectiveKey = ObjectiveKey;
+		UE_LOG(LogTemp, Display, TEXT("DBDObjective: %s - %s"), State.bValid ? *State.Title.ToString() : TEXT("(none)"), *State.Detail.ToString());
+	}
+	Layer.SetObjective(ObjectiveKey, State.Title, State.Detail, State.bValid);
 	if (!State.bValid || Mode == 1)
 	{
 		Layer.SetMarker(false, FVector2D::ZeroVector, true, 0.0f, 0.0f, 0.0f);
