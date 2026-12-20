@@ -41,7 +41,9 @@ namespace
 			Corrupts = {
 				{TEXT("ChoirPraying"), M2(-610, 22), 0.0f, true},
 				{TEXT("CloisterWeeper"), M2(-800, 520), 90.0f, true},
-				{TEXT("AltarSteps"), M2(178, 8), 180.0f, false},
+				// kneeling at the foot of the altar, north of where the Fall plays and Soren speaks: a choice made right after
+				// hearing what he did (it stood on the altar steps, hostile, in the middle of both - STORYPATH.md 1.2)
+				{TEXT("AltarSteps"), M2(196, 18), 200.0f, true},
 				{TEXT("LibraryScribe"), M2(-705, -550), 45.0f, true},
 				{TEXT("RefectoryHost"), M2(50, -540), 270.0f, false},
 				{TEXT("BellTowerKeeper"), M2(345, -520), 180.0f, false},
@@ -51,7 +53,7 @@ namespace
 			// to the altar, and the gate's pillar of light stays dark.
 			Gates.Add({M2(-1160, 0), 180.0f, TEXT("/Game/Maps/Regions/Lvl_BreakingDawn"), M(26), TEXT("Cath.SorenRevelation"),
 			           NSLOCTEXT("DawnBeyondDeath", "CathGateShutTitle", "The west doors are shut"),
-			           NSLOCTEXT("DawnBeyondDeath", "CathGateShutHint", "Something waits at the altar, at the heart of the nave.")});
+			           NSLOCTEXT("DawnBeyondDeath", "CathGateShutHint", "Something waits at the altar, at the east end of the nave.")});
 
 			// DIALOGUE.md 3.4 - fires as Auren reaches the West Gate, well short of the gate's own trigger (after the revelation)
 			DialogueTriggers.Add({TEXT("Cath.Soren.06"), M2(-1090, 50), M(15), false, TEXT("Cath.SorenRevelation")});
@@ -61,25 +63,28 @@ namespace
 			// ...and the same two Angels in relief on the way in, one a half-step ahead of the other
 			KeepsakeLanterns.Add({M2(1040, -30), false, 0.0f, EDBDKeepsake::WingRelief});
 
-			// SOREN.md 3.3 - beat F (The Sickness) in the Library of Names, the first time the dark shows in him;
-			// and his one regret, as Auren leaves the Chapter House where the Vigil Echo plays.
-			MemoryVignettes.Add({TEXT("Cath.MemSickness"), TEXT("Sickness"), M2(-700, -550), M(14), 0.0f, FVector2D(M(4), 0.0f)});
-			DialogueTriggers.Add({TEXT("Cath.Soren.07"), M2(520, -8), M(10)});
+			// The processional way is the record of the fall, room by room (STORYPATH.md 3.3): the Sickness at the plaza's
+			// west steps, the Vigil in the Chapter House, the Refusal at the Passing Door, the Fall before the altar, and then
+			// Soren, already there. Each is on the road, in that order; nothing has to be found off it.
+			// SOREN.md 3.3 - beat F (The Sickness), the first time the dark shows in him (it was in the Library of Names,
+			// 550 m off the road and after the revelation along it)
+			MemoryVignettes.Add({TEXT("Cath.MemSickness"), TEXT("Sickness"), M2(870, -6.5f), M(20), 0.0f, FVector2D(M(4), 0.0f)});
+			// ...and his one regret, at the two plinths, once he has said what happened (it played before he had spoken at all)
+			DialogueTriggers.Add({TEXT("Cath.Soren.07"), M2(-250, -8), M(12), false, TEXT("Cath.SorenRevelation")});
 
-			// STORY.md Scene 13 - the Cathedral's three Echoes, silent (DIALOGUE.md 3.2: "no subtitles").
-			// Approximate readings of each beat, not full choreography - these are ambient ghost-walk
-			// vignettes, not authored animation. Positioned so a player entering from the east Plaza
-			// (the PlayerStart) meets them roughly in story order (Vigil, Refusal, Fall) before reaching
-			// the Altar; a player approaching from elsewhere may see them in a different order - true
-			// sequencing (e.g. gating the Fall on the first two having fired) isn't wired yet.
-			MemoryEchoScenes.Add({TEXT("Cath.EchoVigil"), M2(620, -8), M(15), M2(620, -8), M2(620, -8), 100.0f, 0.1f, 4.0f});      // Echo 1: The Vigil, Chapter House
-			MemoryEchoScenes.Add({TEXT("Cath.EchoRefusal"), M2(400, -8), M(12), M2(410, -8), M2(390, -8), 90.0f, 3.0f, 2.0f});      // Echo 2: The Refusal, the Passing Door
-			MemoryEchoScenes.Add({TEXT("Cath.EchoFall"), M2(200, 8), M(12), M2(210, 20), M2(195, 8), 60.0f, 3.0f, 2.5f});              // Echo 3: The Fall, approaching the Altar
+			// STORY.md Scene 13 - the Cathedral's three Echoes, silent (DIALOGUE.md 3.2: "no subtitles"). Ghost-walk readings
+			// of each beat, not full choreography.
+			// Echo 1: the Vigil - inside the Chapter House, which stands on the way (ChapterX): Auren keeps watch beside him
+			MemoryEchoScenes.Add({TEXT("Cath.EchoVigil"), M2(ChapterX + 12.0f, 0), M(16), M2(ChapterX + 6.0f, 5), M2(ChapterX + 2.0f, 5), 120.0f, 2.0f, 4.0f});
+			// Echo 2: the Refusal - at the Passing Door beside the way: they go to it together; he does not go through
+			MemoryEchoScenes.Add({TEXT("Cath.EchoRefusal"), M2(PassingDoorX, -4), M(14), M2(PassingDoorX, -8), M2(PassingDoorX, PassingDoorY + 5.0f), 90.0f, 3.0f, 2.0f});
+			// Echo 3: the Fall - before the altar's east face, where the road turns into the south aisle (its trigger stood on
+			// the altar steps, 28 m from the road, and never fired)
+			MemoryEchoScenes.Add({TEXT("Cath.EchoFall"), M2(212, -14), M(14), M2(208, 8), M2(196, 4), 60.0f, 3.0f, 2.5f});
 
 			// STORY.md Scene 14 - Soren's Revelation, all four lines canon (DIALOGUE.md 3.3). Soren is
-			// already standing at the Altar (the AltarSteps Corrupt's landmark) when Auren arrives.
-			// DIALOGUE.md notes this should fire "after Echo 3" - not strictly enforced (see the Echoes'
-			// own comment above); it currently fires whenever Auren reaches the Altar.
+			// already standing at the Altar when Auren arrives. DIALOGUE.md has it "after Echo 3": on the road the Fall's
+			// trigger comes 50 m before this one, so whoever walks the road sees it first.
 			// The trigger spans the nave's width (80 m), so walking its length past the altar cannot miss it.
 			SorenScenes.Add({TEXT("Cath.SorenRevelation"), M2(140, 8), M(38), M2(185, 0), 90.0f,
 			                  17.0f, 23.0f, M(10), TEXT("Cath.Soren.01"),
@@ -114,14 +119,25 @@ namespace
 			Ambush(TEXT("Cath4"), NSLOCTEXT("DBDAmbush", "Cath4", "The West Doors"), -860.0f, {{4, 1}, {4}, {3, 1, 2}});
 
 			Objectives = {
-				{NSLOCTEXT("DBDObjective", "CathAltar", "Walk the nave to the altar"),
-				 NSLOCTEXT("DBDObjective", "CathAltarDetail", "Something waits at the heart of the cathedral."),
+				{NSLOCTEXT("DBDObjective", "CathWay", "Go up the processional way"),
+				 NSLOCTEXT("DBDObjective", "CathWayDetail", "West from the plaza, to the Chapter House."),
+				 M2(ChapterX, 0), TEXT("Cath.EchoVigil"), M(40)},
+				{NSLOCTEXT("DBDObjective", "CathDoor", "Find the Passing Door"),
+				 NSLOCTEXT("DBDObjective", "CathDoorDetail", "A door that opens onto nothing, beside the way."),
+				 M2(PassingDoorX, PassingDoorY + 4.0f), TEXT("Cath.EchoRefusal"), M(40)},
+				{NSLOCTEXT("DBDObjective", "CathAltar", "Go up to the altar"),
+				 NSLOCTEXT("DBDObjective", "CathAltarDetail", "At the east end of the nave, under the great oculus."),
 				 M2(160, 0), TEXT("Cath.SorenRevelation")},
 				{NSLOCTEXT("DBDObjective", "CathWest", "Go out by the west doors"),
 				 NSLOCTEXT("DBDObjective", "CathWestDetail", "On through the choir, toward the dawn."),
 				 M2(-1160, 0), NAME_None},
 			};
 		}
+
+		/** The Chapter House stands on the processional way, and the road runs through it east to west (m). */
+		static constexpr float ChapterX = 560.0f;
+		/** The Passing Door, beside the way on its south side, facing it (m). */
+		static constexpr float PassingDoorX = 400.0f, PassingDoorY = -22.0f;
 
 		float HeightM(float X, float Y) const
 		{
@@ -135,11 +151,12 @@ namespace
 				const float Q = FMath::Max(FMath::Abs(X) / 25.0f, FMath::Abs(Y + 250.0f) / 25.0f);
 				H -= 32.0f * (1.0f - SmoothStep(0.86f, 1.02f, Q));
 			}
-			// a ramp down into the Ossuary, and a long descending corridor from it to the Passing Door
+			// a ramp down into the Ossuary, and a long descending corridor from it to the lower vault
+			// (the ramp fell 30 m in 27 m, 48 degrees, and could not be walked: now 110 m, 15 degrees)
 			{
-				const float T = FMath::Clamp((X + 262.0f) / 27.0f, 0.0f, 1.0f);
+				const float T = FMath::Clamp((X + 345.0f) / 110.0f, 0.0f, 1.0f);
 				const float Lane = 1.0f - SmoothStep(3.0f, 6.0f, FMath::Abs(Y + 250.0f));
-				if (X > -262.0f && X < -234.0f) H = FMath::Min(H, FMath::Lerp(0.0f, -30.0f, T) + (1.0f - Lane) * 60.0f);
+				if (X > -345.0f && X < -234.0f) H = FMath::Min(H, FMath::Lerp(0.0f, -30.0f, T) + (1.0f - Lane) * 60.0f);
 				const float T2 = FMath::Clamp((X + 165.0f) / 140.0f, 0.0f, 1.0f);
 				if (X > -166.0f && X < -24.0f) H = FMath::Min(H, FMath::Lerp(-30.0f, -62.0f, T2) + (1.0f - Lane) * 90.0f);
 			}
@@ -429,18 +446,29 @@ void FCathedral::Halls(FDBDMeshBuilder& B) const
 			B.Strut(DBDSection::DarkStone, G + FVector(s * M(12.0f), 0, M(20.0f)), G + FVector(s * M(12.0f), M(3.0f), M(9.0f) + 50), 12, 12, 4, DBDColor(100, 0, 80), 6 + s);
 		}
 	}
-	// Chapter House: octagonal, vaulted
-	if (B.Visible(FVector(M(400.0f), M(550.0f), 0), M(40.0f)))
+	// Chapter House: octagonal, vaulted - on the processional way, with a door east and west, so the road runs through it
+	// and the Vigil plays inside (it stood 550 m north of the road, STORYPATH.md 1.2). Turned an eighth so a face, not a
+	// corner, meets the road at each door.
+	if (B.Visible(FVector(M(ChapterX), 0, 0), M(40.0f)))
 	{
-		const FVector G(M(400.0f), M(550.0f), M(HeightM(400.0f, 550.0f)));
+		const FVector G(M(ChapterX), 0, M(HeightM(ChapterX, 0.0f)));
 		for (int32 i = 0; i < 8; ++i)
 		{
-			const float A0 = 2 * PI * i / 8.0f, A1 = 2 * PI * (i + 1) / 8.0f;
-			if (i == 4) continue;   // the doorway
-			B.Wall(G + FVector(FMath::Cos(A0), FMath::Sin(A0), 0) * M(30.0f), G + FVector(FMath::Cos(A1), FMath::Sin(A1), 0) * M(30.0f), M(28.0f), 600.0f, DBDColor(150, 0, 70), 20 + i, 0.2f);
+			const float A0 = PI / 8.0f + 2 * PI * i / 8.0f, A1 = PI / 8.0f + 2 * PI * (i + 1) / 8.0f;
 			B.Column(G + FVector(FMath::Cos(A0), FMath::Sin(A0), 0) * M(30.0f), M(30.0f), 220.0f, DBDColor(170, 0, 60), 30 + i, 0.0f, true);
+			if (i == 7 || i == 3) continue;   // the doors: east (the face at 0 degrees) and west (180)
+			B.Wall(G + FVector(FMath::Cos(A0), FMath::Sin(A0), 0) * M(30.0f), G + FVector(FMath::Cos(A1), FMath::Sin(A1), 0) * M(30.0f), M(28.0f), 600.0f, DBDColor(150, 0, 70), 20 + i, 0.2f);
 		}
 		B.Ellipsoid(DBDSection::Stone, G + FVector(0, 0, M(30.0f)), FVector(M(30.0f), M(30.0f), M(12.0f)), FQuat::Identity, 14, 6, DBDColor(150, 0, 50), 0.05f, 40);
+	}
+	// the Passing Door: a door that opens onto nothing, standing alone beside the way, facing it, filled with light
+	// (it was 62 m down in the crypts, 266 m off the road, and no one who followed the road saw it)
+	if (B.Visible(FVector(M(PassingDoorX), M(PassingDoorY), 0), M(30.0f)))
+	{
+		const FVector G(M(PassingDoorX), M(PassingDoorY), M(HeightM(PassingDoorX, PassingDoorY)));
+		B.Box(DBDSection::Stone, G + FVector(0, 0, 30.0f), FVector(M(9.0f), M(4.0f), 30.0f), FQuat::Identity, DBDColor(170, 0, 60), 0.0f, 52);   // its threshold
+		B.Arch(G + FVector(0, 0, 60.0f), 0.0f, M(8.0f), M(6.0f), M(9.0f), 320.0f, 600.0f, 320.0f, DBDColor(170, 0, 60), 50, 0.0f, 0.0f, true, 15);
+		B.Box(DBDSection::Beam, G + FVector(0, 0, 60.0f + M(7.5f)), FVector(M(4.0f), 30.0f, M(7.5f)), FQuat::Identity, DBDColor(255, 0, 0), 0.0f, 51);
 	}
 	// Refectory: long tables with hollow armour seated
 	if (B.Visible(FVector(M(50.0f), M(-550.0f), 0), M(60.0f)))
@@ -522,7 +550,7 @@ void FCathedral::Library(FDBDMeshBuilder& B) const
 
 void FCathedral::Crypts(FDBDMeshBuilder& B) const
 {
-	// stairs down into the two crypt levels, vault roofs, ossuary alcoves, the Passing Door
+	// stairs down into the two crypt levels, vault roofs, ossuary alcoves
 	FDBDRng R(2, 2, Seed);
 	const float Z1 = HeightM(-200.0f, -250.0f);
 	const float Z2 = HeightM(0.0f, -250.0f);
@@ -537,9 +565,7 @@ void FCathedral::Crypts(FDBDMeshBuilder& B) const
 	{
 		B.Ellipsoid(DBDSection::Glow, FVector(M(-220.0f + i * 8.0f), M(-256.0f + (i % 2) * 12.0f), M(Z1) + 90.0f), FVector(26, 26, 40), FQuat::Identity, 8, 5, DBDColor(255, 255, 0), 0.1f, i);
 	}
-	// level 2: the Passing Door - a door that opens onto nothing
-	B.Arch(FVector(0, M(-266.0f), M(Z2)), 0.0f, M(8.0f), M(6.0f), M(9.0f), 320.0f, 600.0f, 320.0f, DBDColor(170, 0, 60), 50, 0.0f, 0.0f, true, 15);
-	B.Box(DBDSection::Beam, FVector(0, M(-266.0f), M(Z2) + M(8.0f)), FVector(M(4.0f), 30.0f, M(8.0f)), FQuat::Identity, DBDColor(255, 0, 0), 0.0f, 51);
+	// level 2: the lower vault (the Passing Door stands above ground now, beside the processional way)
 	B.Vault(FVector(0, M(-250.0f), M(Z2) + M(10.0f)), 90.0f, M(48.0f), M(30.0f), M(9.0f), 120.0f, DBDColor(130, 0, 100), 4, 6);
 }
 
@@ -594,8 +620,9 @@ bool FCathedral::IsOpenGround(float Xm, float Ym) const
 	for (int32 sx = -1; sx <= 1; sx += 2)
 		for (int32 sy = -1; sy <= 1; sy += 2)
 			if (Within(sx * 800.0f, sy * 500.0f, 115.0f)) return true;         // the cloister gardens
+	if (Ym > -264.0f && Ym < -236.0f && Xm > -360.0f && Xm < -200.0f) return true;  // the Ossuary ramp
 	return Within(350.0f, -550.0f, 90.0f) || Within(-700.0f, -550.0f, 115.0f) || Within(-100.0f, -250.0f, 125.0f) ||
-	       Within(-600.0f, 0.0f, 100.0f) || Within(200.0f, 550.0f, 95.0f) || Within(400.0f, 550.0f, 70.0f) || Within(50.0f, -550.0f, 85.0f);
+	       Within(-600.0f, 0.0f, 100.0f) || Within(200.0f, 550.0f, 95.0f) || Within(50.0f, -550.0f, 85.0f);
 }
 
 void FCathedral::ShatteredPrecinct(FDBDMeshBuilder& B, const FBox2D& Bounds) const
