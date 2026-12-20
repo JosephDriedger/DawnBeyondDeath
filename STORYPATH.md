@@ -198,6 +198,12 @@ menu); the logs now carry one `DBDStory: beat` line per beat and one `DBDObjecti
   clearing's shrine first, and the Grace never came (now 30 m, taking in the clearing; the objective lets go 150 m on);
   the false road's cold-lit lamps read as lit road on screen (now gone out).
 
+**The whole game from the main menu** (`4:newgame;8:playthrough=careful`, after the last change): every beat above in
+the same order, region after region, with Light Step from the Fork and Sanctum from the Cathedral; blocked 0 everywhere;
+fighting 20 % / 27 % / 31 % / 4 % of play by region; no crash. It reached Soren's fight at 46 minutes and took him to 41
+of 2700 in phase 3, then fell there five times running; the run was stopped there. The fight was not changed here, and
+the bot's phase-3 falls are its known weakness (2026-10-24: 0–9 falls when it walks in).
+
 **Seen from eye height (`Saved/Screenshots/DBD_*`):** the Processional Way open through the Ember Quarter
 (`ash_ember_south`, `ash_plaza`); the fork from the road and from above, the lit road going on and the dark one leaving
 it (`fork2_eye`, `fork2_eye_left`, `fork2_above`); the Grace's cut and the Light Step notice with its line
