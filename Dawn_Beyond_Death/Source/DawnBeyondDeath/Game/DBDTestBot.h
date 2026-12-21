@@ -7,8 +7,9 @@ class AAurenCharacter;
 /**
  * FDBDTestBot
  * A scripted player for the test harness (bot=<seconds>, botduel=<seconds>). It Pulses whatever comes near and Beams
- * Corrupts; in a duel it keeps 3-5 m from Soren, Light Steps away when he closes in, and falls back to a lit pillar
- * when its Light runs low. It logs a line every 5 s and a summary at the end.
+ * Corrupts; in a duel it keeps 7-10 m from Soren, Light Steps away when he closes in, and falls back to a lit pillar
+ * when its Light runs low. In phase 3 it holds a pillar, steps out of his Wrath ring, and relights the pillar he puts out
+ * when it has the Light to. It logs a line every 5 s and a summary at the end.
  * Not part of the game: only UDBDTestHarness creates one.
  */
 struct FDBDTestBot
@@ -33,6 +34,9 @@ private:
 	int32 Pulses = 0;
 	int32 Kills = 0;
 	int32 EnemiesSeen = 0;
+	int32 Relights = 0;        // dark pillars it lit again in the duel...
+	int32 RelightTries = 0;    // ...of the ones it turned the Beam on
+	TWeakObjectPtr<class ADBDArenaPillar> RelightTarget;
 	TSet<TWeakObjectPtr<AActor>> Seen;
 	TSet<TWeakObjectPtr<AActor>> Dead;
 

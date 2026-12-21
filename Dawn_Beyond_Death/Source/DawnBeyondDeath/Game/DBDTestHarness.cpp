@@ -325,6 +325,57 @@ TConstArrayView<UDBDTestHarness::FVerb> UDBDTestHarness::Verbs()
 		{
 			if (ASorenCharacter* Soren = FindLastActor<ASorenCharacter>(H.GetWorld())) Soren->ApplyDamage(Soren->MaxHealth * FCString::Atof(*S.Args), A, TEXT("Test"));
 		} },
+		{ TEXT("pillar"), true, TEXT("pillar=out[,<metres>] | pillar=state  put out the arena pillar nearest Auren and stand him that far from it, looking at it; or log it"), [](FH& H, const FStep& S, AAurenCharacter* A)
+		{
+			ADBDArenaPillar* Near = nullptr;
+			float NearD = TNumericLimits<float>::Max();
+			for (TActorIterator<ADBDArenaPillar> It(H.GetWorld()); It; ++It)
+			{
+				const float D = FVector::Dist2D(It->GetActorLocation(), A->GetActorLocation());
+				if (D < NearD) { NearD = D; Near = *It; }
+			}
+			if (!Near) { UE_LOG(LogTemp, Warning, TEXT("DBDTest PILLAR: no pillars (the fight hasn't started)")); return; }
+			FString Verb, Metres;
+			if (!S.Args.Split(TEXT(","), &Verb, &Metres)) { Verb = S.Args; }
+			if (Verb == TEXT("out"))
+			{
+				Near->Relight();
+				Near->Extinguish();
+				if (!Metres.IsEmpty())
+				{
+					FVector Away = A->GetActorLocation() - Near->GetActorLocation();
+					Away.Z = 0.0f;
+					Away = Away.GetSafeNormal(UE_SMALL_NUMBER, FVector(1.0f, 0.0f, 0.0f));
+					const FVector At = Near->GetActorLocation() + Away * FCString::Atof(*Metres) * 100.0f;
+					A->SetActorLocation(FVector(At.X, At.Y, H.GroundAt(At.X, At.Y, true) + 130.0f), false, nullptr, ETeleportType::TeleportPhysics);
+				}
+				if (APlayerController* PC = A->GetController<APlayerController>())
+				{
+					// at the column, 2.5 m up, from where he will stand (he lands 1.3 m lower than he is put)
+					const FVector Eye(A->GetActorLocation().X, A->GetActorLocation().Y, H.GroundAt(A->GetActorLocation().X, A->GetActorLocation().Y) + 150.0f);
+					PC->SetControlRotation(((Near->GetActorLocation() + FVector(0.0f, 0.0f, 250.0f)) - Eye).Rotation());
+				}
+			}
+			NearD = FVector::Dist2D(Near->GetActorLocation(), A->GetActorLocation());
+			UE_LOG(LogTemp, Display, TEXT("DBDTest PILLAR %s: %s lit=%d relight=%.2f at %.0f cm, light=%.2f"), *S.Args, *Near->GetName(), Near->IsLit() ? 1 : 0,
+			       Near->GetRelightProgress(), NearD, A->DawnLight ? A->DawnLight->CurrentLight : -1.0f);
+			// the Beam's line as UBeamAbility::Aim draws it: along the camera, from where it passes Auren
+			if (const UCameraComponent* Cam = A->FindComponentByClass<UCameraComponent>())
+			{
+				const FVector Dir = Cam->GetForwardVector();
+				const FVector CamLoc = Cam->GetComponentLocation();
+				const FVector Start = CamLoc + Dir * FMath::Max(0.0f, FVector::DotProduct(A->GetActorLocation() - CamLoc, Dir));
+				FHitResult Hit;
+				FCollisionQueryParams Params(SCENE_QUERY_STAT(DBDTestBeam), false, A);
+				const bool bHit = H.GetWorld()->LineTraceSingleByChannel(Hit, Start, Start + Dir * 3000.0f, ECC_Visibility, Params);
+				const FVector Rel = CamLoc - A->GetActorLocation();
+				UE_LOG(LogTemp, Display, TEXT("DBDTest PILLAR beam line: camera %s from Auren, pitch %.1f (control %.1f), starts %.0f cm above his feet; hits %s (%s) %.0f cm on, %.0f cm above the ground"),
+				       *Rel.ToCompactString(), Dir.Rotation().Pitch, A->GetControlRotation().Pitch,
+				       Start.Z - (A->GetActorLocation().Z - A->GetSimpleCollisionHalfHeight()),
+				       bHit && Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("nothing"), bHit && Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("-"),
+				       bHit ? Hit.Distance : -1.0f, bHit ? Hit.ImpactPoint.Z - H.GroundAt(Hit.ImpactPoint.X, Hit.ImpactPoint.Y) : -1.0f);
+			}
+		} },
 		{ TEXT("finale"), false, TEXT("finale=memory1|memory2|memory3|pure|elim  play that piece of the finale now"), [](FH& H, const FStep& S, AAurenCharacter*)
 		{
 			if (ADBDFinaleDirector* Finale = FindLastActor<ADBDFinaleDirector>(H.GetWorld())) { Finale->PlayForTest(S.Args); }

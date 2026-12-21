@@ -151,6 +151,7 @@ void ADBDArenaPillar::ReceiveBeam(float DeltaSeconds)
 	if (RelightProgress >= 1.0f)
 	{
 		Relight();
+		UE_LOG(LogTemp, Display, TEXT("DBDPillar: %s lit again by the Beam"), *GetName());
 		return;
 	}
 	UpdateLook();

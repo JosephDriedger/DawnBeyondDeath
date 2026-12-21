@@ -35,6 +35,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Dawn|Arena")
 	bool IsLit() const { return bLit; }
 
+	/** 0-1 while the Beam is relighting it (for tests). */
+	float GetRelightProgress() const { return RelightProgress; }
+
 	UFUNCTION(BlueprintCallable, Category = "Dawn|Arena")
 	void Extinguish();
 
