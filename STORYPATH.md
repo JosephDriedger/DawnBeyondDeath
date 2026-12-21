@@ -201,8 +201,13 @@ menu); the logs now carry one `DBDStory: beat` line per beat and one `DBDObjecti
 **The whole game from the main menu** (`4:newgame;8:playthrough=careful`, after the last change): every beat above in
 the same order, region after region, with Light Step from the Fork and Sanctum from the Cathedral; blocked 0 everywhere;
 fighting 20 % / 27 % / 31 % / 4 % of play by region; no crash. It reached Soren's fight at 46 minutes and took him to 41
-of 2700 in phase 3, then fell there five times running; the run was stopped there. The fight was not changed here, and
-the bot's phase-3 falls are its known weakness (2026-10-24: 0–9 falls when it walks in).
+of 2700 in phase 3, then fell there five times running; the run was stopped there. Those falls were the test bot, which
+aimed the Beam at a dark pillar's foot and never relit one (FINALE.md, 2026-12-21). With the bot fixed, the same run
+from the menu went all the way (2026-12-21): Ashen Rise, Veilwood, the Cathedral and the Breaking Dawn with blocked 0,
+Soren beaten 52 minutes in (phase 3 in 69 s, no fall in the fight), then the ending and back to the main menu, no crash.
+The ending was Elimination, 2 purified and 2 destroyed: the walker Beams the Corrupts set on the road (the Sleeper,
+ChoirPraying) and Pulses down the ones that rise at the end of an ambush ring (Veil3, Cath2) - its choice, not the
+game's.
 
 **Seen from eye height (`Saved/Screenshots/DBD_*`):** the Processional Way open through the Ember Quarter
 (`ash_ember_south`, `ash_plaza`); the fork from the road and from above, the lit road going on and the dark one leaving
