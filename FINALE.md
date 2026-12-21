@@ -161,6 +161,19 @@ the dark rooms), which still wants real playtesting.
 
 **Phase 3 kept the bot out of holy ground (2026-10-24).** The script's 5-14 falls came from pillars lost while Auren was in transit (Soren put out the one nearest him wherever he was, and the next was 50 m on, under the drain) and from the break between phases giving no Light back (one went into phase 3 at 46 %). Now he only puts out a pillar within 8 m of Auren (`PillarReach`) and Auren rises into each new phase with at least 80 % Light (`PhaseBreakLight`). Solo at 1080p, the same script, 420 s of bot time each: the old rules won 1 of 3 (2 falls; the others fell 4 times with no win), the new rules 3 of 3 with one fall each, about 2.3 minutes into phase 3. `dbd.SorenOldRules 1` brings the old fight back for comparing. (A test bot that relit pillars from 8 m instead of 4.5 m did far worse under both rules - 13 falls in 10 minutes, no win - since it stands in the open to do it; the range stays 4.5 m.)
 
+**The test bot could not relight a pillar (2026-12-21).** A full playthrough fell five times running in phase 3 with
+Soren at 20-54 of 2700. The fault was the bot, not the fight: it aimed the Beam at a dark pillar's foot (40 cm up), and
+the Beam - along the camera, from Auren's hip - went into the ground short of it from any nearer than about 4 m. The
+pillar never lit, the bot stood beaming it until its Light was gone, and once under 25 % it could not fire the Beam at
+all and stood pressing it. Tested with the real right mouse button and the view on the column (`pillar=out,<m>` puts out
+the nearest pillar and stands Auren that far off, looking at it; `DBDPillar: ... lit again` is logged): it relights from
+1.5, 3, 6 and 10 m in 1.2 s, so a player who looks at the column is fine. The bot now aims at the column 2.5 m up,
+relights from up to 10 m, only tries with Light above the Beam's floor, and steps outside the Wrath ring while it grows.
+Solo at 1080p: three wins in three (two that skip to phase 3, falls 0 and 1; one whole fight, 4.6 minutes, no fall),
+phase 3 taking 80 s to 4 minutes. **Every earlier measurement of phase 3 above was made by a bot that mostly could not
+relight**, including the 2026-10-17 change that made the fight harder and the note that relighting from 8 m was worse
+(it was aiming at the foot). The fight is unchanged; whether it is now too easy is for a person playing it to judge.
+
 Where it lives: `ASorenCharacter` runs the fight; `ADBDFinaleDirector` (Game/DBDFinale.cpp) holds the scripts for
 the three memories, the break scenes and both endings, and listens to `OnPhaseBroken` / `OnSorenDefeated`;
 `ADBDCutscenePlayer` plays any `FDBDCutsceneDef` (acts of shots, figures, props, timed actions, lines, grade, fades):
