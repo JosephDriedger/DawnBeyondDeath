@@ -160,6 +160,10 @@ TConstArrayView<UDBDTestHarness::FVerb> UDBDTestHarness::Verbs()
 			for (int32 i = 0; i < int32(TestArg(F, 1, 0.0f)); ++i) GI->RegisterCorruptDestroyed();
 			UE_LOG(LogTemp, Display, TEXT("DBDTest: mercy purified=%d destroyed=%d merciful=%d"), GI->GetPurifiedCount(), GI->GetDestroyedCount(), int32(GI->IsMercifulRun()));
 		} },
+		{ TEXT("falls"), true, TEXT("falls=<n>                  the run has seen Auren fall this many times (Memory Lake's Echoes)"), [](FH&, const FStep& S, AAurenCharacter* A)
+		{
+			if (UDeathSystemComponent* Death = A->GetDeathSystem()) Death->DeathCount = FCString::Atoi(*S.Args);
+		} },
 		{ TEXT("unlock"), true, TEXT("unlock=beam|lightstep|sanctum  grant abilities silently (any combination)"), [](FH& H, const FStep& S, AAurenCharacter*)
 		{
 			UDBDGameInstance* GI = Cast<UDBDGameInstance>(H.GetWorld()->GetGameInstance());

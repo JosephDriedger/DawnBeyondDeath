@@ -139,6 +139,13 @@ struct FDBDMemoryVignetteSpawn
 	FVector2D StageOffset = FVector2D::ZeroVector;
 };
 
+/** A shore where Auren's Echoes walk, one for each of his falls (WORLDS.md 4.3, Memory Lake). See ADBDEchoShore. */
+struct FDBDEchoShoreSpawn
+{
+	/** The line they walk, start to end (cm, XY). It is loaded with the chunk its middle point is in. */
+	TArray<FVector2D> Path;
+};
+
 /** The vigil-lantern as a thing in the world (SOREN.md section 1). See ADBDKeepsakeLantern. */
 struct FDBDKeepsakeLanternSpawn
 {
@@ -296,6 +303,7 @@ public:
 	TArray<FDBDCorruptGraceSceneSpawn> CorruptGraceScenes;
 	TArray<FDBDMemoryEchoSceneSpawn> MemoryEchoScenes;
 	TArray<FDBDMemoryVignetteSpawn> MemoryVignettes;
+	TArray<FDBDEchoShoreSpawn> EchoShores;
 	TArray<FDBDKeepsakeLanternSpawn> KeepsakeLanterns;
 
 	/** The way a player is meant to go, start to gate (cm, XY): the road or the processional line, and the turns off it

@@ -32,6 +32,7 @@
 #include "World/DBDLightGraceEvent.h"
 #include "World/DBDCorruptGraceScene.h"
 #include "World/DBDMemoryEchoScene.h"
+#include "World/DBDEchoShore.h"
 #include "Game/DBDMemories.h"
 #include "Game/DBDGameInstance.h"
 #include "Game/DBDAssets.h"
@@ -265,6 +266,9 @@ void ADBDRegionActor::PreloadEncounterAssets()
 	if (Def->MemoryEchoScenes.Num() > 0)
 	{
 		Load(TEXT("/Game/Characters/Echo/BP_EchoActor.BP_EchoActor_C"), EDBDAnimCharacter::Auren);
+	}
+	if (Def->MemoryEchoScenes.Num() > 0 || Def->EchoShores.Num() > 0)
+	{
 		if (UObject* Ghost = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Characters/Echo/MI_EchoGhost.MI_EchoGhost"))) Preloaded.Add(Ghost);
 	}
 }
@@ -1034,6 +1038,17 @@ void ADBDRegionActor::SpawnEncounters(const FIntPoint& Coord, FLoadedChunk& Chun
 		Vignette->StageOffset = FVector(V.StageOffset.X, V.StageOffset.Y, 0.0f);
 		Vignette->FinishSpawning(Xf);
 		Chunk.Spawned.Add(Vignette);
+	}
+	for (const FDBDEchoShoreSpawn& E : Def->EchoShores)
+	{
+		if (E.Path.Num() < 2 || !InChunk(B, E.Path[E.Path.Num() / 2])) continue;
+		const FVector2D& Mid = E.Path[E.Path.Num() / 2];
+		const FTransform Xf(FRotator::ZeroRotator, Def->GroundAt(Mid.X, Mid.Y));
+		ADBDEchoShore* Shore = World->SpawnActorDeferred<ADBDEchoShore>(ADBDEchoShore::StaticClass(), Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		if (!Shore) continue;
+		for (const FVector2D& P : E.Path) Shore->Path.Add(Def->GroundAt(P.X, P.Y));
+		Shore->FinishSpawning(Xf);
+		Chunk.Spawned.Add(Shore);
 	}
 	for (const FDBDKeepsakeLanternSpawn& L : Def->KeepsakeLanterns)
 	{
