@@ -14,15 +14,21 @@ namespace
 {
 	constexpr int32 DBDSaveUserIndex = 0;
 
+	/** A scripted run (-DBDTest=...). It keeps its own slots, so that nothing it does can touch a player's journey. */
+	bool DBDIsTestRun()
+	{
+#if UE_BUILD_SHIPPING
+		return false;
+#else
+		static const bool bTestRun = FCString::Stristr(FCommandLine::Get(), TEXT("-DBDTest=")) != nullptr;
+		return bTestRun;
+#endif
+	}
+
 	/** The first slot keeps the name the single save always had, so a journey saved before slots existed is still there. */
 	FString DBDSaveSlotName(int32 Slot)
 	{
-#if !UE_BUILD_SHIPPING
-		// A test run (-DBDTest=...) keeps its own slots: it saves on arriving in a region, over the oldest slot if none is
-		// empty, and that must never be a player's journey.
-		static const bool bTestRun = FCString::Stristr(FCommandLine::Get(), TEXT("-DBDTest=")) != nullptr;
-		if (bTestRun) return FString::Printf(TEXT("DawnBeyondDeath_Test_%d"), Slot + 1);
-#endif
+		if (DBDIsTestRun()) return FString::Printf(TEXT("DawnBeyondDeath_Test_%d"), Slot + 1);
 		return Slot <= 0 ? FString(TEXT("DawnBeyondDeath")) : FString::Printf(TEXT("DawnBeyondDeath_%d"), Slot + 1);
 	}
 }
@@ -166,14 +172,20 @@ void UDBDGameInstance::WriteSaveGame()
 	Save->DestroyedCount = DestroyedCount;
 	Save->SavedAt = FDateTime::UtcNow();
 
-	// A run that did not start from the menu (a test, the editor) still has somewhere to go.
+	// Only the menu may replace a journey: it asks first. A run that did not start there (Play in the editor on a region's
+	// map) takes an empty slot, and when every slot holds a journey it is not kept. Test slots are the tests' own to reuse.
 	if (ActiveSaveSlot < 0 || ActiveSaveSlot >= SaveSlotCount)
 	{
 		ActiveSaveSlot = FirstEmptySaveSlot();
-		if (ActiveSaveSlot < 0) ActiveSaveSlot = FMath::Max(0, OldestSaveSlot());
+		if (ActiveSaveSlot < 0 && DBDIsTestRun()) ActiveSaveSlot = FMath::Max(0, OldestSaveSlot());
 	}
-	if (UGameplayStatics::SaveGameToSlot(Save, DBDSaveSlotName(ActiveSaveSlot), DBDSaveUserIndex))
+	if (ActiveSaveSlot < 0)
 	{
+		UE_LOG(LogTemp, Display, TEXT("DBDSave: not saved - every slot holds a journey and this run did not start from the main menu"));
+	}
+	else if (UGameplayStatics::SaveGameToSlot(Save, DBDSaveSlotName(ActiveSaveSlot), DBDSaveUserIndex))
+	{
+		UE_LOG(LogTemp, Display, TEXT("DBDSave: %s"), *DBDSaveSlotName(ActiveSaveSlot));
 		++SaveWriteCount;
 	}
 

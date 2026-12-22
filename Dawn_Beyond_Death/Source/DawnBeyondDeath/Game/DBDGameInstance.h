@@ -123,6 +123,7 @@ public:
 	 * Writes the current run to disk, to the slot it belongs to (the one it was loaded from or started in). Reads live
 	 * Repentance/Grace/DeathCount from the current player pawn if one exists, so it's safe to call mid-region, not just at a
 	 * level transition.
+	 * A run with no slot (one that did not start from the main menu) takes an empty one; when none is empty it is not saved.
 	 * Call at natural checkpoints: a shrine touch (see AShrineActor), or leaving via the pause menu.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Dawn|Persistence")
