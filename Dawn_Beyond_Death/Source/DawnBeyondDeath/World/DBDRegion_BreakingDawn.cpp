@@ -26,13 +26,24 @@ namespace
 			Shrines = {
 				{TEXT("BD_S1_Watchers"), M2(-1560, -640)},
 				{TEXT("BD_S2_Thresholds"), M2(-760, -230)},
-				{TEXT("BD_S3_Lake"), M2(-190, 150)},
+				{TEXT("BD_S3_Lake"), M2(-152, 75)},          // on the far shore, where the Echoes pass
 				{TEXT("BD_S4_Stillness"), M2(330, -230)},
 				{TEXT("BD_S5_LastRoad"), M2(1000, 300)},
 			};
 			auto Nest = [this](float X, float Y, int32 N) { Nests.Add({M2(X, Y), N}); };
 			Nest(-1200, -420, 3); Nest(-1000, -600, 3); Nest(-1350, -150, 2); Nest(-900, -100, 2);     // remnants in the first third
 			Corrupts.Reset();
+
+			// WORLDS.md 4.3 - Memory Lake: Auren's Echoes walk its far shore, one for each of his falls, west to east as he does
+			{
+				FDBDEchoShoreSpawn Shore;
+				for (int32 Deg = 168; Deg >= 12; Deg -= 6)
+				{
+					const FVector2D P = LakeShore(FMath::DegreesToRadians(float(Deg)), EchoPathOut);
+					Shore.Path.Add(M2(P.X, P.Y));
+				}
+				EchoShores.Add(MoveTemp(Shore));
+			}
 
 			// SOREN.md 3.4 - the Last Road: the lantern, lit, every ~100 m between the standing figures of light, alternating sides
 			{
@@ -118,13 +129,58 @@ namespace
 			return Best;
 		}
 
+		// ── Memory Lake: a long shallow basin beside the Hall of Thresholds, lying lower than the road, so the water and its
+		//    far shore are in view the whole way through. It is long along the road and narrow across it: the Echoes on the far
+		//    side have to be near enough to be seen (~70-110 m). Its shore rises gently all the way round, because the ground
+		//    here climbs to the north-east and the water would otherwise stand clear of it in the south-west.
+		static constexpr float LakeX = -114.5f, LakeY = 25.2f;
+		static constexpr float LakeDirX = 0.9514f, LakeDirY = 0.3078f;         // the road's own direction here
+		static constexpr float LakeLong = 110.0f, LakeWide = 45.0f;            // half sizes
+		static constexpr float LakeDepth = 0.45f;        // knee-deep: it can be waded
+		static constexpr float LakeShoreFrom = 12.0f, LakeShoreTo = 85.0f;     // the shore becomes the land's own shape over these
+		static constexpr float EchoPathOut = 2.5f;       // the Echoes walk this far from the water's edge
+		/** The point U along the lake and V across it (toward the far shore) from its middle, in metres. */
+		static FVector2D LakePoint(float U, float V) { return FVector2D(LakeX + LakeDirX * U - LakeDirY * V, LakeY + LakeDirY * U + LakeDirX * V); }
+		/** Metres from the water's edge: negative in the lake. */
+		static float LakeEdge(float X, float Y)
+		{
+			const float Dx = X - LakeX, Dy = Y - LakeY;
+			const float U = (Dx * LakeDirX + Dy * LakeDirY) / LakeLong;
+			const float V = (Dy * LakeDirX - Dx * LakeDirY) / LakeWide;
+			const float K = FMath::Sqrt(U * U + V * V);
+			if (K < 0.05f) return -LakeWide;
+			const float Slope = FMath::Sqrt(FMath::Square(U / LakeLong) + FMath::Square(V / LakeWide));
+			const float T = FMath::Atan2(V, U);
+			return K * (K - 1.0f) / Slope - (2.5f * FMath::Sin(2.0f * T + 0.6f) + 1.5f * FMath::Sin(5.0f * T + 1.0f));
+		}
+		/** The point Out metres outside the water's edge at angle T round the lake (0 = its far end, 90 degrees = the far shore). */
+		static FVector2D LakeShore(float T, float Out)
+		{
+			const float U = LakeLong * FMath::Cos(T), V = LakeWide * FMath::Sin(T);
+			float Lo = 0.3f, Hi = 2.5f;
+			for (int32 i = 0; i < 20; ++i)
+			{
+				const float Mid = 0.5f * (Lo + Hi);
+				const FVector2D P = LakePoint(U * Mid, V * Mid);
+				(LakeEdge(P.X, P.Y) < Out ? Lo : Hi) = Mid;
+			}
+			return LakePoint(U * Lo, V * Lo);
+		}
+		/** The water's surface: just under the road's height some 50 m before the first threshold. */
+		float LakeZ() const { return HeightBase(-235.0f, -79.0f) - 0.6f; }
+
 		float HeightM(float X, float Y) const
 		{
 			const float Prog = FMath::Clamp(((X + 1800.0f) + (Y + 800.0f) * 0.7f) / 4900.0f, 0.0f, 1.0f);
 			float H = 22.0f + 118.0f * DBDNoise::SmoothStep(0.0f, 1.0f, Prog);
 			H += DBDNoise::Fbm2D(X / 380.0f, Y / 380.0f, Seed, 4) * 9.0f + DBDNoise::Fbm2D(X / 70.0f, Y / 70.0f, Seed + 2, 3) * 1.8f;
-			// Memory Lake basin
-			H -= 7.0f * (1.0f - SmoothStep(140.0f, 300.0f, FMath::Sqrt(FMath::Square(X + 100.0f) + FMath::Square((Y - 100.0f) * 1.4f))));
+			// Memory Lake: its bed and shore
+			const float Edge = LakeEdge(X, Y);
+			if (Edge < LakeShoreTo)
+			{
+				const float Shore = LakeZ() + (Edge < 0.0f ? FMath::Max(0.05f * Edge, -LakeDepth) : 0.05f + 0.05f * Edge);
+				H = FMath::Lerp(Shore, H, SmoothStep(LakeShoreFrom, LakeShoreTo, Edge));
+			}
 			// Watchers' Terrace platform
 			H = FMath::Lerp(H, HeightBase(-1560.0f, -640.0f) + 4.0f, 1.0f - SmoothStep(30.0f, 60.0f, FMath::Sqrt(FMath::Square(X + 1560.0f) + FMath::Square(Y + 640.0f))));
 			// the cliff at the north-east: the world ends and the sun comes over it
@@ -231,11 +287,14 @@ void FBreakingDawn::BuildChunk(const FIntPoint& Coord, const FBox2D& Bounds, FDB
 	const FVector2D Size = Bounds.GetSize();
 	auto Pick = [&]() { return FVector2D(Bounds.Min.X + R.Float() * Size.X, Bounds.Min.Y + R.Float() * Size.Y); };
 
+	// nothing is strewn where the Echoes walk
+	auto OnEchoPath = [](const FVector2D& P) { return FMath::Abs(LakeEdge(P.X / 100.0f, P.Y / 100.0f) - EchoPathOut) < 5.0f; };
+
 	// scattered stones, a few young shoots of light, fallen masonry
 	for (int32 i = 0; i < 16; ++i)
 	{
 		const FVector2D P = Pick();
-		if (RoadDist(P.X / 100.0f, P.Y / 100.0f) < 6.0f) continue;
+		if (RoadDist(P.X / 100.0f, P.Y / 100.0f) < 6.0f || OnEchoPath(P)) continue;
 		const FVector G = GroundAt(P.X, P.Y);
 		if (Height(P.X, P.Y) < 0) continue;
 		if (R.Chance(0.6f)) B.Rock(G - FVector(0, 0, 8), R.Range(35.0f, 150.0f), Warm(R), Coord.X * 31 + Coord.Y * 7 + i, DBDSection::DarkStone);
@@ -256,7 +315,7 @@ void FBreakingDawn::BuildChunk(const FIntPoint& Coord, const FBox2D& Bounds, FDB
 		for (int32 i = 0; i < 4; ++i)
 		{
 			const FVector2D P = Pick();
-			if (RoadDist(P.X / 100.0f, P.Y / 100.0f) < 8.0f) continue;
+			if (RoadDist(P.X / 100.0f, P.Y / 100.0f) < 8.0f || OnEchoPath(P)) continue;
 			B.Column(GroundAt(P.X, P.Y), R.Range(500.0f, 2200.0f), R.Range(80.0f, 150.0f), Warm(R), Coord.X * 3 + i, R.Range(0.2f, 0.9f));
 		}
 	}
@@ -301,11 +360,12 @@ void FBreakingDawn::BuildChunk(const FIntPoint& Coord, const FBox2D& Bounds, FDB
 			            DBDColor(255, 255, 0), 0.2f, 200 + i);
 		}
 	}
-	// Memory Lake: still ash-water; shore stones where the Echoes will walk
-	if (NearDawn(Bounds, -100, 100, 320))
+	// Memory Lake: still ash-water, reaching a little under the shore all round. Drawn once, by the chunk its middle is in.
+	if (B.InClip(FVector2D(M(LakeX), M(LakeY))))
 	{
-		const float Zw = HeightM(-100.0f, 100.0f) + 3.2f;
-		B.Cylinder(DBDSection::Water, FVector(M(-100.0f), M(100.0f), M(Zw)), M(175.0f), M(175.0f), 8, 40, DBDColor(255, 0, 0), true);
+		const FVector Mid(M(LakeX), M(LakeY), M(LakeZ()));
+		auto Rim = [&](int32 i) { const FVector2D P = LakeShore(2.0f * PI * i / 72, 8.0f); return FVector(M(P.X), M(P.Y), Mid.Z); };
+		for (int32 i = 0; i < 72; ++i) B.Tri(DBDSection::Water, Mid, Rim(i), Rim((i + 1) % 72), DBDColor(255, 0, 0));
 	}
 	// the Last Road: standing figures of light, every ~110 m on alternating sides
 	for (int32 k = 0; k < 30; ++k)
