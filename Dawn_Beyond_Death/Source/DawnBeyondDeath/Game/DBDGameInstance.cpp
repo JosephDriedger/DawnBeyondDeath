@@ -8,6 +8,7 @@
 #include "Game/DBDSaveGame.h"
 #include "Game/DBDTravel.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/CommandLine.h"
 
 namespace
 {
@@ -16,6 +17,12 @@ namespace
 	/** The first slot keeps the name the single save always had, so a journey saved before slots existed is still there. */
 	FString DBDSaveSlotName(int32 Slot)
 	{
+#if !UE_BUILD_SHIPPING
+		// A test run (-DBDTest=...) keeps its own slots: it saves on arriving in a region, over the oldest slot if none is
+		// empty, and that must never be a player's journey.
+		static const bool bTestRun = FCString::Stristr(FCommandLine::Get(), TEXT("-DBDTest=")) != nullptr;
+		if (bTestRun) return FString::Printf(TEXT("DawnBeyondDeath_Test_%d"), Slot + 1);
+#endif
 		return Slot <= 0 ? FString(TEXT("DawnBeyondDeath")) : FString::Printf(TEXT("DawnBeyondDeath_%d"), Slot + 1);
 	}
 }
