@@ -389,6 +389,10 @@ Between phases he kneels and a memory plays. Light-only holy ground (the lit pil
 Linear, four regions in sequence. Progress (abilities, story beats seen, the lantern, mercy counts, last shrine) is saved
 at shrines and region gates; **Continue** resumes at the last shrine.
 
+There are three save slots. Only the main menu's New Game may replace a journey, and it says which one first. A run that did
+not start from the menu (Play in the editor on a region's map) takes an empty slot; when all three are used it is not saved.
+Scripted test runs (`-DBDTest`) keep slots of their own (`DawnBeyondDeath_Test_1..3`).
+
 ### 10.2 Ending Variants
 
 Decided by **mercy**: Purification if Auren purified more Corrupts than he destroyed — or destroyed none. Otherwise Elimination.
