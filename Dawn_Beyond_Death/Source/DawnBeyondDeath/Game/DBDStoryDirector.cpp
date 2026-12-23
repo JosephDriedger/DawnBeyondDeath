@@ -7,6 +7,35 @@
 #include "GameFramework/PlayerController.h"
 #include "TimerManager.h"
 
+namespace
+{
+	/**
+	 * The establishing shot's camera: over his shoulder if nothing stands between, else the first of the other angles
+	 * with a clear view (in the Cathedral the altar filled the frame), else the most open one, brought in front of what blocks it.
+	 */
+	FVector FindClearCamera(const UWorld* World, const AActor* Focus, const APawn* Pawn, const FVector& LookAt, const FVector& Fwd, const FVector& Side)
+	{
+		constexpr float LensRadius = 25.0f;
+		const FVector2D Angles[] = {   // along his facing (negative = behind him), to his side
+			{-380.0f, 160.0f}, {-380.0f, -160.0f}, {-250.0f, 330.0f}, {-250.0f, -330.0f}, {60.0f, 410.0f}, {60.0f, -410.0f}, {360.0f, 200.0f}, {360.0f, -200.0f}};
+
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(DBDStoryCamera), false, Focus);
+		if (Pawn) Params.AddIgnoredActor(Pawn);
+		const FCollisionObjectQueryParams Objects(ECC_WorldStatic);
+
+		FVector Best = LookAt;
+		float BestClear = -1.0f;
+		for (const FVector2D& A : Angles)
+		{
+			const FVector Loc = LookAt + FVector(0.0f, 0.0f, 40.0f) + Fwd * A.X + Side * A.Y;
+			FHitResult Hit;
+			if (!World->SweepSingleByObjectType(Hit, LookAt, Loc, FQuat::Identity, Objects, FCollisionShape::MakeSphere(LensRadius), Params)) return Loc;
+			if (Hit.Distance > BestClear) { BestClear = Hit.Distance; Best = Hit.Location; }
+		}
+		return Best;
+	}
+}
+
 bool UDBDStoryDirector::TryFireBeat(FName BeatId)
 {
 	UDBDGameInstance* GI = Cast<UDBDGameInstance>(GetGameInstance());
@@ -34,8 +63,8 @@ void UDBDStoryDirector::CutTo(AActor* Focus, float HoldSeconds, float BlendSecon
 	const FVector FocusLoc = Focus->GetActorLocation();
 	const FVector FocusFwd = Focus->GetActorForwardVector();
 	const FVector Side = FVector::CrossProduct(FocusFwd, FVector::UpVector);
-	const FVector CamLoc = FocusLoc + FVector(0.0f, 0.0f, 170.0f) - FocusFwd * 380.0f + Side * 160.0f;
 	const FVector LookAt = FocusLoc + FVector(0.0f, 0.0f, 130.0f);
+	const FVector CamLoc = FindClearCamera(World, Focus, Pawn, LookAt, FocusFwd, Side);
 	const FRotator CamRot = (LookAt - CamLoc).Rotation();
 
 	if (!CutsceneCam)

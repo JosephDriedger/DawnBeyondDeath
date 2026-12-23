@@ -85,8 +85,9 @@ namespace
 			// STORY.md Scene 14 - Soren's Revelation, all four lines canon (DIALOGUE.md 3.3). Soren is
 			// already standing at the Altar when Auren arrives. DIALOGUE.md has it "after Echo 3": on the road the Fall's
 			// trigger comes 50 m before this one, so whoever walks the road sees it first.
+			// He stands at the foot of its west steps, turned to the south aisle Auren comes by (185 m was under the altar slab).
 			// The trigger spans the nave's width (80 m), so walking its length past the altar cannot miss it.
-			SorenScenes.Add({TEXT("Cath.SorenRevelation"), M2(140, 8), M(38), M2(185, 0), 90.0f,
+			SorenScenes.Add({TEXT("Cath.SorenRevelation"), M2(140, 8), M(38), M2(166, 0), 255.0f,
 			                  17.0f, 23.0f, M(10), TEXT("Cath.Soren.01"),
 			                  {TEXT("Cath.Soren.02"), TEXT("Cath.Soren.03"), TEXT("Cath.Soren.04")}, 4.5f});
 

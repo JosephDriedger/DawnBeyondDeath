@@ -82,8 +82,19 @@ void ADBDSorenAppearScene::OnOverlapBegin(UPrimitiveComponent* Comp, AActor* Oth
 	for (TActorIterator<ADBDRegionActor> It(GetWorld()); It; ++It)
 	{
 		const FVector At = SorenSpawnLocation.IsZero() ? GetActorLocation() : SorenSpawnLocation;
-		It->EnsureGroundAt(At);
-		const float Z = It->GetGroundHeight(At.X, At.Y) + Soren->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 10.0f;
+		// (kept while he is on it: the ridge in Ashen Rise is further off than the world is loaded, and he fell out of the shot)
+		It->HoldGroundAt(At, HoldSeconds + 20.0f);
+		float Ground = It->GetGroundHeight(At.X, At.Y);
+		// Stand on what is built there, not in it: the Dawn Terrace's floor lies over the land, and he stood in it to the waist.
+		FHitResult Floor;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(DBDSorenStand), false, Soren);
+		Params.AddIgnoredActor(Other);
+		if (GetWorld()->LineTraceSingleByObjectType(Floor, FVector(At.X, At.Y, Ground + 200.0f), FVector(At.X, At.Y, Ground), FCollisionObjectQueryParams(ECC_WorldStatic), Params)
+			&& !Floor.bStartPenetrating)
+		{
+			Ground = Floor.ImpactPoint.Z;
+		}
+		const float Z = Ground + Soren->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 10.0f;
 		Soren->SetActorLocation(FVector(At.X, At.Y, Z), false, nullptr, ETeleportType::TeleportPhysics);
 		break;
 	}

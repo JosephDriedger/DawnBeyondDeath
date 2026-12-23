@@ -710,6 +710,13 @@ void ADBDRegionActor::EnsureGroundAt(const FVector& Pos)
 	StreamChunks(FVector(Pos.X, Pos.Y, 0.0f), /*bBlocking=*/true, EnsureGroundRadius);
 }
 
+void ADBDRegionActor::HoldGroundAt(const FVector& Pos, float Seconds)
+{
+	EnsureGroundAt(Pos);
+	HeldChunk = ChunkOf(Pos);
+	HeldUntil = RegionTime + Seconds;
+}
+
 void ADBDRegionActor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -750,7 +757,9 @@ void ADBDRegionActor::Tick(float DeltaSeconds)
 	TArray<FIntPoint> ToUnload;
 	for (const TPair<FIntPoint, FLoadedChunk>& P : Loaded)
 	{
-		if (FMath::Max(FMath::Abs(P.Key.X - Mid.X), FMath::Abs(P.Key.Y - Mid.Y)) > LoadRadiusChunks + 1)
+		const bool bHeld = RegionTime < HeldUntil
+			&& FMath::Max(FMath::Abs(P.Key.X - HeldChunk.X), FMath::Abs(P.Key.Y - HeldChunk.Y)) <= EnsureGroundRadius;
+		if (!bHeld && FMath::Max(FMath::Abs(P.Key.X - Mid.X), FMath::Abs(P.Key.Y - Mid.Y)) > LoadRadiusChunks + 1)
 		{
 			ToUnload.Add(P.Key);
 		}

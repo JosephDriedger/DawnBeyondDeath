@@ -27,9 +27,9 @@ public:
 
 	/**
 	 * Cuts away from the player to Focus, holds for HoldSeconds, then calls ReturnToPlayer
-	 * automatically. Disables the player's input for the duration. Framing is a fixed
-	 * establishing-shot offset from the player toward Focus - good enough for "a figure in
-	 * the distance", not a general-purpose cinematic camera.
+	 * automatically. Disables the player's input for the duration. Framing is an establishing
+	 * shot over Focus's shoulder, or the nearest other angle with nothing in the way - not a
+	 * general-purpose cinematic camera.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Dawn|Story")
 	void CutTo(AActor* Focus, float HoldSeconds, float BlendSeconds = 0.5f);

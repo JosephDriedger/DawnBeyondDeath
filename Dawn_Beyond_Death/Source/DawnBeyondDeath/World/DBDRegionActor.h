@@ -99,6 +99,9 @@ public:
 	 */
 	void EnsureGroundAt(const FVector& Pos);
 
+	/** EnsureGroundAt, and keeps that ground for Seconds however far off Auren is: a figure on a far ridge stands on it. */
+	void HoldGroundAt(const FVector& Pos, float Seconds);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -232,6 +235,8 @@ private:
 	/** The ring EnsureGroundAt builds on the spot (the rest streams in as usual), and how many chunks' encounters
 	 *  may spawn in one frame. */
 	static constexpr int32 EnsureGroundRadius = 1;
+	FIntPoint HeldChunk = FIntPoint::ZeroValue;
+	float HeldUntil = -1.0f;   // region time
 	static constexpr int32 EncounterChunksPerFrame = 1;
 	void StartChunkBuild(const FIntPoint& Coord);
 	static TSharedPtr<FChunkResult> BuildChunkData(TSharedPtr<FDBDRegionDef> Definition, FIntPoint Coord);
