@@ -13,7 +13,7 @@ A third-person narrative action game built in Unreal Engine 5.8. You play as Aur
 | **Engine** | Unreal Engine 5.8 |
 | **Platform** | Windows (primary) |
 | **Architecture** | C++ first (systems, characters, worlds, animation layer) · Blueprint only where it is the better tool |
-| **Status** | Playable start to finish and packages to a Windows build: four procedural regions, the abilities, Soren's thread of memories through every region, the three-phase fight and both endings (Purification / Elimination), the dialogue/subtitle/HUD layer and synthesised sound. **Not yet playtested by hand** - balance (the fight, Lurkers, Sanctum) and the sound mix are untuned; see FINALE.md, SOREN.md and AUDIO.md |
+| **Status** | Playable start to finish and packages to a Windows build: four procedural regions, the abilities, Soren's thread of memories through every region, the three-phase fight and both endings (Purification / Elimination), the dialogue/subtitle/HUD layer and synthesised sound. The Windows version has been playtested by hand and is on [itch.io](https://josephdriedger.itch.io/dawn-beyond-death); see [FINALE.md](docs/FINALE.md), [SOREN.md](docs/SOREN.md) and [AUDIO.md](docs/AUDIO.md) |
 
 ---
 
@@ -34,7 +34,7 @@ Rendered from the game's real character models in Blender (Cycles), posed with t
 ![Breaking Dawn](Concept/07_breaking_dawn.png)
 **The Breaking Dawn** — the last terrace
 
-### Soren's memories (see SOREN.md)
+### Soren's memories (see [SOREN.md](docs/SOREN.md))
 
 | | |
 |---|---|
@@ -51,7 +51,7 @@ Auren and Soren were Angels of Light — companions. When death came for Soren, 
 
 The game begins with Auren's resurrection. It is unexplained and unearned.
 
-Auren moves through four regions toward a confrontation he cannot win. The story is told through Soren's sparse dialogue (text subtitles only — see [DIALOGUE.md](DIALOGUE.md)), Echo memories of Auren's own past, and the state of the world itself. There are no cutscenes, no text logs, no collectible notes.
+Auren moves through four regions toward a confrontation he cannot win. The story is told through Soren's sparse dialogue (text subtitles only — see [DIALOGUE.md](docs/DIALOGUE.md)), Echo memories of Auren's own past, and the state of the world itself. There are no cutscenes, no text logs, no collectible notes.
 
 ---
 
@@ -73,7 +73,7 @@ generators and encounter lists per region, streamed around the player in 128 m c
 `DBDRegionActor` into an empty level (the generated levels live in `Content/Maps/Regions`). Ashen Rise is 3.2 x 3.2 km, Veilwood
 3.2 x 3.2 km, the Cathedral precinct 2.4 x 2.4 km and the Breaking Dawn 4 x 2 km.
 
-Each region is a large, explorable space with landmarks, secrets and multiple routes — see [WORLDS.md](WORLDS.md) for the full map plan and scale targets.
+Each region is a large, explorable space with landmarks, secrets and multiple routes — see [WORLDS.md](docs/WORLDS.md) for the full map plan and scale targets.
 
 | Region | Description |
 |---|---|
@@ -95,7 +95,7 @@ Auren's defining mechanic. Light drains passively and from enemy proximity. Dete
 Visualised as a screen-edge vignette (post-process material driven by `MPC_WorldState`). Auren also emits world light via Lumen — the world literally darkens as his Light drops.
 
 ### Abilities
-Auren starts with Pulse and is given one more ability per region at a Grace moment ([FINALE.md](FINALE.md) §2).
+Auren starts with Pulse and is given one more ability per region at a Grace moment ([FINALE.md](docs/FINALE.md) §2).
 Each Corrupt he purifies makes Pulse and Beam 5% stronger (up to +50%).
 
 | Input | Ability | Given at | Description |
@@ -157,11 +157,15 @@ DawnBeyondDeath/
 ├── Tools/
 │   ├── anim/                 # Animation toolkit: pose maths, gaits, key-pose clips for all four characters, bake to UE, previews
 │   ├── world/                # World materials/levels generators and the region fly-through survey tool
+│   ├── mac/                  # Mac build script, pipeline and setup guide
 │   └── concept/              # Blender scene scripts, post-processing and caption tools
-├── GDD.md                    # Full Game Design Document
-├── STORY.md                  # Narrative document
-├── WORLDS.md                 # World & map plan — four large explorable regions
-├── DIALOGUE.md               # Text-only dialogue / subtitle script (no voice acting)
+├── docs/                     # Design documents
+│   ├── GDD.md                # Full Game Design Document
+│   ├── STORY.md              # Narrative document (STORYPATH.md: how the road carries it, SOREN.md: his past)
+│   ├── WORLDS.md             # World & map plan — four large explorable regions
+│   ├── DIALOGUE.md           # Text-only dialogue / subtitle script (no voice acting)
+│   ├── FINALE.md             # The final fight, the abilities and the endings
+│   └── …                     # Architecture, audio, enemies, ambushes, presentation, requirements
 ├── .gitattributes            # Git LFS configuration for binary assets
 └── .gitignore                # UE5 generated file exclusions
 ```
@@ -222,15 +226,15 @@ Press the backtick key (`) in a running game to open the console, then:
 | `DBDRefill` | Full Light and health |
 | `DBDMercy <purified> <destroyed>` | Decides which ending the run earns (more purified = Purification) |
 
-Where to look: everything the ending leans on is on the road, in story order ([STORYPATH.md](STORYPATH.md)). Soren's
+Where to look: everything the ending leans on is on the road, in story order ([STORYPATH.md](docs/STORYPATH.md)). Soren's
 memories: Ashen Rise (13, 430, where the road crosses the Ember Quarter's fountain plaza), Veilwood (0, -1000 the first
 Lantern Clearing; 22, 0 the clearing below the Titan), the Cathedral (870, -6, the plaza's west steps). The Cathedral's
 Echoes: the Chapter House (572, 0), the Passing Door (400, -4), before the altar (212, -14). `DBDGoto Dawn` then walk
-east to the Dawn Terrace for the fight. See SOREN.md and FINALE.md. A test walk logs every beat (`DBDStory: beat`) and
+east to the Dawn Terrace for the fight. See [SOREN.md](docs/SOREN.md) and [FINALE.md](docs/FINALE.md). A test walk logs every beat (`DBDStory: beat`) and
 every objective it is given (`DBDObjective:`).
 
 ### Sound
-Every sound is synthesised (no external assets): `Tools/audio/make_audio.py` writes the WAVs, `import_audio.py` imports them to `/Game/Audio`, `Game/DBDAudio` plays them. See [AUDIO.md](AUDIO.md). Master volume is in Settings.
+Every sound is synthesised (no external assets): `Tools/audio/make_audio.py` writes the WAVs, `import_audio.py` imports them to `/Game/Audio`, `Game/DBDAudio` plays them. See [AUDIO.md](docs/AUDIO.md). Master volume is in Settings.
 
 ### Setup
 ```bash
@@ -249,5 +253,5 @@ If prompted to rebuild C++ modules, click **Yes**.
 
 1. **Death Reveals Truth** — Every death surfaces something hidden. Death is not punishment.
 2. **Grace Interrupts Systems** — Something helps Auren he did not earn, at least once per region.
-3. **You Cannot Perfect Yourself** — Light drains passively. The final fight can be won, but the win costs something: what Auren wins depends on the mercy he showed ([FINALE.md](FINALE.md)). Self-reliance always falls short.
+3. **You Cannot Perfect Yourself** — Light drains passively. The final fight can be won, but the win costs something: what Auren wins depends on the mercy he showed ([FINALE.md](docs/FINALE.md)). Self-reliance always falls short.
 4. **The World Reflects the Soul** — The environment, enemies, and ending respond to how the player played.

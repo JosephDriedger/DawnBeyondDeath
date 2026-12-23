@@ -6,7 +6,7 @@ recognisable; interiors, encounters, the story director and the finer set-piece 
 in section 6). Companion to [GDD.md](GDD.md), [STORY.md](STORY.md) and
 [DIALOGUE.md](DIALOGUE.md).
 
-Concept art lives in [`Concept/`](Concept/).
+Concept art lives in [`Concept/`](../Concept/).
 
 ---
 
