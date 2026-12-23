@@ -1,0 +1,46 @@
+# Builds the Mac version on your own Mac. Copy this to .github/workflows/build-mac.yml in a PRIVATE repository.
+# Do not put it in the game's own repository: that one is public, and a self-hosted runner on a public repository can be
+# made to run strangers' code.
+name: Build Mac version
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version number
+        required: true
+        default: "1.0.0"
+      push:
+        description: Upload to itch.io when it is built
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: build-mac
+
+jobs:
+  mac:
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 600
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: JosephDriedger/DawnBeyondDeath
+          ref: main
+          lfs: true
+          clean: false     # keeps Unreal's build and shader caches, so later builds are much faster
+          persist-credentials: false
+      - name: Build
+        env:
+          VERSION: ${{ inputs.version }}
+          PUSH: ${{ inputs.push }}
+        run: |
+          if [ "$PUSH" = "true" ]; then Tools/mac/build_mac.sh --push; else Tools/mac/build_mac.sh; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DawnBeyondDeath-Mac-${{ inputs.version }}
+          path: Builds/Mac/dmg/*.dmg
+          compression-level: 0
+          retention-days: 3
