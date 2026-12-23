@@ -78,3 +78,6 @@ Tools/anim/_bake/
 Tools/anim/_previews/
 Tools/world/_last_*.txt
 Tools/world/textures_out/
+
+# Packaged builds (several GB)
+/Builds/
