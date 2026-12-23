@@ -51,7 +51,7 @@ Auren and Soren were Angels of Light — companions. When death came for Soren, 
 
 The game begins with Auren's resurrection. It is unexplained and unearned.
 
-Auren moves through four regions toward a confrontation he cannot win. The story is told through Soren's sparse dialogue (text subtitles only — see [DIALOGUE.md](docs/DIALOGUE.md)), Echo memories of Auren's own past, and the state of the world itself. There are no cutscenes, no text logs, no collectible notes.
+Auren moves through four regions toward a final confrontation he can win, but not without cost. The story is told through Soren's sparse dialogue (text subtitles only — see [DIALOGUE.md](docs/DIALOGUE.md)), Echo memories of Auren's own past, and the state of the world itself. Short in-engine scenes carry the key moments; there are no text logs and no collectible notes.
 
 ---
 
